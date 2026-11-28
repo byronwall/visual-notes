@@ -295,11 +295,13 @@ export const seedRevisionFixture = async (
  * one embedding run, one UMAP run with a single region, and a point per note.
  * No app endpoint creates these without OpenAI and the Python UMAP step, so
  * this writes directly, and only to the run manifest's synthetic database.
- * The canvas reads the newest UMAP run, so callers must not run in parallel.
+ * The canvas reads the newest UMAP run, so callers must not run in parallel,
+ * unless they date their run into the past with `createdAt`.
  */
 export const seedCanvasRegionFixture = async (
   regionTitle: string,
   notes: Array<{ id: string; title: string }>,
+  { createdAt }: { createdAt?: Date } = {},
 ) => {
   const datasourceUrl = seedDatasourceUrl();
 
@@ -380,10 +382,46 @@ export const seedCanvasRegionFixture = async (
         params: {},
         regionsJson,
         regionsUpdatedAt: new Date(),
+        createdAt,
         points: { create: points },
       },
     });
     return embeddingRun.id;
+  } finally {
+    await prisma.$disconnect();
+  }
+};
+
+/**
+ * Drops one note's point from a seeded projection, so a reread of the run's
+ * points returns one fewer. It writes only to the run manifest's synthetic
+ * database.
+ */
+export const removeUmapPointFixture = async (
+  embeddingRunId: string,
+  docId: string,
+) => {
+  const { PrismaClient } = await import("@prisma/client");
+  const prisma = new PrismaClient({ datasourceUrl: seedDatasourceUrl() });
+  try {
+    await prisma.umapPoint.deleteMany({
+      where: { docId, run: { embeddingRunId } },
+    });
+  } finally {
+    await prisma.$disconnect();
+  }
+};
+
+/** The id of the UMAP run a seeded embedding run holds. */
+export const umapRunIdFixture = async (embeddingRunId: string) => {
+  const { PrismaClient } = await import("@prisma/client");
+  const prisma = new PrismaClient({ datasourceUrl: seedDatasourceUrl() });
+  try {
+    const run = await prisma.umapRun.findFirstOrThrow({
+      where: { embeddingRunId },
+      select: { id: true },
+    });
+    return run.id;
   } finally {
     await prisma.$disconnect();
   }

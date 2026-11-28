@@ -34,12 +34,15 @@ const UmapDetail: VoidComponent = () => {
   const detail = createAsync(async (): Promise<UmapDetailData | null> => {
     if (!params.id) return null;
 
-    const run = await fetchUmapRun(params.id);
+    // Start both reads before the first await. A query called after it isn't
+    // tracked, so revalidating it would not rerun this.
+    const runRead = fetchUmapRun(params.id);
+    const pointsRead = fetchUmapPoints(params.id).catch(() => []);
+
+    const run = await runRead;
     if (!run) return null;
 
-    const points = await fetchUmapPoints(params.id).catch(() => []);
-
-    return { meta: run, points };
+    return { meta: run, points: await pointsRead };
   });
 
   const { setCanvasContainerEl, setCanvasEl } = useUmapCanvas({ detail });
