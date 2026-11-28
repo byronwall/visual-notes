@@ -31,13 +31,18 @@ const UmapDetail: VoidComponent = () => {
   const [busy, setBusy] = createSignal(false);
   const [regeneratingRegions, setRegeneratingRegions] = createSignal(false);
 
-  const detail = createAsync(async (): Promise<UmapDetailData | null> => {
-    if (!params.id) return null;
+  const detail = createAsync<UmapDetailData | null>(async (prev) => {
+    const id = params.id;
+    if (!id) return null;
 
     // Start both reads before the first await. A query called after it isn't
     // tracked, so revalidating it would not rerun this.
-    const runRead = fetchUmapRun(params.id);
-    const pointsRead = fetchUmapPoints(params.id).catch(() => []);
+    const runRead = fetchUmapRun(id);
+    const pointsRead = fetchUmapPoints(id).catch((error) => {
+      console.warn("[UmapDetail] points read failed", error);
+      // A failed reread keeps this run's last points.
+      return prev?.meta.id === id ? prev.points : [];
+    });
 
     const run = await runRead;
     if (!run) return null;

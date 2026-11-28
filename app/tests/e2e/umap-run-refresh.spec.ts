@@ -35,9 +35,19 @@ test.describe("UMAP run page", () => {
     await waitForAppReady(page);
     await expect(page.getByText("2 points", { exact: true })).toBeVisible();
 
+    const refresh = page.getByRole("button", { name: "Refresh points" });
     await removeUmapPointFixture(embeddingRunId, notes[0].id);
-    await page.getByRole("button", { name: "Refresh points" }).click();
 
+    await page.route("**/_server*", (route) => route.abort());
+    const failed = page.waitForEvent("console", (message) =>
+      message.text().includes("[UmapDetail] points read failed"),
+    );
+    await refresh.click();
+    await failed;
+    await expect(page.getByText("2 points", { exact: true })).toBeVisible();
+
+    await page.unroute("**/_server*");
+    await refresh.click();
     await expect(page.getByText("1 points", { exact: true })).toBeVisible();
   });
 });
