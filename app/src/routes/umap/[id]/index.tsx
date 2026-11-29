@@ -61,13 +61,12 @@ const UmapDetail: VoidComponent = () => {
 
   const { setCanvasContainerEl, setCanvasEl } = useUmapCanvas({ detail });
 
+  // The run too, so a run deleted elsewhere shows as missing.
+  const rereadRun = (id: string) =>
+    revalidate([fetchUmapRun.keyFor(id), fetchUmapPoints.keyFor(id)]);
+
   const refreshPoints = () => {
-    if (!params.id) return;
-    // The run too, so a run deleted elsewhere shows as missing.
-    void revalidate([
-      fetchUmapRun.keyFor(params.id),
-      fetchUmapPoints.keyFor(params.id),
-    ]);
+    if (params.id) void rereadRun(params.id);
   };
 
   const handleDelete = async () => {
@@ -87,17 +86,18 @@ const UmapDetail: VoidComponent = () => {
   };
 
   const handleRegenerateRegions = async () => {
-    if (!params.id) return;
+    const id = params.id;
+    if (!id) return;
     try {
       setRegeneratingRegions(true);
-      await runRegenerateRegions({ id: params.id });
-      await Promise.all([
-        revalidate(fetchUmapRun.keyFor(params.id)),
-        revalidate(fetchUmapPoints.keyFor(params.id)),
-      ]);
+      await runRegenerateRegions({ id });
+      await rereadRun(id);
     } catch (error) {
       console.error(error);
-      alert("Failed to regenerate regions");
+      // A run deleted elsewhere fails here. The page says it is gone.
+      await rereadRun(id);
+      const run = await fetchUmapRun(id).catch(() => undefined);
+      if (run !== null) alert("Failed to regenerate regions");
     } finally {
       setRegeneratingRegions(false);
     }

@@ -87,6 +87,39 @@ test.describe("UMAP run page", () => {
     ).toBeVisible();
   });
 
+  test("Regenerate Groups reports a run that was deleted elsewhere", async ({
+    page,
+  }) => {
+    const { embeddingRunId } = await openSeededRun(page);
+    const alerts: string[] = [];
+    page.on("dialog", (dialog) => {
+      alerts.push(dialog.message());
+      void dialog.dismiss();
+    });
+    const regenerate = page.getByRole("button", { name: "Regenerate Groups" });
+
+    // A failure on a run that still exists keeps the page and says so.
+    await page.route("**/_server*", (route) =>
+      isServerFn(
+        route.request().headers()["x-server-id"],
+        "regenerateUmapRegionsAction",
+      )
+        ? route.abort()
+        : route.continue(),
+    );
+    await regenerate.click();
+    await expect.poll(() => alerts).toEqual(["Failed to regenerate regions"]);
+    await expect(page.getByText("2 points", { exact: true })).toBeVisible();
+    await page.unroute("**/_server*");
+
+    await deleteUmapRunFixture(embeddingRunId);
+    await regenerate.click();
+    await expect(
+      page.getByText("This UMAP run could not be loaded."),
+    ).toBeVisible();
+    expect(alerts).toHaveLength(1);
+  });
+
   test("Regenerate Groups updates the group table", async ({ page }) => {
     const { embeddingRunId, notes } = await openSeededRun(page);
     const row = page.getByRole("row").filter({ hasText: notes[1].title });
