@@ -37,7 +37,7 @@ type ClientExceptionState = {
 // Chrome, Firefox and Safari wordings, and Vite's CSS preload.
 const CHUNK_LOAD_ERROR =
   /dynamically imported module|module script failed|Unable to preload CSS/i;
-const RESIZE_OBSERVER_LOOP = /^ResizeObserver loop/;
+const RESIZE_OBSERVER_LOOP = /ResizeObserver loop/;
 
 // The first load shows nothing here. After hydration, every fallback here is a
 // bug: the whole page unmounts because a read has no closer boundary.

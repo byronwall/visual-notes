@@ -107,10 +107,11 @@ async function start(
   setErrorState(null);
   setStatus("starting");
   let targetDocId = typeof target === "string" ? target : null;
-  // Created synchronously inside the tap so Safari lets it run.
-  const context = new AudioContext();
+  let context: AudioContext | null = null;
   let stream: MediaStream | null = null;
   try {
+    // Created synchronously inside the tap so Safari lets it run.
+    context = new AudioContext();
     stream = await navigator.mediaDevices.getUserMedia({
       audio: {
         echoCancellation: true,
@@ -161,7 +162,7 @@ async function start(
   } catch (e) {
     console.error("[audio-recorder] start failed", e);
     stream?.getTracks().forEach((t) => t.stop());
-    void context.close();
+    void context?.close();
     setErrorState({
       docId: targetDocId,
       message: describeStartError(e),
@@ -227,9 +228,7 @@ export const recorderStore = {
   /** The last error message, when it belongs to this note. */
   errorFor: (id: string) => {
     const current = error();
-    return current && (current.docId === id || current.docId === null)
-      ? current.message
-      : null;
+    return current?.docId === id ? current.message : null;
   },
   /** The last error message, whatever note it belongs to. */
   lastError: () => error()?.message ?? null,
