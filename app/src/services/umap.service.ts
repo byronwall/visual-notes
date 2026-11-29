@@ -48,11 +48,7 @@ export const fetchUmapPoints = query(
   async (runId: string): Promise<UmapPoint[]> => {
     "use server";
     if (!runId) throw new Error("Missing runId");
-    const run = await prisma.umapRun.findUnique({
-      where: { id: runId },
-      select: { id: true, dims: true },
-    });
-    if (!run) throw new Error("Run not found");
+    // An unknown run has no points. The run page reads both at once.
     const pts = await prisma.umapPoint.findMany({
       where: { runId, doc: { archivedAt: null } },
       select: { docId: true, x: true, y: true, z: true },

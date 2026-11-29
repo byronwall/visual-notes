@@ -31,22 +31,42 @@ const UmapDetail: VoidComponent = () => {
   const [busy, setBusy] = createSignal(false);
   const [regeneratingRegions, setRegeneratingRegions] = createSignal(false);
 
-  const detail = createAsync(async (): Promise<UmapDetailData | null> => {
-    if (!params.id) return null;
+  const detail = createAsync<UmapDetailData | null>(async (prev) => {
+    const id = params.id;
+    if (!id) return null;
 
-    const run = await fetchUmapRun(params.id);
-    if (!run) return null;
+    // A failed reread keeps this run's last result whole, so the cards agree.
+    const kept = prev?.meta.id === id ? prev : undefined;
 
-    const points = await fetchUmapPoints(params.id).catch(() => []);
+    // Start both reads before the first await. A query called after it isn't
+    // tracked, so revalidating it would not rerun this.
+    const runRead = fetchUmapRun(id);
+    const pointsRead = fetchUmapPoints(id).catch((error) => {
+      console.warn("[UmapDetail] points read failed", error);
+      return null;
+    });
 
-    return { meta: run, points };
+    try {
+      const run = await runRead;
+      if (!run) return null;
+      const points = await pointsRead;
+      if (!points && kept) return kept;
+      return { meta: run, points: points ?? [] };
+    } catch (error) {
+      console.warn("[UmapDetail] run read failed", error);
+      if (!kept) throw error;
+      return kept;
+    }
   });
 
   const { setCanvasContainerEl, setCanvasEl } = useUmapCanvas({ detail });
 
+  // The run too, so a run deleted elsewhere shows as missing.
+  const rereadRun = (id: string) =>
+    revalidate([fetchUmapRun.keyFor(id), fetchUmapPoints.keyFor(id)]);
+
   const refreshPoints = () => {
-    if (!params.id) return;
-    void revalidate(fetchUmapPoints.keyFor(params.id));
+    if (params.id) void rereadRun(params.id);
   };
 
   const handleDelete = async () => {
@@ -66,17 +86,18 @@ const UmapDetail: VoidComponent = () => {
   };
 
   const handleRegenerateRegions = async () => {
-    if (!params.id) return;
+    const id = params.id;
+    if (!id) return;
     try {
       setRegeneratingRegions(true);
-      await runRegenerateRegions({ id: params.id });
-      await Promise.all([
-        revalidate(fetchUmapRun.keyFor(params.id)),
-        revalidate(fetchUmapPoints.keyFor(params.id)),
-      ]);
+      await runRegenerateRegions({ id });
+      await rereadRun(id);
     } catch (error) {
       console.error(error);
-      alert("Failed to regenerate regions");
+      // A run deleted elsewhere fails here. The page says it is gone.
+      await rereadRun(id);
+      const run = await fetchUmapRun(id).catch(() => undefined);
+      if (run !== null) alert("Failed to regenerate regions");
     } finally {
       setRegeneratingRegions(false);
     }
@@ -113,7 +134,8 @@ const UmapDetail: VoidComponent = () => {
             }
           >
             {(result) => {
-              const meta = result().meta;
+              // An accessor: this callback runs once, and the run is reread.
+              const meta = () => result().meta;
               return (
                 <Stack gap="4">
                   <Grid
@@ -125,7 +147,7 @@ const UmapDetail: VoidComponent = () => {
                     alignItems="start"
                   >
                     <UmapRunCanvasCard
-                      dims={result().meta.dims}
+                      dims={meta().dims}
                       pointsCount={result().points.length}
                       busy={busy()}
                       onRefresh={refreshPoints}
@@ -135,16 +157,16 @@ const UmapDetail: VoidComponent = () => {
                     />
 
                     <Stack gap="3">
-                      <UmapRunMetadataCard meta={meta} />
+                      <UmapRunMetadataCard meta={meta()} />
                       <UmapRunParamsCard
-                        paramEntries={getParamEntries(meta.params)}
+                        paramEntries={getParamEntries(meta().params)}
                       />
                     </Stack>
                   </Grid>
 
                   <UmapRunRegionsCard
-                    runId={meta.id}
-                    regions={meta.regions}
+                    runId={meta().id}
+                    regions={meta().regions}
                     busy={regeneratingRegions()}
                     onRegenerate={handleRegenerateRegions}
                   />
