@@ -1,0 +1,122 @@
+archive:
+  title: Web archive
+  promise: >
+    Pages you save from the browser are kept with their snapshots, grouped and annotated with notes.
+    Agents can read the archive and add notes to a page.
+
+archive-capture:
+  parent: archive
+  title: Save pages from the browser
+  promise: >
+    The browser extension saves a whole page or a selected passage into the archive.
+    A page saved twice under the same address joins the existing entry, and the extension is downloadable from the app.
+  entry:
+    - app/src/routes/api/archive/bulk-capture.ts
+    - app/src/routes/api/archive/targeted-capture.ts
+  implementation:
+    - extension/content-targeted.js
+    - extension/background.js
+    - extension/popup.js
+    - extension/api-client.js
+    - extension/screenshot.js
+    - app/src/routes/api/archive/extension-package.ts
+    - app/src/routes/api/archive/groups.ts
+    - app/src/routes/api/archive/items/[id].ts
+    - app/src/routes/api/archive/items/index.ts
+    - app/src/routes/api/archive/lookup.ts
+    - app/src/server/lib/archive/auth.ts
+    - app/src/server/lib/archive/html-storage.ts
+    - app/src/server/lib/archive/types.ts
+    - app/src/server/lib/archive/url.ts
+    - app/src/services/archive/archive.ingest.ts
+  tests: [app/src/server/lib/archive/url.test.ts]
+
+archive-list:
+  parent: archive
+  title: Find a saved page
+  promise: >
+    List saved pages with filters by group, host and capture date, and search with matches highlighted.
+  entry:
+    - app/src/routes/archive/index.tsx
+    - app/src/components/archive/list/ArchiveList.tsx
+  implementation:
+    - app/src/components/archive/ArchiveFavicon.tsx
+    - app/src/components/archive/ArchiveThumb.tsx
+    - app/src/components/archive/list/ArchiveListRow.tsx
+    - app/src/components/archive/list/ArchiveListToolbar.tsx
+    - app/src/components/archive/list/HighlightMatch.tsx
+    - app/src/components/archive/list/archive-list-filters.ts
+    - app/src/components/archive/list/highlight-tokens.ts
+    - app/src/services/archive/archive.queries.ts
+    - app/src/services/archive/archive.service.ts
+    - app/src/services/archive/archive.types.ts
+  tests: [app/src/components/archive/list/highlight-tokens.test.ts]
+
+archive-detail:
+  parent: archive
+  title: Read and annotate a saved page
+  promise: >
+    Open a page to see its snapshots, edit its title and group, and keep your own notes and images on it.
+    Escape cancels a title edit and restores the saved title.
+  entry: [app/src/components/archive/ArchiveDetailDrawer.tsx]
+  implementation:
+    - app/src/components/archive/detail/ArchiveNoteComposer.tsx
+    - app/src/components/archive/detail/ArchiveNoteItem.tsx
+    - app/src/components/archive/detail/ArchiveSnapshotList.tsx
+    - path: app/src/services/archive/archive.actions.ts
+      only:
+        - updateArchivedPage
+        - deleteArchivedPage
+        - createArchivedPageNote
+        - updateArchivedPageNote
+        - deleteArchivedPageNote
+        - addArchivedPageNoteImage
+        - updateArchivedPageNoteImage
+        - deleteArchivedPageNoteImage
+  tests: [app/tests/e2e/archive-title-cancel.spec.ts]
+
+archive-canvas:
+  parent: archive
+  title: Arrange pages on a canvas
+  promise: >
+    Lay out a group's pages as cards on a canvas, with free notes, a summary or image view per card, and a saved layout.
+    A group switcher and breadcrumb move between groups.
+  entry:
+    - app/src/routes/archive/canvas.tsx
+    - app/src/routes/archive/groups/[group]/canvas.tsx
+  implementation:
+    - app/src/components/archive/ArchiveCanvasCard.tsx
+    - app/src/components/archive/ArchiveCanvasFreeformCard.tsx
+    - app/src/components/archive/ArchiveGroupCanvas.tsx
+    - app/src/components/archive/ArchiveGroupSwitcher.tsx
+    - app/src/components/archive/canvas/ArchiveCanvasBreadcrumb.tsx
+    - app/src/components/archive/canvas/ArchiveGroupTile.tsx
+    - app/src/services/archive/archive-canvas.ts
+    - path: app/src/services/archive/archive.actions.ts
+      only:
+        - updateArchivedPageCanvasState
+        - saveArchiveGroupCanvasLayout
+        - createArchiveCanvasNode
+        - updateArchiveCanvasNode
+        - updateArchiveCanvasNodeState
+        - deleteArchiveCanvasNode
+  tests: [app/src/services/archive/archive-canvas.test.ts]
+
+archive-agent:
+  parent: archive
+  title: Archive for agents
+  promise: >
+    Agents can find saved pages, load one with its notes, check whether a URL was saved, and add a note.
+    A note an agent adds shows on the open page. Agents cannot capture, edit or delete pages.
+  entry: [app/src/server/mcp/archive-tools.ts]
+  implementation: [app/src/server/archive/archive-store.ts]
+  tests: [app/tests/e2e/archive-agent-sync.spec.ts]
+
+archive-admin:
+  parent: archive
+  title: Archive storage admin
+  promise: >
+    An admin page lists every stored snapshot with its size and the total.
+  entry: [app/src/routes/admin/archive.tsx]
+  implementation: [app/src/routes/admin/archive/index.tsx]
+  tests: [app/tests/e2e/route-hydration-smoke.spec.ts]

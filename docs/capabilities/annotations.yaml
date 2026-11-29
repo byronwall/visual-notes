@@ -1,0 +1,96 @@
+annotations:
+  title: Annotations
+  promise: >
+    Comment on a passage of a note, ask an assistant a question there, and review the edits it
+    proposes before they touch the note.
+  docs: [app/docs/agent-inbox.md]
+
+annotation-notes:
+  parent: annotations
+  title: Annotate a passage
+  promise: >
+    Select text and add an annotation of a chosen type. Annotations sit in a rail beside the note at
+    the passage they belong to, with a legend by type, and stay attached when the note changes.
+  entry: [app/src/components/annotations/AnnotationRail.tsx]
+  implementation:
+    - app/src/components/annotations/AnnotationComposer.tsx
+    - app/src/components/annotations/AnnotationEntry.tsx
+    - app/src/components/annotations/AnnotationEntryMenu.tsx
+    - app/src/components/annotations/AnnotationLayer.tsx
+    - app/src/components/annotations/AnnotationLegend.tsx
+    - app/src/components/annotations/RailChrome.tsx
+    - app/src/components/annotations/annotation-context.ts
+    - app/src/components/annotations/railLayout.ts
+    - app/src/components/editor/annotations/annotationPlugin.ts
+    - app/src/components/editor/annotations/blockText.ts
+    - app/src/components/editor/annotations/passage.ts
+    - app/src/lib/annotations/anchor.ts
+    - app/src/lib/annotations/block-hash.ts
+    - app/src/lib/annotations/types.ts
+    - app/src/server/annotations/annotations.ts
+    - app/src/server/annotations/errors.ts
+    - app/src/services/annotations/annotations.actions.ts
+    - app/src/services/annotations/annotations.queries.ts
+  tests:
+    - app/src/components/annotations/railLayout.test.ts
+    - app/src/components/editor/annotations/annotationPlugin.test.ts
+    - app/src/server/annotations/annotations.db.test.ts
+
+annotation-types:
+  parent: annotations
+  title: Annotation types
+  promise: >
+    Define your own annotation types, each with a name and color, and edit or remove them from the
+    types dialog.
+  entry: [app/src/components/annotations/AnnotationTypesDialog.tsx]
+  implementation:
+    - app/src/server/annotations/annotation-types.ts
+  tests:
+    - app/src/server/annotations/annotations.db.test.ts
+
+annotation-requests:
+  parent: annotations
+  title: Ask an assistant from a note
+  promise: >
+    Turn an annotation into a request to an assistant, follow its reply in a thread, and see open
+    requests in your inbox. An assistant claims a request, answers it, and your inbox shows the
+    answer.
+  entry: [app/src/components/annotations/RequestThread.tsx]
+  implementation:
+    - app/src/components/annotations/NoteToAiButton.tsx
+    - app/src/components/annotations/TaskRequests.tsx
+    - app/src/lib/annotations/inbox-types.ts
+    - app/src/server/annotations/agent-inbox.ts
+    - app/src/server/annotations/requests.ts
+    - app/src/server/annotations/user-inbox.ts
+  tests:
+    - app/src/server/annotations/requests.db.test.ts
+    - app/src/server/annotations/user-inbox.db.test.ts
+
+edit-proposals:
+  parent: annotations
+  title: Review proposed edits
+  promise: >
+    An assistant can propose changes to a block. The proposal shows over the note, and you accept or
+    reject it. Nothing changes the note body until you accept.
+  entry: [app/src/components/annotations/ProposalLayer.tsx]
+  implementation:
+    - app/src/components/editor/proposals/proposalPlugin.ts
+    - app/src/components/editor/proposals/proposalStyles.ts
+    - app/src/components/editor/proposals/proposalTransaction.ts
+    - app/src/server/annotations/proposals.ts
+    - app/src/server/annotations/switch.ts
+  tests:
+    - app/src/components/editor/proposals/proposalTransaction.test.ts
+    - app/src/server/annotations/proposals.db.test.ts
+
+annotation-agent-tools:
+  parent: annotations
+  title: Assistants answer annotations
+  promise: >
+    A connected assistant can list open requests, claim and answer them, and propose block edits. These
+    tools never write a note body directly.
+  entry: [app/src/server/mcp/annotations-tools.ts]
+  tests:
+    - app/src/server/annotations/requests.db.test.ts
+    - app/src/server/annotations/proposals.db.test.ts

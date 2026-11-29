@@ -1,0 +1,100 @@
+tasks:
+  title: Tasks
+  promise: Keep nested task lists, add tasks fast, and let an AI agent work on the same lists.
+
+task-lists:
+  parent: tasks
+  title: Task lists
+  promise: >
+    Tasks live in named lists. You can create, rename and delete lists, switch between them, and see how many tasks are open, done and overdue.
+  entry: [app/src/routes/tasks.tsx]
+  implementation:
+    - app/src/services/tasks/inline-tasks.actions.ts
+    - app/src/services/tasks/tasks.actions.ts
+    - app/src/services/tasks/tasks.queries.ts
+    - app/src/services/tasks/tasks.service.ts
+    - app/src/services/tasks/tasks.types.ts
+    - app/src/components/tasks/TaskListsWorkspace.tsx
+    - app/src/components/tasks/TaskListPanel.tsx
+    - app/src/components/tasks/TaskListSelector.tsx
+    - app/src/components/tasks/TaskListHeader.tsx
+    - app/src/components/tasks/TaskListNameInput.tsx
+    - app/src/components/tasks/TaskListRowMenu.tsx
+    - app/src/components/tasks/TaskEmptyState.tsx
+    - app/src/components/tasks/createTaskData.ts
+    - app/src/server/tasks/task-store.ts
+  tests:
+    - path: app/tests/e2e/task-lists.spec.ts
+      only: ["task lists"]
+    - app/src/server/mcp/tasks-tools.db.test.ts
+
+task-tree-editing:
+  parent: tasks
+  title: Nested tasks edited in place
+  promise: >
+    Tasks nest under other tasks. You edit a title inline, move a task up, down or into a parent with the keyboard or a swipe, and open a task in a sheet for notes and subtasks.
+    A done parent with open children still counts as open.
+  entry: [app/src/components/tasks/TaskRow.tsx]
+  implementation:
+    - app/src/components/tasks/createTaskActions.ts
+    - app/src/components/tasks/TaskTree.tsx
+    - app/src/components/tasks/TaskTreeContext.tsx
+    - app/src/components/tasks/TaskDraftRow.tsx
+    - app/src/components/tasks/TaskRowMenu.tsx
+    - app/src/components/tasks/TaskRowMeta.tsx
+    - app/src/components/tasks/TaskRowSwipeBack.tsx
+    - app/src/components/tasks/TaskStatusIcon.tsx
+    - app/src/components/tasks/TaskShortcutsPopover.tsx
+    - app/src/components/tasks/TaskMarkdownPreview.tsx
+    - app/src/components/tasks/createRowSwipe.ts
+    - app/src/components/tasks/taskRowKeys.ts
+    - app/src/components/tasks/taskTouch.ts
+    - app/src/components/tasks/taskTreeOps.ts
+    - app/src/components/tasks/TaskEditorDialog.tsx
+    - app/src/components/tasks/TaskSheet.tsx
+    - app/src/components/tasks/TaskSheetButtons.tsx
+    - app/src/components/tasks/TaskSheetLists.tsx
+    - app/src/components/tasks/TaskSheetMain.tsx
+    - app/src/components/tasks/TaskSheetSubtask.tsx
+  tests:
+    - app/src/components/tasks/taskTreeOps.test.ts
+    - path: app/tests/e2e/task-lists.spec.ts
+      only: ["task lists"]
+
+task-quick-add:
+  parent: tasks
+  title: Quick add with tokens
+  promise: >
+    Typing a task title can set tags, a due date and a duration in the same line, such as a weekday, a date or 1h30.
+    Unknown @words and email addresses stay in the title.
+  entry: [app/src/components/tasks/TaskQuickAdd.tsx]
+  implementation:
+    - app/src/components/tasks/TaskQuickTokens.tsx
+    - app/src/components/tasks/taskTitle.ts
+  tests:
+    - path: app/src/components/tasks/taskTitle.test.ts
+      only: [parseTaskInput]
+
+task-due-dates:
+  parent: tasks
+  title: Due dates and filters
+  promise: >
+    Each task shows when it is due in plain words, overdue ones stand out, and you can filter to what is overdue or due today.
+    Finished tasks are never overdue.
+  entry: [app/src/components/tasks/TaskDueFilters.tsx]
+  implementation:
+    - app/src/components/tasks/taskFormat.ts
+  tests:
+    - path: app/src/components/tasks/taskTitle.test.ts
+      only: [matchesDueFilter, formatDue, formatDuration, summarizeTasks]
+
+tasks-agent-sync:
+  parent: tasks
+  title: Tasks through the connector
+  promise: >
+    An AI agent can list, create, update, move and query tasks and lists, and what it does shows up in the open Tasks page without a reload.
+    It can also update a task line inside an ordinary note.
+  entry: [app/src/server/mcp/tasks-tools.ts]
+  tests:
+    - app/tests/e2e/task-agent-sync.spec.ts
+    - app/src/server/mcp/tasks-tools.db.test.ts

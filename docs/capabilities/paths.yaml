@@ -1,0 +1,55 @@
+note-paths:
+  title: Browse notes by path
+  promise: >
+    Notes live at dotted paths such as work.plans. Open /path to browse a tree of paths
+    with counts, find a path by typing, and see the notes filed there, sorted by recency
+    or title.
+  entry:
+    - app/src/routes/path/index.tsx
+    - app/src/routes/path/[...segments].tsx
+    - app/src/routes/paths.tsx
+    - app/src/features/path-view/components/PathBrowserShell.tsx
+  implementation:
+    - app/src/features/path-view/utils/path-tree.ts
+    - app/src/features/path-view/hooks/usePathTreeFocus.ts
+    - app/src/features/path-view/hooks/usePathHoverCard.ts
+    - app/src/features/path-view/utils/path-notes.ts
+    - app/src/features/path-view/hooks/usePathKeyboard.ts
+    - app/src/features/path-view/hooks/usePathNotePreviews.ts
+    - app/src/features/path-view/hooks/usePathViewParams.ts
+    - app/src/features/path-view/hooks/usePathTree.ts
+    - app/src/features/path-view/components/PathTreeRail.tsx
+    - app/src/features/path-view/components/PathNoteList.tsx
+    - app/src/features/path-view/components/PathNoteToolbar.tsx
+    - app/src/features/path-view/components/PathTreeRailNode.tsx
+    - app/src/features/path-view/components/PathHoverCard.tsx
+    - app/src/features/path-view/components/PathSubpathGrid.tsx
+    - app/src/features/path-view/components/PathRecentList.tsx
+    - app/src/features/path-view/components/PathQuickCreate.tsx
+    - app/src/features/path-view/components/PathNoteRow.tsx
+    - app/src/features/path-view/components/PathHeader.tsx
+    - app/src/features/path-view/components/PathIndexView.tsx
+    - app/src/features/path-view/components/PathTreePopover.tsx
+    - app/src/features/path-view/components/PathDetailView.tsx
+    - app/src/features/path-view/components/PathNoteListSkeleton.tsx
+    - app/src/features/path-view/components/PathEmptyState.tsx
+    - app/src/components/path/PathPillLink.tsx
+    - app/src/components/path/PathHeadingLink.tsx
+  tests:
+    - app/src/features/path-view/utils/path-tree.test.ts
+    - app/src/features/path-view/utils/path-notes.test.ts
+
+path-editor:
+  parent: note-paths
+  title: Choose a note's path
+  promise: >
+    Type or pick a path while writing a note. Typed segments are kept, and a late save
+    never overwrites a note you switched to or a newer draft.
+  entry:
+    - app/src/components/PathEditor.tsx
+  implementation:
+    - app/src/components/PathRelatedNotesPopover.tsx
+  tests:
+    - app/tests/e2e/path-editor-late-save.spec.ts
+    - app/tests/e2e/path-editor-modal.spec.ts
+

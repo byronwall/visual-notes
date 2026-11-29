@@ -1,0 +1,90 @@
+note-audio:
+  title: Note audio
+  promise: >
+    Record or drop audio into a note, play it back, and get a transcript that connected assistants can
+    also read.
+  docs: [app/docs/note-audio.md]
+
+audio-record:
+  parent: note-audio
+  title: Record into a note
+  promise: >
+    Record from the note or the app bar's voice note button. Recording shows a live level meter,
+    keeps the screen awake and uploads in chunks as you talk, so a long recording survives a dropped
+    connection.
+  entry:
+    - app/src/components/doc-audio/RecordAudioButton.tsx
+    - app/src/components/doc-audio/useStartVoiceNote.ts
+  implementation:
+    - app/src/components/doc-audio/LevelBars.tsx
+    - app/src/components/doc-audio/LiveRecordingRow.tsx
+    - app/src/components/doc-audio/RecordingDot.tsx
+    - app/src/components/doc-audio/RecordingIndicator.tsx
+    - app/src/features/audio-recorder/chunk-uploader.ts
+    - app/src/features/audio-recorder/level-meter.ts
+    - app/src/features/audio-recorder/recorder-store.ts
+    - app/src/features/audio-recorder/useAudioRecorder.ts
+    - app/src/features/audio-recorder/wake-lock.ts
+    - app/src/routes/api/doc-audio/[id]/chunks.ts
+    - app/src/server/notes/doc-audio-chunks.ts
+  tests:
+    - path: app/tests/e2e/doc-audio.spec.ts
+      only:
+        - records audio into a note, plays it back, and renames it
+        - the app bar starts a new voice note
+
+audio-import:
+  parent: note-audio
+  title: Drop voice memos into a note
+  promise: >
+    Dropping audio files on a note turns them into recordings and shows each upload's progress. Other
+    files become attachment cards. A recording can be moved to another note.
+  entry: [app/src/components/doc-audio/useDocAudioDrop.ts]
+  implementation:
+    - app/src/components/doc-audio/DocAudioUploadRow.tsx
+    - app/src/components/doc-audio/MoveRecordingDialog.tsx
+    - app/src/components/doc-audio/uploadDocAudio.ts
+    - app/src/server/notes/doc-audio-encode.ts
+    - app/src/server/notes/doc-audio-import.ts
+  tests:
+    - path: app/tests/e2e/doc-audio.spec.ts
+      only:
+        - 'dropped voice memos become recordings; other files become cards'
+
+audio-playback:
+  parent: note-audio
+  title: Play and manage recordings
+  promise: >
+    A note lists its recordings in an audio strip. Play one, rename it or delete it.
+  entry: [app/src/components/doc-audio/DocAudioStrip.tsx]
+  implementation:
+    - app/src/components/doc-audio/DocAudioRow.tsx
+    - app/src/routes/api/doc-audio/[id]/index.ts
+    - app/src/routes/api/doc-audio/index.ts
+    - app/src/server/notes/doc-audio-storage.ts
+    - app/src/services/doc-audio/doc-audio.actions.ts
+    - app/src/services/doc-audio/doc-audio.queries.ts
+  tests:
+    - app/src/server/notes/doc-audio-storage.test.ts
+    - path: app/tests/e2e/doc-audio.spec.ts
+      only:
+        - records audio into a note, plays it back, and renames it
+
+audio-transcript:
+  parent: note-audio
+  title: Transcripts
+  promise: >
+    Each recording is transcribed automatically. The note shows the transcript with timestamps,
+    grouped into sections with a status line while it runs, and the tasks found in it. Assistants
+    read the cleaned transcript and the raw timed text.
+  entry: [app/src/components/doc-audio/DocAudioTranscript.tsx]
+  implementation:
+    - app/src/components/doc-audio/DocAudioTasks.tsx
+    - app/src/components/doc-audio/TranscriptSections.tsx
+    - app/src/components/doc-audio/TranscriptStatusLine.tsx
+    - app/src/server/mcp/note-recordings.ts
+    - app/src/server/notes/doc-audio-transcribe.ts
+    - app/src/services/doc-audio/doc-audio.shared.ts
+  tests:
+    - app/src/server/notes/doc-audio-transcribe.test.ts
+    - app/src/services/doc-audio/doc-audio.shared.test.ts

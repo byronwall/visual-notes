@@ -1,0 +1,271 @@
+collections:
+  title: Collections
+  promise: Organize ordinary notes into collections with typed properties.
+  docs: [app/docs/collections.md]
+
+collection-pages:
+  parent: collections
+  title: Create and manage collections
+  promise: >
+    The Collections page lists every collection. A collection page lets you rename it,
+    delete it, and change its properties and views.
+  entry:
+    - app/src/routes/collections/index.tsx
+    - app/src/routes/collections/[id].tsx
+  implementation:
+    - app/src/components/collections/CollectionsIndex.tsx
+    - app/src/components/collections/CollectionPage.tsx
+    - app/src/components/collections/CollectionTitle.tsx
+    - app/src/components/collections/CollectionContext.tsx
+    - app/src/server/collections/collection-store.ts
+    - app/src/services/collections/collections.actions.ts
+    - app/src/services/collections/collections.queries.ts
+    - app/src/services/collections/collections.server.ts
+  tests:
+    - path: app/src/server/mcp/collections-tools.db.test.ts
+      only: ["builds a collection, adds rows with plain-text values, and queries them"]
+
+collection-views:
+  parent: collections
+  title: Views as table, board, gallery or calendar
+  promise: >
+    Each collection has saved view tabs that show the same notes as a table, board, gallery or calendar.
+    The table edits cells in place, moves with the keyboard, selects rows for bulk actions, and stays smooth with thousands of rows.
+  entry: [app/src/components/collections/table/CollectionTable.tsx]
+  implementation:
+    - app/src/components/collections/CollectionViewHost.tsx
+    - app/src/components/collections/views/ViewTabs.tsx
+    - app/src/components/collections/views/CompactViewSwitcher.tsx
+    - app/src/components/collections/views/CollectionToolbar.tsx
+    - app/src/components/collections/views/ViewOptions.tsx
+    - app/src/components/collections/views/ViewSettings.tsx
+    - app/src/components/collections/views/PropertiesMenu.tsx
+    - app/src/components/collections/views/SaveState.tsx
+    - app/src/components/collections/views/useOverflowTabs.ts
+    - app/src/components/collections/views/view-meta.ts
+    - app/src/components/collections/views/toolbar-styles.ts
+    - app/src/components/collections/table/BulkBar.tsx
+    - app/src/components/collections/table/EmptyRows.tsx
+    - app/src/components/collections/table/TableActions.tsx
+    - app/src/components/collections/table/TableHeaderCell.tsx
+    - app/src/components/collections/table/TableHeaderRow.tsx
+    - app/src/components/collections/table/TableRow.tsx
+    - app/src/components/collections/table/TitleCell.tsx
+    - app/src/components/collections/table/table-styles.ts
+    - app/src/components/collections/table/useColumns.ts
+    - app/src/components/collections/table/useGridKeys.ts
+    - app/src/components/collections/table/useRowSelection.ts
+    - app/src/components/collections/table/useScrollerFit.ts
+    - app/src/components/collections/table/useTouchTaps.ts
+    - app/src/components/collections/table/useWindowedRows.ts
+    - app/src/components/collections/touch.ts
+    - app/src/components/collections/touchRead.ts
+    - app/src/components/collections/popover-styles.ts
+    - app/src/components/collections/LazyPopover.tsx
+  tests:
+    - path: app/src/lib/collections/query.test.ts
+      only: [applyView]
+
+collection-filters-sorts:
+  parent: collections
+  title: Filter, sort and search rows
+  promise: >
+    A view can filter rows with AND/OR conditions, sort by several properties, and search across all values.
+    Empty values sort last, and "Today" filters follow the viewer's time zone.
+  entry: [app/src/components/collections/views/FilterEditor.tsx]
+  implementation:
+    - app/src/components/collections/views/SortEditor.tsx
+    - app/src/components/collections/views/ToolbarSearch.tsx
+    - app/src/lib/collections/query.ts
+    - app/src/lib/collections/timezone.ts
+  tests:
+    - path: app/src/lib/collections/query.test.ts
+      only: [filters, sorting, applyView]
+
+collection-footer-summaries:
+  parent: collections
+  title: Summarize a column in the table footer
+  promise: The table footer counts or summarizes each column, such as a sum or an average of a number property.
+  entry: [app/src/components/collections/table/TableFooterRow.tsx]
+  implementation:
+    - app/src/components/collections/table/FooterCell.tsx
+    - app/src/lib/collections/aggregate.ts
+  tests:
+    - path: app/src/lib/collections/query.test.ts
+      only: [aggregate]
+
+collection-property-values:
+  parent: collections
+  title: Typed property values
+  promise: >
+    Properties hold text, numbers, selects, statuses, multi-selects, dates, checkboxes and ratings.
+    A bad value is refused, and clearing a value is always allowed.
+  entry: [app/src/components/collections/values/ValueCell.tsx]
+  implementation:
+    - app/src/components/collections/values/DateEditor.tsx
+    - app/src/components/collections/values/FieldError.tsx
+    - app/src/components/collections/values/InlineEditor.tsx
+    - app/src/components/collections/values/OptionChip.tsx
+    - app/src/components/collections/values/OptionPicker.tsx
+    - app/src/components/collections/values/RatingStars.tsx
+    - app/src/components/collections/values/ValueDisplay.tsx
+    - app/src/components/collections/values/valueKinds.ts
+    - app/src/components/collections/PropertyList.tsx
+    - app/src/components/collections/PropertyKindIcon.tsx
+    - app/src/lib/collections/values.ts
+    - app/src/lib/collections/types.ts
+    - app/src/lib/collections/colors.ts
+  tests:
+    - path: app/src/lib/collections/values.test.ts
+      only: [validateValue, formatValueText, parseLooseText, isEmptyValue, parseNumberDraft]
+
+collection-property-schema:
+  parent: collections
+  title: Add and change properties
+  promise: >
+    A collection's properties can be added from presets, renamed, hidden, reordered and given select options.
+    Changing a property's type converts existing values and says which ones could not convert.
+  entry: [app/src/components/collections/menu/AddPropertyMenu.tsx]
+  implementation:
+    - app/src/components/collections/menu/ChangeKindMenu.tsx
+    - app/src/components/collections/menu/MenuList.tsx
+    - app/src/components/collections/menu/OptionsEditor.tsx
+    - app/src/components/collections/menu/PropertyMenu.tsx
+    - app/src/components/collections/menu/propertyPresets.ts
+  tests:
+    - path: app/src/lib/collections/values.test.ts
+      only: [coerceValue]
+
+collection-optimistic-edits:
+  parent: collections
+  title: Edits appear instantly
+  promise: >
+    Cell edits, moves and new rows show at once and save in the background.
+    If a save fails, only that edit is undone and newer edits to the same cell stay.
+  entry: [app/src/components/collections/store/createCollectionStore.ts]
+  implementation:
+    - app/src/lib/collections/optimistic.ts
+  tests:
+    - app/src/lib/collections/optimistic.test.ts
+
+collection-manual-order:
+  parent: collections
+  title: Manual row order
+  promise: Rows can be dragged into a custom order that holds after a reload, even after many inserts at the same spot.
+  implementation:
+    - app/src/lib/collections/rank.ts
+  tests:
+    - app/src/lib/collections/rank.test.ts
+
+board-columns:
+  parent: collections
+  title: Group notes on a board
+  promise: >
+    Group notes by a select or status property, in option order.
+    Empty values and deleted options go in the No value column.
+  entry: [app/src/components/collections/board/CollectionBoard.tsx]
+  implementation:
+    - path: app/src/lib/collections/group.ts
+      only: [canGroupBy, groupRows, rankForDrop]
+    - app/src/components/collections/board/CardFields.tsx
+    - app/src/components/collections/board/CardMenu.tsx
+    - app/src/components/collections/drag/startPointerDrag.ts
+  tests:
+    - path: app/src/lib/collections/group.test.ts
+      only: [groupRows, rankForDrop]
+
+calendar-dates:
+  parent: collections
+  title: Arrange notes on a calendar
+  promise: >
+    Show date ranges across the days they occupy.
+    Moving a range keeps its duration and time of day.
+  entry: [app/src/components/collections/calendar/CollectionCalendar.tsx]
+  implementation:
+    - path: app/src/lib/collections/group.ts
+      only: [monthGrid, layoutWeek, moveDate, shiftMonth, daysBetween]
+    - app/src/components/collections/calendar/CalendarAgenda.tsx
+    - app/src/components/collections/calendar/DateMenu.tsx
+    - app/src/components/collections/calendar/MonthGrid.tsx
+    - app/src/components/collections/calendar/UndatedTray.tsx
+    - app/src/components/collections/calendar/agenda.ts
+  tests:
+    - path: app/src/lib/collections/group.test.ts
+      only: [calendar]
+
+collection-gallery-list:
+  parent: collections
+  title: Gallery cards and list view
+  promise: >
+    The gallery shows each note as a card with its cover image and a text preview.
+    The list view shows the short properties of each note and keeps the view's property order.
+  entry: [app/src/components/collections/gallery/CollectionGallery.tsx]
+  implementation:
+    - app/src/components/collections/list/CollectionList.tsx
+    - app/src/components/collections/list/ListHeader.tsx
+    - app/src/components/collections/list/ListModeToggle.tsx
+    - app/src/components/collections/list/ListRow.tsx
+    - app/src/components/collections/list/TableOrList.tsx
+    - app/src/components/collections/list/listFields.ts
+    - app/src/components/collections/list/useListMode.ts
+    - app/src/services/collections/note-summary.ts
+  tests:
+    - app/src/components/collections/list/listFields.test.ts
+    - app/src/services/collections/note-summary.test.ts
+
+collection-row-peek:
+  parent: collections
+  title: Open a row in a side panel
+  promise: >
+    Opening a row shows its note in a side panel with its properties, and you can step to the previous or next row.
+    Closing the panel saves first, and asks what to do when the save cannot finish.
+  entry: [app/src/components/collections/RowPeekPanel.tsx]
+  implementation:
+    - app/src/components/collections/detail/RecordNav.tsx
+    - app/src/components/collections/detail/RecordPreview.tsx
+    - app/src/components/collections/detail/useRecordGestures.ts
+    - app/src/components/collections/detail/useRecordPosition.ts
+  tests:
+    - app/tests/e2e/collection-peek-guard.spec.ts
+
+collection-membership:
+  parent: collections
+  title: Move notes in and out of collections
+  promise: >
+    Add notes to a collection by searching, or from a note's menu. Matching meta keys fill the properties.
+    Moving a note to another collection keeps values that match by name and lists the ones it drops.
+  entry: [app/src/components/collections/membership/AddNotesDialog.tsx]
+  implementation:
+    - app/src/components/collections/membership/CollectionActions.tsx
+    - app/src/components/collections/membership/NoteCollectionMenu.tsx
+    - app/src/components/collections/membership/docCollectionVersion.ts
+    - app/src/components/collections/DocCollectionHeader.tsx
+    - app/src/services/collections/collections.membership.ts
+    - app/src/lib/collections/mapping.ts
+  tests:
+    - app/src/lib/collections/mapping.test.ts
+
+collection-embed:
+  parent: collections
+  title: Embed a collection view in a note
+  promise: A note can show a live view of a collection inside its text, chosen from a picker.
+  entry: [app/src/components/collections/embed/EmbedPicker.tsx]
+  implementation:
+    - app/src/components/collections/embed/CollectionEmbed.tsx
+  tests:
+    - app/src/lib/note-content/collection-view.test.ts
+    - app/src/server/lib/markdown.collection-embed.test.ts
+
+collections-agent:
+  parent: collections
+  title: Collections through the connector
+  promise: >
+    An AI agent can list, create and query collections, add properties, rows and views, and set values with plain text and names.
+    It can remove a note from a collection but cannot delete one.
+  entry: [app/src/server/mcp/collections-tools.ts]
+  implementation:
+    - app/src/server/mcp/collections-agent.ts
+    - app/src/services/collections/collection-text.ts
+  tests:
+    - app/src/server/mcp/collections-tools.db.test.ts
+    - app/src/services/collections/collection-text.test.ts

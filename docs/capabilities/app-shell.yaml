@@ -1,0 +1,98 @@
+app-shell:
+  title: App shell
+  promise: >
+    Every page sits in one shell: a sidebar with the main sections and recent notes,
+    a command palette, sign-in, and clear pages for errors and missing routes.
+  entry: [app/src/app.tsx, app/src/routes/index.tsx]
+  tests: [app/tests/e2e/homepage.spec.ts, app/tests/e2e/route-hydration-smoke.spec.ts]
+
+sidebar-navigation:
+  parent: app-shell
+  title: Sidebar and recent notes
+  promise: >
+    The sidebar links to each section and lists the notes you opened recently,
+    newest first. It collapses on desktop and becomes an app bar on phones.
+  entry: [app/src/components/sidebar/AppSidebarLayout.tsx]
+  implementation:
+    - app/src/components/sidebar/AppSidebarActions.tsx
+    - app/src/components/sidebar/AppSidebarCanvasMenu.tsx
+    - app/src/components/sidebar/AppSidebarClient.tsx
+    - app/src/components/sidebar/AppSidebarContent.tsx
+    - app/src/components/sidebar/AppSidebarDesktop.tsx
+    - app/src/components/sidebar/AppSidebarFooter.tsx
+    - app/src/components/sidebar/AppSidebarMobile.tsx
+    - app/src/components/sidebar/AppSidebarNav.tsx
+    - app/src/components/sidebar/AppSidebarRecent.tsx
+    - app/src/components/sidebar/RecentRow.tsx
+    - app/src/components/sidebar/RouteProgressBar.tsx
+    - app/src/components/sidebar/SidebarNavLink.tsx
+    - app/src/components/sidebar/mobile-app-bar.ts
+    - app/src/components/sidebar/nav-items.ts
+    - app/src/components/sidebar/sidebar-collapse-cookie.ts
+    - app/src/components/sidebar/useMobileBarTitleOnScroll.ts
+    - app/src/services/recents/recents.merge.ts
+    - app/src/services/recents/recents.queries.ts
+    - app/src/services/recents/recents.types.ts
+  tests: [app/src/services/recents/recents.merge.test.ts, app/tests/e2e/new-note-mobile.spec.ts]
+
+command-palette:
+  parent: app-shell
+  title: Command palette
+  promise: >
+    Cmd-K finds a note by title or path and runs app commands. Enter opens the best
+    match, even before results arrive; with no match, a second Enter makes a new note.
+  entry: [app/src/components/CommandKMenu.tsx]
+  implementation:
+    - app/src/components/command-palette/PalettePathChips.tsx
+    - app/src/components/command-palette/PaletteRows.tsx
+    - app/src/components/command-palette/PaletteSortMenu.tsx
+    - app/src/components/command-palette/palette-commands.ts
+    - app/src/components/command-palette/palette-search.queries.ts
+    - app/src/components/command-search.ts
+  tests:
+    - app/tests/e2e/command-palette.spec.ts
+    - app/src/components/command-palette/palette-commands.test.ts
+    - app/src/components/command-search.test.ts
+
+sign-in:
+  parent: app-shell
+  title: Sign in
+  promise: Sign in with a magic link. Pages and server calls need a signed-in user.
+  entry: [app/src/routes/login.tsx]
+  implementation:
+    - app/src/server/magic-auth.ts
+    - app/src/services/auth/magic-auth.actions.ts
+    - app/src/services/auth/magic-auth.queries.ts
+    - app/src/services/auth/magic-login.ts
+  tests: [app/tests/e2e/auth-helper.spec.ts]
+
+error-pages:
+  parent: app-shell
+  title: Error and not-found pages
+  promise: >
+    An unknown route shows a not-found page, and an uncaught error shows an overlay
+    with the message instead of a blank page.
+  entry: ["app/src/routes/[...404].tsx"]
+  implementation:
+    - app/src/components/errors/GlobalErrorOverlay.tsx
+    - app/src/components/errors/NotFoundPage.tsx
+  tests: [app/tests/e2e/no-page-flash.spec.ts]
+
+background-jobs:
+  parent: app-shell
+  title: Background jobs and live updates
+  promise: >
+    Long work (embeddings, transcripts, agent runs) runs as a job; open tabs get its
+    progress and other live updates over one socket.
+  implementation:
+    - app/src/server/jobs-db.ts
+    - app/src/server/broadcast-bus.ts
+    - app/src/ws/jobs.ts
+    - app/src/lib/socket-client.ts
+    - app/src/lib/job-socket-client.ts
+    - app/src/lib/job-socket-messages.ts
+    - app/src/services/jobs/jobs.queries.ts
+  tests:
+    - app/src/server/jobs-db.test.ts
+    - app/src/server/broadcast-bus.test.ts
+    - app/src/lib/socket-client.test.ts

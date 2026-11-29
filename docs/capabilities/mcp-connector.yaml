@@ -1,0 +1,57 @@
+mcp-connector:
+  title: Agent connector (MCP)
+  promise: >
+    A connected agent such as ChatGPT or Claude can do nearly everything the user can
+    in the app, through one MCP endpoint. Reads need the read scope and writes need the
+    write scope; deleting stays with the user.
+  docs: [app/docs/mcp-connector.md, app/docs/mcp-parity.md]
+  entry: [app/src/routes/mcp.ts]
+  implementation:
+    - app/src/server/mcp/handler.ts
+    - app/src/server/mcp/tools.ts
+    - app/src/server/mcp/tool-registry.ts
+    - app/src/server/mcp/shared.ts
+    - app/src/server/mcp/config.ts
+  tests: [app/src/server/mcp/handler.test.ts]
+
+mcp-oauth:
+  parent: mcp-connector
+  title: Connect an agent with OAuth
+  promise: >
+    An agent registers and asks for access; you approve it on a consent page, and you
+    can see and revoke each connection later.
+  entry: [app/src/routes/oauth/authorize.tsx, app/src/routes/oauth/register.ts, app/src/routes/oauth/token.ts]
+  implementation:
+    - app/src/server/oauth/access.ts
+    - app/src/server/oauth/authorize.ts
+    - app/src/server/oauth/clients.ts
+    - app/src/server/oauth/crypto.ts
+    - app/src/server/oauth/metadata.ts
+    - app/src/server/oauth/route-helpers.ts
+    - app/src/server/oauth/token.ts
+    - app/src/components/oauth/OAuthConnectionsList.tsx
+    - app/src/components/oauth/OAuthConsentCard.tsx
+    - app/src/services/oauth/oauth-connections.ts
+    - app/src/services/oauth/oauth-consent.ts
+    - app/src/routes/admin/connections.tsx
+  tests: [app/src/server/oauth/oauth.test.ts]
+
+mcp-call-log:
+  parent: mcp-connector
+  title: Every agent call is recorded
+  promise: >
+    Each tool call is logged with the client, the arguments, the time it took and how
+    it ended, and the writes it caused carry the same request id.
+  implementation: [app/src/server/mcp/call-log.ts]
+  tests: [app/src/server/mcp/call-log.test.ts]
+
+mcp-feedback:
+  parent: mcp-connector
+  title: Agent feedback on the tools
+  promise: >
+    An agent can leave feedback about a tool that did not do what it needed, and the
+    app turns that feedback into feature notes.
+  implementation:
+    - app/src/server/mcp/feedback-tools.ts
+    - app/src/server/features/synthesizeFromFeedback.ts
+  tests: [app/src/server/mcp/feedback-tools.db.test.ts]

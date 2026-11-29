@@ -1,0 +1,156 @@
+pathways:
+  title: Pathways
+  promise: >
+    Turn a goal or a task into a map of options and next steps, at /pathways. Compare
+    routes on a graph, pick a way forward, and keep the map as the plan changes.
+  docs: [app/docs/pathways-agent.md]
+  entry:
+    - app/src/routes/pathways/index.tsx
+    - app/src/routes/pathways/[id].tsx
+    - app/src/components/pathways/PathwaysIndex.tsx
+    - app/src/components/pathways/PathwayPage.tsx
+  implementation:
+    - app/src/components/pathways/PathwayPanel.tsx
+    - app/src/components/pathways/PathwayCard.tsx
+    - app/src/components/pathways/OverviewPanel.tsx
+    - app/src/components/pathways/styles.ts
+    - app/src/components/pathways/Markdown.tsx
+    - app/src/components/pathways/ActionButton.tsx
+    - app/src/services/pathways/pathways.queries.ts
+    - app/src/lib/pathways/types.ts
+  tests:
+    - app/src/server/pathways/pathway-start.db.test.ts
+
+pathway-start:
+  parent: pathways
+  title: Start a map from a task or note
+  promise: >
+    Start a map from a task or a note. A task is mapped once and links back to it, and a
+    note's text goes into Goals and vibes.
+  implementation:
+    - app/src/server/pathways/pathway-start.ts
+  tests:
+    - app/src/server/pathways/pathway-start.db.test.ts
+
+pathway-graph:
+  parent: pathways
+  title: See the map
+  promise: >
+    The map lays options out as lanes of cards joined by edges, with a hover peek and a
+    side panel for details. Cards reached from two first choices share a lane. Routes are
+    worked out in the background so panning stays smooth.
+  entry:
+    - app/src/components/pathways/PathwayGraph.tsx
+  implementation:
+    - app/src/components/pathways/layout.ts
+    - app/src/components/pathways/graph-styles.ts
+    - app/src/components/pathways/card-fit.ts
+    - app/src/components/pathways/textfit.ts
+    - app/src/components/pathways/EdgeList.tsx
+    - app/src/components/pathways/useRoutes.ts
+    - app/src/components/pathways/route.worker.ts
+    - app/src/components/pathways/engine/routing-engine.js
+    - app/src/components/pathways/engine/routing-engine.d.ts
+  tests:
+    - app/src/components/pathways/layout.test.ts
+
+pathway-done-cards:
+  parent: pathways
+  title: Hide finished steps
+  promise: >
+    Mark a card done and the map hides it but keeps the path whole, joining its earlier
+    cards to its later ones. A dropped card still cuts the path. Show the done cards
+    again, faded, on request.
+  implementation:
+    - app/src/lib/pathways/frontier.ts
+  tests:
+    - app/src/lib/pathways/frontier.test.ts
+
+pathway-card-editing:
+  parent: pathways
+  title: Edit cards and links
+  promise: >
+    Open a card to edit its title, notes and status, add options after it, link cards,
+    merge duplicates, or remove a card with its links. The root card can never be removed.
+  entry:
+    - app/src/components/pathways/NodePanel.tsx
+  implementation:
+    - app/src/components/pathways/pathway-state.ts
+    - app/src/lib/pathways/graph-ops.ts
+    - app/src/components/pathways/ChangeToast.tsx
+    - app/src/components/pathways/AutoText.tsx
+  tests:
+    - app/src/lib/pathways/graph-ops.test.ts
+
+pathway-history:
+  parent: pathways
+  title: Undo map changes
+  promise: >
+    Every change to a map is saved as a revision and can be undone in order. Two edits
+    made at the same moment both survive.
+  implementation:
+    - app/src/server/pathways/pathway-store.ts
+  tests:
+    - app/src/server/pathways/pathway-store.db.test.ts
+
+pathway-agent:
+  parent: pathways
+  title: Ask the map agent
+  promise: >
+    Ask an AI agent to build a first map, extend a card, regenerate the map, update it
+    from what happened, or turn research findings into new cards. It edits the map in
+    place, and you can undo.
+  entry:
+    - app/src/components/pathways/MapAgentMenu.tsx
+  implementation:
+    - app/src/server/pathways/agent.ts
+    - app/src/server/pathways/agent-input.ts
+    - app/src/server/pathways/agent-prompts.ts
+    - app/src/services/pathways/pathways.actions.ts
+    - app/src/components/pathways/ActivityPanel.tsx
+    - app/src/components/pathways/ResearchSection.tsx
+    - app/scripts/pathways-eval.ts
+  tests:
+    - app/src/lib/pathways/graph-ops.test.ts
+
+pathway-split:
+  parent: pathways
+  title: Spin a card out as its own map
+  promise: >
+    Make a card the question of a new map. The new map keeps only what follows from that
+    card.
+  implementation:
+    - app/src/lib/pathways/split.ts
+  tests:
+    - app/src/lib/pathways/split.test.ts
+
+pathway-plan:
+  parent: pathways
+  title: Next steps and task export
+  promise: >
+    Keep a list of next steps for the chosen route. A fresh plan keeps steps you have
+    finished or exported. Send a step to a task list, and its status stays in step with
+    the task.
+  entry:
+    - app/src/components/pathways/NextSteps.tsx
+  implementation:
+    - app/src/lib/pathways/plan.ts
+    - app/src/server/pathways/pathway-tasks.ts
+    - app/src/components/pathways/ExportPicker.tsx
+    - app/src/components/pathways/GoalsSection.tsx
+  tests:
+    - app/src/lib/pathways/plan.test.ts
+    - app/src/server/pathways/pathway-tasks.db.test.ts
+
+pathway-agent-tools:
+  parent: pathways
+  title: Agents can read and edit maps
+  promise: >
+    An outside agent can list and read maps, create one from a task, edit cards, set the
+    plan, report research findings and undo. Edits are saved with undo like the agent in
+    the app.
+  entry:
+    - app/src/server/mcp/pathways-tools.ts
+  tests:
+    - app/src/server/mcp/pathways-tools.db.test.ts
+

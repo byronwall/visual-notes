@@ -1,0 +1,523 @@
+notes:
+  title: Notes
+  promise: >
+    Write and read notes in a block editor. Notes keep their text safe, show up in the notes list, and
+    are reachable by connected assistants.
+  entry:
+    - app/src/routes/docs/[id].tsx
+  implementation:
+    - app/src/services/docs.queries.ts
+    - app/src/services/docs.service.ts
+    - app/src/services/docs.resources.ts
+  tests:
+    - app/src/services/docs.queries.test.ts
+    - app/tests/e2e/homepage.spec.ts
+
+note-editor:
+  parent: notes
+  title: Edit a note in the editor
+  promise: >
+    Type in a rich editor with a toolbar, slash commands, emoji, code blocks with line numbers, tables
+    and keyboard shortcuts. On a phone the toolbar docks above the keyboard. AI prompts can rewrite a
+    selection and show the result before it lands.
+  entry: [app/src/components/DocumentEditor.tsx]
+  implementation:
+    - app/src/components/TiptapEditor.tsx
+    - app/src/components/editor/core/applyRemoteContent.ts
+    - app/src/components/editor/core/blockAnchor.ts
+    - app/src/components/editor/core/blockLinks.ts
+    - app/src/components/editor/core/createEditor.ts
+    - app/src/components/editor/core/exec.ts
+    - app/src/components/editor/core/insertContentOrText.ts
+    - app/src/components/editor/core/promptRegistry.ts
+    - app/src/components/editor/core/selection.ts
+    - app/src/components/editor/code-block/LineNumberedCodeView.tsx
+    - app/src/components/editor/code-block/codeBlockUtils.ts
+    - app/src/components/editor/code-block/renderCodeLines.ts
+    - app/src/components/editor/extensions/CustomCodeBlock.tsx
+    - app/src/components/editor/extensions/CustomTableCell.tsx
+    - app/src/components/editor/extensions/CustomTableHeader.tsx
+    - app/src/components/editor/extensions/CustomTableRow.tsx
+    - app/src/components/editor/extensions/DeferredFocusEvents.ts
+    - app/src/components/editor/extensions/ListItemReorderShortcuts.ts
+    - app/src/components/editor/extensions/NoteEmoji.ts
+    - app/src/components/editor/extensions/SelectionMarkShortcuts.ts
+    - app/src/components/editor/extensions/SlashCommands.ts
+    - app/src/components/editor/extensions/emojiSuggestion.ts
+    - app/src/components/editor/extensions/index.ts
+    - app/src/components/editor/extensions/slashItems.ts
+    - app/src/components/editor/extensions/suggestionMenu.ts
+    - app/src/components/editor/nodeviews/NodeViewContent.tsx
+    - app/src/components/editor/nodeviews/NodeViewWrapper.tsx
+    - app/src/components/editor/nodeviews/createSolidNodeViewRenderer.tsx
+    - app/src/components/editor/nodeviews/index.ts
+    - app/src/components/editor/nodeviews/useSolidNodeView.tsx
+    - app/src/components/editor/toolbar/Control.tsx
+    - app/src/components/editor/toolbar/LinkControl.tsx
+    - app/src/components/editor/toolbar/PhoneKeyboardToolbar.tsx
+    - app/src/components/editor/toolbar/Toggle.tsx
+    - app/src/components/editor/toolbar/ToolbarContents.tsx
+    - app/src/components/editor/toolbar/shortcuts.ts
+    - app/src/components/editor/toolbar/toolbarConfig.ts
+    - app/src/components/editor/ui/AIPromptsMenu.tsx
+    - app/src/components/editor/ui/AiPromptModal.tsx
+    - app/src/components/editor/ui/AiResultEditorModal.tsx
+    - app/src/components/editor/ui/AiResultModal.tsx
+    - app/src/components/editor/ui/PromptDesignerModal.tsx
+    - app/src/components/editor/ui/PromptsManagerModal.tsx
+    - app/src/components/editor/ui/Separator.tsx
+    - app/src/services/prompts/prompts.actions.ts
+    - app/src/services/prompts/prompts.queries.ts
+  tests:
+    - app/src/components/editor/core/createEditor.test.ts
+    - app/src/components/editor/extensions/slashItems.test.ts
+    - app/tests/e2e/new-note-mobile.spec.ts
+
+note-paste:
+  parent: note-editor
+  title: Paste text, markdown and tables
+  promise: >
+    Pasting markdown asks whether to keep it as formatted blocks or as plain text. Pasting CSV or
+    spreadsheet text offers to turn it into a table.
+  implementation:
+    - app/src/components/editor/csv/csvUtils.ts
+    - app/src/components/editor/extensions/CsvPaste.ts
+    - app/src/components/editor/extensions/MarkdownPaste.ts
+    - app/src/components/editor/ui/CsvPrompt.tsx
+    - app/src/components/editor/ui/MarkdownPrompt.tsx
+    - app/src/components/editor/ui/usePasteChoicePrompt.tsx
+  tests:
+    - app/src/components/editor/csv/csvUtils.test.ts
+    - app/src/components/editor/extensions/CsvPaste.test.ts
+
+note-title:
+  parent: notes
+  title: Name a note
+  promise: >
+    A note's title is edited in place at the top. A new note takes its title from the first heading
+    you type, and Escape restores the title you started with. A failed title save keeps your draft so
+    you can retry.
+  entry: [app/src/components/doc-header/DocTitleField.tsx]
+  implementation:
+    - app/src/components/InPlaceEditableText.tsx
+    - app/src/components/TitleEditPopover.tsx
+    - app/src/components/doc-header/leading-heading.ts
+    - app/src/components/new-note-title.ts
+  tests:
+    - app/src/components/doc-header/leading-heading.test.ts
+    - app/src/components/new-note-title.test.ts
+    - app/tests/e2e/archive-title-cancel.spec.ts
+    - app/tests/e2e/inline-title-failed-save.spec.ts
+    - app/tests/e2e/note-title-hydration.spec.ts
+
+note-create:
+  parent: notes
+  title: Create a note
+  promise: >
+    New note opens an empty editor from the sidebar, the app bar or a link, with a path you can set
+    before the first save. It works on a phone too.
+  entry: [app/src/routes/docs/new.tsx]
+  implementation:
+    - app/src/components/NewNoteModal.tsx
+    - app/src/server/notes/create-note.ts
+  tests:
+    - app/tests/e2e/new-note-mobile.spec.ts
+    - app/tests/e2e/path-editor-modal.spec.ts
+
+note-view:
+  parent: notes
+  title: Read a note
+  promise: >
+    A note opens with its header, actions menu, side panel and a summary of recent activity. Delete
+    sits in the actions menu, not in the header. Hovering a note link previews its target.
+  entry: [app/src/components/DocumentViewer.tsx]
+  implementation:
+    - app/src/components/DocActivitySummaryPopover.tsx
+    - app/src/components/DocumentSidePanel.tsx
+    - app/src/components/ReadOnlyDocumentContent.tsx
+    - app/src/components/doc-header/DocActionsMenu.tsx
+    - app/src/components/doc-header/DocHeaderBar.tsx
+    - app/src/components/doc-header/DocPanelActions.tsx
+    - app/src/components/doc-header/relative-time.ts
+    - app/src/components/docs/DocHoverPreviewLink.tsx
+    - app/src/components/docs/DocPreviewSummary.tsx
+  tests:
+    - app/tests/e2e/route-hydration-smoke.spec.ts
+    - app/tests/e2e/note-title-hydration.spec.ts
+
+note-properties:
+  parent: notes
+  title: Note properties and path
+  promise: >
+    Give a note a path and key-value properties, with suggestions from the keys and values already in
+    use. A late save never replaces a note you switched to or a newer draft.
+  entry: [app/src/components/DocPropertiesCompactEditors.tsx]
+  implementation:
+    - app/src/components/MetaKeyValueEditor.tsx
+    - app/src/components/MetaKeySuggestions.tsx
+    - app/src/components/MetaValueSuggestions.tsx
+    - app/src/components/doc-properties/meta-draft.ts
+    - app/src/components/doc-properties/path-draft.ts
+    - app/src/server/notes/note-meta.ts
+  tests:
+    - app/src/components/doc-properties/meta-draft.test.ts
+    - app/tests/e2e/path-editor-late-save.spec.ts
+
+note-links:
+  parent: notes
+  title: Link notes and see backlinks
+  promise: >
+    Type a note name to link to it. Links keep the target's current title, follow a block that moved
+    and follow an archived note to where its content went. A note lists the notes that link to it.
+  entry: [app/src/components/docs/BacklinksSection.tsx]
+  implementation:
+    - app/src/components/editor/extensions/NoteLinkSuggestion.ts
+    - app/src/lib/note-content/note-link.ts
+    - app/src/server/notes/note-index.ts
+    - app/src/server/notes/note-links.ts
+    - app/src/services/note-links.queries.ts
+  tests:
+    - app/src/lib/note-content/project.test.ts
+
+note-tags:
+  parent: notes
+  title: Tags
+  promise: >
+    Type a tag in a note and it becomes a real tag that survives a reload. The Tags page lists every
+    tag by use, and a tag's page lists the blocks that carry it, grouped by note.
+  entry:
+    - app/src/routes/tags/index.tsx
+    - app/src/routes/tags/[tag].tsx
+  implementation:
+    - app/src/components/editor/extensions/TagSuggestion.ts
+    - app/src/components/ui/tags-input.tsx
+    - app/src/lib/note-content/tag.ts
+    - app/src/server/notes/note-views.ts
+    - app/src/services/note-views.queries.ts
+    - app/src/theme/recipes/tags-input.ts
+  tests:
+    - app/tests/e2e/typed-tags.spec.ts
+
+note-toc:
+  parent: notes
+  title: Table of contents
+  promise: >
+    A note's headings form a contents outline beside the text that follows your place and jumps to a
+    heading on click. On a phone it opens as a sheet.
+  entry: [app/src/components/TableOfContents.tsx]
+  implementation:
+    - app/src/components/toc/TocFlyout.tsx
+    - app/src/components/toc/TocMobileSheet.tsx
+    - app/src/components/toc/TocOutline.tsx
+    - app/src/components/toc/TocRail.tsx
+    - app/src/components/toc/constants.ts
+    - app/src/components/toc/headings.ts
+    - app/src/components/toc/layout.ts
+    - app/src/components/toc/markers.ts
+    - app/src/components/toc/outline-styles.ts
+    - app/src/components/toc/range.ts
+    - app/src/components/toc/types.ts
+    - app/src/components/toc/useTocController.ts
+    - app/src/components/toc/utils.ts
+  tests:
+    - app/src/components/toc/range.test.ts
+    - path: app/tests/e2e/new-note-mobile.spec.ts
+      only:
+        - contents sheet replaces the rail and jumps to a heading
+
+note-save-safety:
+  parent: notes
+  title: Typing is never lost
+  promise: >
+    Typing in a note saves it. A failed save retries by itself, keeps your text and survives a reload,
+    and a late acknowledgement never marks newer text as saved. A lost session keeps the draft and
+    saves when you sign in again. Leaving with unsaved text asks first.
+  entry: [app/src/components/doc-header/DocSaveStatus.tsx]
+  implementation:
+    - app/src/server/notes/note-store.ts
+    - app/src/server/notes/note-write.ts
+    - app/src/services/docs.actions.ts
+  tests:
+    - app/src/server/notes/note-store.test.ts
+    - app/tests/e2e/note-safety-gaps.spec.ts
+    - app/tests/e2e/note-session-recovery.spec.ts
+    - app/tests/e2e/note-text-safety.spec.ts
+    - app/tests/e2e/canvas-note-panel.spec.ts
+
+note-history:
+  parent: notes
+  title: Version history
+  promise: >
+    Every overwrite keeps the previous text as a version. Open the versions list from the header to
+    see them and restore one.
+  entry: [app/src/components/doc-header/DocVersionsPopover.tsx]
+  implementation:
+    - app/src/server/notes/note-revisions.ts
+    - app/src/services/doc-revisions.ts
+  tests:
+    - app/src/services/doc-revisions.test.ts
+    - app/src/server/mcp/notes-write.test.ts
+
+note-live-updates:
+  parent: notes
+  title: Live updates of an open note
+  promise: >
+    A note open in a tab takes an edit made elsewhere, by another tab or an agent. If you are typing,
+    both edits are merged instead of dropped, and your own saves do not echo back. A note created
+    elsewhere appears in the list.
+  docs: [app/docs/live-note-updates.md]
+  entry: [app/src/features/live-sync/NoteLiveSyncProvider.tsx]
+  implementation:
+    - app/src/features/live-sync/forget-query.ts
+    - app/src/features/live-sync/note-live-keys.ts
+    - app/src/features/live-sync/refresh-batcher.ts
+    - app/src/features/live-sync/remote-note-change.ts
+    - app/src/features/live-sync/useLiveNoteResource.ts
+    - app/src/features/live-sync/useRemoteNoteChanges.ts
+    - app/src/lib/note-content/merge.ts
+    - app/src/lib/note-events.ts
+    - app/src/server/note-change-extension.ts
+    - app/src/server/note-events.ts
+  tests:
+    - app/src/features/live-sync/refresh-batcher.test.ts
+    - app/src/features/live-sync/remote-note-change.test.ts
+    - app/src/lib/note-content/merge.test.ts
+    - app/src/server/note-change-extension.test.ts
+    - app/src/server/note-events.test.ts
+    - app/tests/e2e/live-note-updates.spec.ts
+
+note-archive:
+  parent: notes
+  title: Archived notes
+  promise: >
+    Archiving hides a note from lists and search but keeps it openable. After the retention window the
+    note is deleted and leaves a tombstone, so old links still say where the content went.
+  entry: [app/src/routes/docs/archived.tsx]
+  implementation:
+    - app/src/components/note-archive/ArchivedNoteBanner.tsx
+    - app/src/components/note-archive/ArchivedNotesView.tsx
+    - app/src/components/note-archive/NoteTombstoneNotice.tsx
+    - app/src/components/note-archive/archive-format.ts
+    - app/src/server/notes/archive-window.ts
+    - app/src/server/notes/note-archive.ts
+    - app/src/services/note-archive/note-archive.actions.ts
+    - app/src/services/note-archive/note-archive.queries.ts
+  tests:
+    - app/src/components/note-archive/archive-format.test.ts
+    - app/src/server/notes/note-archive.test.ts
+
+note-content-model:
+  parent: notes
+  title: Notes as blocks, markdown in and out
+  promise: >
+    A note is stored as blocks, each with a stable id, and converts to and from markdown and HTML
+    without losing content. Notes written before blocks existed are converted in batches, with a
+    report of any loss.
+  implementation:
+    - app/src/lib/markdown-utils.ts
+    - app/src/lib/note-content/block-ids.ts
+    - app/src/lib/note-content/block-ops.ts
+    - app/src/lib/note-content/convert.ts
+    - app/src/lib/note-content/ids.ts
+    - app/src/lib/note-content/markdown.ts
+    - app/src/lib/note-content/note-markdown.ts
+    - app/src/lib/note-content/project.ts
+    - app/src/lib/note-content/schema.ts
+    - app/src/lib/note-content/types.ts
+    - app/src/server/lib/markdown.ts
+    - app/src/server/notes/block-migration.ts
+    - app/src/server/notes/imported-markdown-corpus.ts
+  tests:
+    - app/src/lib/note-content/block-ops.test.ts
+    - app/src/lib/note-content/convert.test.ts
+    - app/src/lib/note-content/note-markdown.test.ts
+    - app/src/lib/note-content/project.test.ts
+    - app/src/server/lib/markdown.test.ts
+    - app/src/server/notes/block-migration-workload.test.ts
+    - app/src/server/notes/block-migration.test.ts
+
+note-inline-tasks:
+  parent: notes
+  title: Tasks inside a note
+  promise: >
+    A task written in a note shows as a checkbox row and also lives in the Inbox task list. Ticking it
+    in either place updates both, and renaming it in Tasks survives edits to other blocks.
+  implementation:
+    - app/src/components/editor/extensions/TaskRefView.tsx
+    - app/src/lib/note-content/task-ref.ts
+    - app/src/server/mcp/note-write-tasks.ts
+    - app/src/server/notes/inline-tasks.ts
+  tests:
+    - app/src/server/mcp/note-write-tasks.test.ts
+    - path: app/src/server/mcp/notes-write.test.ts
+      only:
+        - keeps a task renamed in Tasks when it edits another block
+
+note-collection-embed:
+  parent: notes
+  title: Embed a collection in a note
+  promise: >
+    A note can embed a collection view that shows its rows inline, in the editor and in exported
+    markdown.
+  implementation:
+    - app/src/components/editor/extensions/CollectionViewNode.tsx
+    - app/src/lib/note-content/collection-view.ts
+  tests:
+    - app/src/lib/note-content/collection-view.test.ts
+    - app/src/server/lib/markdown.collection-embed.test.ts
+
+note-images:
+  parent: notes
+  title: Images in notes
+  promise: >
+    Paste or drop an image into a note and it uploads, shows a placeholder meanwhile, and opens large
+    on click. Markdown with relative image paths can be scanned and its images imported.
+  docs: [app/docs/note-images.md]
+  entry: [app/src/components/editor/extensions/CustomImage.tsx]
+  implementation:
+    - app/src/components/editor/extensions/ImagePaste.ts
+    - app/src/components/editor/images/imagePasteState.ts
+    - app/src/components/editor/images/prepareImage.ts
+    - app/src/components/editor/images/transferImages.ts
+    - app/src/components/editor/images/uploadImage.ts
+    - app/src/components/editor/images/uploadPlaceholder.ts
+    - app/src/components/editor/ui/ImageLoadFallback.tsx
+    - app/src/components/editor/ui/ImagePreviewModal.tsx
+    - app/src/components/editor/ui/imagePreviewService.tsx
+    - app/src/features/docs-index/data/docs.actions.scan-relative-images.ts
+    - app/src/features/docs-index/data/docs.scan-relative-images.helpers.ts
+    - app/src/routes/api/doc-images/[name].ts
+    - app/src/routes/api/doc-images/index.ts
+    - app/src/server/mcp/note-images.ts
+    - app/src/services/doc-images/doc-images.shared.ts
+  tests:
+    - app/src/components/editor/extensions/ImagePaste.test.ts
+    - app/src/components/editor/images/transferImages.test.ts
+    - app/src/routes/api/doc-images/index.test.ts
+    - app/src/server/mcp/note-images.test.ts
+
+note-files:
+  parent: notes
+  title: File attachments
+  promise: >
+    Drop a file into a note and it becomes an attachment card that survives a reload and downloads by
+    name.
+  docs: [app/docs/note-files.md]
+  entry: [app/src/components/editor/extensions/FileAttachmentNode.tsx]
+  implementation:
+    - app/src/server/lib/doc-file-store.ts
+    - app/src/components/editor/extensions/FilePaste.ts
+    - app/src/components/editor/files/FileKindIcon.tsx
+    - app/src/components/editor/files/filePasteState.ts
+    - app/src/components/editor/files/uploadFile.ts
+    - app/src/lib/note-content/file-attachment.ts
+    - app/src/routes/api/doc-files/[hash]/[name].ts
+    - app/src/routes/api/doc-files/index.ts
+    - app/src/server/mcp/note-files-tools.ts
+    - app/src/server/mcp/note-files.ts
+    - app/src/services/doc-files/doc-files.shared.ts
+  tests:
+    - app/src/server/lib/doc-file-store.test.ts
+    - app/src/lib/note-content/file-attachment.test.ts
+    - app/src/routes/api/doc-files/index.test.ts
+    - app/src/server/mcp/note-files-tools.test.ts
+    - app/src/server/mcp/note-files.test.ts
+    - app/tests/e2e/note-files.spec.ts
+
+notes-index:
+  parent: notes
+  title: Browse the notes list
+  promise: >
+    The notes page lists notes by recent edit with filter facets for paths, tags and properties.
+    Active filters show as removable tokens, results load in pages, and the list works by keyboard.
+    Select several notes to set properties or paths in bulk.
+  entry: [app/src/features/docs-index/components/DocsIndexPage.tsx]
+  implementation:
+    - app/src/features/docs-index/components/ActionsMenu.tsx
+    - app/src/features/docs-index/components/ActiveFilterTokens.tsx
+    - app/src/features/docs-index/components/BulkMetaModal.tsx
+    - app/src/features/docs-index/components/BulkPathModal.tsx
+    - app/src/features/docs-index/components/CollectionRowsToggle.tsx
+    - app/src/features/docs-index/components/DocRow.tsx
+    - app/src/features/docs-index/components/DocsIndexHeader.tsx
+    - app/src/features/docs-index/components/DocsToolbar.tsx
+    - app/src/features/docs-index/components/FacetList.tsx
+    - app/src/features/docs-index/components/FacetRail.tsx
+    - app/src/features/docs-index/components/ListEmptyState.tsx
+    - app/src/features/docs-index/components/LoadMoreButton.tsx
+    - app/src/features/docs-index/components/ResultsSection.tsx
+    - app/src/features/docs-index/components/SelectionBar.tsx
+    - app/src/features/docs-index/components/facet-labels.ts
+    - app/src/features/docs-index/data/docs-cleanup.ts
+    - app/src/features/docs-index/data/docs.actions.path-round.ts
+    - app/src/features/docs-index/data/docs.actions.ts
+    - app/src/features/docs-index/data/docs.facets.ts
+    - app/src/features/docs-index/data/docs.queries.list.ts
+    - app/src/features/docs-index/data/docs.queries.shared.ts
+    - app/src/features/docs-index/data/docs.queries.sources.ts
+    - app/src/features/docs-index/data/docs.service.ts
+    - app/src/features/docs-index/data/docs.types.ts
+    - app/src/features/docs-index/hooks/useAbortableFetch.ts
+    - app/src/features/docs-index/hooks/useAskDialog.tsx
+    - app/src/features/docs-index/hooks/useDebouncedSignal.ts
+    - app/src/features/docs-index/hooks/useDocsIndexBulkActions.ts
+    - app/src/features/docs-index/hooks/useDocsIndexUrlSync.ts
+    - app/src/features/docs-index/hooks/useDocsListKeyboard.ts
+    - app/src/features/docs-index/hooks/useDocsPages.ts
+    - app/src/features/docs-index/state/docsQuery.ts
+    - app/src/features/docs-index/utils/collection-rows-cookie.ts
+    - app/src/features/docs-index/utils/doc-preview.ts
+    - app/src/features/docs-index/utils/grouping.ts
+    - app/src/features/docs-index/utils/highlight.tsx
+    - app/src/features/docs-index/utils/meta.ts
+    - app/src/features/docs-index/utils/snippet.ts
+    - app/src/features/docs-index/utils/time.ts
+  tests:
+    - app/src/features/docs-index/data/docs.actions.test.ts
+    - app/src/features/docs-index/data/docs.facets.test.ts
+    - app/src/features/docs-index/data/docs.queries.shared.test.ts
+    - app/src/features/docs-index/hooks/useDocsIndexBulkActions.test.ts
+    - app/src/features/docs-index/utils/grouping.test.ts
+    - app/src/features/docs-index/utils/time.test.ts
+    - app/tests/e2e/homepage.spec.ts
+
+notes-search:
+  parent: notes
+  title: Search notes
+  promise: >
+    Typing in the notes search box finds notes by words and by meaning, highlights the match and shows
+    a snippet. In the command palette, Enter opens the best match, even before all results arrive.
+    New and edited notes become searchable on their own.
+  entry: [app/src/features/docs-index/components/SearchInput.tsx]
+  implementation:
+    - app/src/features/docs-index/data/docs.queries.search.ts
+    - app/src/features/docs-index/hooks/useServerSearch.ts
+    - app/src/features/docs-index/utils/fuzzy.ts
+    - app/src/server/notes/embedding-refresh.ts
+    - app/src/server/notes/search-text.ts
+  tests:
+    - app/src/features/docs-index/data/docs.queries.search.test.ts
+    - app/src/features/docs-index/hooks/useServerSearch.test.ts
+    - app/src/server/notes/embedding-refresh.test.ts
+    - app/tests/e2e/command-palette.spec.ts
+
+notes-agent-tools:
+  parent: notes
+  title: Assistants read and write notes
+  promise: >
+    A connected assistant can search, list and read notes, create them, append to them, edit one block
+    or replace the text, and restore a version. Assistant edits show up in the open note live and
+    keep a revision.
+  docs: [app/docs/mcp-connector.md]
+  entry: [app/src/server/mcp/notes-tools.ts]
+  implementation:
+    - app/src/server/mcp/note-content.ts
+    - app/src/server/mcp/notes-context-tools.ts
+    - app/src/server/mcp/notes-read.ts
+    - app/src/server/mcp/notes-write.ts
+    - app/src/server/mcp/paths.ts
+  tests:
+    - app/src/server/mcp/note-content.test.ts
+    - app/src/server/mcp/notes-write.db.test.ts
+    - app/src/server/mcp/notes-write.test.ts
+    - app/src/server/mcp/paths.test.ts

@@ -1,0 +1,165 @@
+events:
+  title: Events
+  promise: >
+    Keep things that happen on a date, such as meetups, shows and classes, as notes with dated shows, a place and a decision on each.
+  entry: [app/src/routes/events/index.tsx]
+  implementation:
+    - app/src/server/calendar/event-store.ts
+    - app/src/server/calendar/event-columns.ts
+    - app/src/server/calendar/event-views.ts
+    - app/src/services/events/events.actions.ts
+    - app/src/services/events/events.queries.ts
+    - app/src/lib/events/types.ts
+    - app/src/lib/events/schemas.ts
+    - app/src/lib/events/view-types.ts
+  tests:
+    - app/src/server/mcp/event-tools.test.ts
+
+event-shows:
+  parent: events
+  title: Dates, shows and repeats on a note
+  promise: >
+    A note can carry one or more dated shows, each with its own time, status and decision.
+    A repeat rule such as every 2nd Tuesday expands into shows that keep their local start time through daylight saving.
+  entry: [app/src/components/events/note/NoteEventSection.tsx]
+  implementation:
+    - app/src/components/events/note/AddEventDates.tsx
+    - app/src/components/events/note/CommitField.tsx
+    - app/src/components/events/note/DecisionSelect.tsx
+    - app/src/components/events/note/EventDetailsForm.tsx
+    - app/src/components/events/note/EventSummaryRow.tsx
+    - app/src/components/events/note/NoteEventContext.tsx
+    - app/src/components/events/note/RepeatDialog.tsx
+    - app/src/components/events/note/RepeatRuleFields.tsx
+    - app/src/components/events/note/ShowEditorDialog.tsx
+    - app/src/components/events/note/ShowFields.tsx
+    - app/src/components/events/note/ShowRow.tsx
+    - app/src/components/events/note/ShowsList.tsx
+    - app/src/components/events/note/repeat-draft.ts
+    - app/src/components/events/note/show-draft.ts
+    - app/src/components/events/views/ShowStatusBadge.tsx
+    - app/src/lib/events/recurrence.ts
+    - app/src/lib/events/time.ts
+    - app/src/lib/events/format.ts
+  tests:
+    - app/src/lib/events/recurrence.test.ts
+
+event-decisions:
+  parent: events
+  title: Decide on each event
+  promise: >
+    Mark an event or a single show as interested, tentative, booked, skipped or rejected, and filter lists by decision.
+  entry: [app/src/components/events/views/DecisionChip.tsx]
+  implementation:
+    - app/src/components/events/views/DecisionFilterMenu.tsx
+    - app/src/components/events/views/EventsFilterBar.tsx
+    - app/src/components/events/views/useEventsFilters.ts
+    - app/src/lib/events/filters.ts
+  tests:
+    - path: app/src/lib/events/filters.test.ts
+      only: ["events filters"]
+
+events-calendar-upcoming:
+  parent: events
+  title: Upcoming list and month calendar
+  promise: >
+    The Events page lists upcoming shows grouped by day, and a month calendar shows them on their dates.
+    Filters narrow both by decision, kind and text, and are kept in the page address.
+  entry: [app/src/routes/events/calendar.tsx]
+  implementation:
+    - app/src/routes/events/index.tsx
+    - app/src/components/events/EventsTabs.tsx
+    - app/src/components/events/views/CalendarMonthGrid.tsx
+    - app/src/components/events/views/EventsCalendar.tsx
+    - app/src/components/events/views/EventsEmptyState.tsx
+    - app/src/components/events/views/EventsPageShell.tsx
+    - app/src/components/events/views/ShowsRefresh.ts
+    - app/src/components/events/views/UpcomingList.tsx
+    - app/src/components/events/views/UpcomingRow.tsx
+    - app/src/components/events/views/refetchableShows.ts
+    - app/src/lib/events/grouping.ts
+    - app/src/services/events/events-views.queries.ts
+  tests:
+    - path: app/src/lib/events/filters.test.ts
+      only: ["events grouping"]
+
+events-places-map:
+  parent: events
+  title: Places and map
+  promise: >
+    Events can use saved places with an address. A new address is looked up on the map automatically, and the map page shows upcoming events as pins beside a list.
+  entry:
+    - app/src/routes/events/places.tsx
+    - app/src/routes/events/map.tsx
+  implementation:
+    - app/src/components/events/map/EventsMapView.tsx
+    - app/src/components/events/map/LeafletMap.tsx
+    - app/src/components/events/map/MapSideList.tsx
+    - app/src/components/events/map/mapPoints.ts
+    - app/src/components/events/places/PlaceDialog.tsx
+    - app/src/components/events/places/PlaceField.tsx
+    - app/src/components/events/places/PlaceRow.tsx
+    - app/src/components/events/places/PlacesView.tsx
+    - app/src/components/events/places/placeForm.ts
+    - app/src/components/events/note/PlaceCreateForm.tsx
+    - app/src/components/events/note/PlacePicker.tsx
+    - app/src/server/calendar/geocode.ts
+    - app/src/server/calendar/place-store.ts
+  tests:
+    - app/src/server/calendar/geocode.test.ts
+
+event-feeds:
+  parent: events
+  title: Calendar feeds
+  promise: >
+    A feed publishes chosen events, by collection, view and decision with manual includes and excludes, as a subscribe link that calendar apps can read.
+    Cancelled and tentative shows are marked, and times with no start are published as all-day.
+  entry:
+    - app/src/routes/events/feeds.tsx
+    - app/src/routes/cal/[token].ts
+  implementation:
+    - app/src/components/events/feeds/DecisionChecks.tsx
+    - app/src/components/events/feeds/EventFeedToggles.tsx
+    - app/src/components/events/feeds/FeedCard.tsx
+    - app/src/components/events/feeds/FeedEventPicker.tsx
+    - app/src/components/events/feeds/FeedHeader.tsx
+    - app/src/components/events/feeds/FeedManualEntries.tsx
+    - app/src/components/events/feeds/FeedPreviewList.tsx
+    - app/src/components/events/feeds/FeedRuleEditor.tsx
+    - app/src/components/events/feeds/FeedSection.tsx
+    - app/src/components/events/feeds/FeedSubscribeUrl.tsx
+    - app/src/components/events/feeds/FeedsManager.tsx
+    - app/src/components/events/feeds/NewFeedForm.tsx
+    - app/src/components/events/feeds/describeRule.ts
+    - app/src/components/events/feeds/feedsRefresh.tsx
+    - app/src/server/calendar/feed-rules.ts
+    - app/src/server/calendar/feed-store.ts
+    - app/src/lib/events/ics.ts
+    - app/src/lib/events/feed-schemas.ts
+    - app/src/services/events/feeds.actions.ts
+    - app/src/services/events/feeds.queries.ts
+  tests:
+    - app/src/lib/events/ics.test.ts
+
+event-duplicates:
+  parent: events
+  title: Spot duplicate events
+  promise: >
+    Before an event is saved, likely copies are found by the same link, a similar title or a shared date, so the same event is not added twice.
+  implementation:
+    - app/src/lib/events/dedupe.ts
+  tests:
+    - app/src/lib/events/dedupe.test.ts
+
+events-agent:
+  parent: events
+  title: Events through the connector
+  promise: >
+    An AI agent can search, read, create and update events, shows, decisions and places, and is refused when the event looks like a duplicate.
+    Writes need write permission, and feed links are never shown to it.
+  entry: [app/src/server/mcp/event-tools.ts]
+  implementation:
+    - app/src/server/mcp/event-read-ops.ts
+    - app/src/server/mcp/event-write-ops.ts
+  tests:
+    - app/src/server/mcp/event-tools.test.ts
