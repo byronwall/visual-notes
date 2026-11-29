@@ -1,4 +1,5 @@
 import { useAction, useNavigate } from "@solidjs/router";
+import { useToasts } from "~/components/Toast";
 import { useAudioRecorder } from "~/features/audio-recorder/useAudioRecorder";
 import { createDoc } from "~/services/docs.service";
 
@@ -14,6 +15,7 @@ export function useStartVoiceNote() {
   const recorder = useAudioRecorder();
   const create = useAction(createDoc);
   const navigate = useNavigate();
+  const toasts = useToasts();
 
   return async () => {
     if (recorder.status() !== "idle") {
@@ -30,6 +32,15 @@ export function useStartVoiceNote() {
       console.info("[voice-note] created", created.id);
       return created.id;
     });
-    if (docId) navigate(`/docs/${docId}`);
+    if (docId) {
+      navigate(`/docs/${docId}`);
+      return;
+    }
+    // No note is open to show the error, so say it here.
+    toasts.show({
+      type: "error",
+      title: "Could not start the voice note",
+      message: recorder.lastError() ?? "Could not start recording",
+    });
   };
 }
