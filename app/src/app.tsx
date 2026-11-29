@@ -37,6 +37,7 @@ type ClientExceptionState = {
 // Chrome, Firefox and Safari wordings, and Vite's CSS preload.
 const CHUNK_LOAD_ERROR =
   /dynamically imported module|module script failed|Unable to preload CSS/i;
+const RESIZE_OBSERVER_LOOP = /^ResizeObserver loop/;
 
 // The first load shows nothing here. After hydration, every fallback here is a
 // bug: the whole page unmounts because a read has no closer boundary.
@@ -65,6 +66,12 @@ export default function App() {
     );
     onCleanup(cancelHydrationWait);
     const handleError = (event: ErrorEvent) => {
+      // Safari reports this as an error, but it only means the browser
+      // delivers some resize notifications on the next frame. Nothing broke.
+      if (RESIZE_OBSERVER_LOOP.test(event.message)) {
+        console.debug("[client-error] ignored", event.message);
+        return;
+      }
       setClientException({
         source: "error",
         error: event.error || event.message || "Unknown client error",
