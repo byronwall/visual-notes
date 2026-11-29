@@ -97,12 +97,12 @@ const signIn = async (browser, base, authPath) => {
 /**
  * Opens a browser against a running app and returns the helpers a check
  * script needs. Prefer `run`, which also closes it and sets the exit code.
- * @param {{ base?: string, out?: string, auth?: boolean, ignoreErrors?: RegExp[] }} options
+ * @param {{ base?: string, out?: string, auth?: boolean, ignoreErrors?: RegExp[], launchArgs?: string[] }} options
  */
 export const openApp = async (options = {}) => {
   const { base, out, args } = resolveOptions(options);
   const ignoreErrors = options.ignoreErrors ?? [];
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ args: options.launchArgs });
   const authPath = authPathFor(base);
   if (options.auth !== false) {
     // Close the browser on a failed sign-in, or its process keeps the script alive.

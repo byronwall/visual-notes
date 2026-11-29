@@ -24,6 +24,9 @@ with its recording without touching the block schema.
 - Entry points: the mic button in the note header, plus "Voice note" in the
   sidebar and phone app bar, which creates a note and starts recording from
   one tap.
+- Start errors: the mic opens before the note is created, so a blocked or
+  missing mic creates no note. "Voice note" then shows the reason in a toast,
+  because no note is open to show it.
 
 ## Dropped recordings
 

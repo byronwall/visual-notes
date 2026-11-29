@@ -69,13 +69,22 @@ const onBeforeUnload = (event: BeforeUnloadEvent) => {
   event.preventDefault();
 };
 
+const MIC_ERRORS: Record<string, string> = {
+  NotAllowedError:
+    "Microphone access is blocked. Allow it in your browser's site settings, then try again.",
+  SecurityError:
+    "Microphone access is blocked. Allow it in your browser's site settings, then try again.",
+  NotFoundError: "No microphone found.",
+  NotReadableError: "The microphone is in use by another app.",
+  NotSupportedError: "This browser cannot record audio.",
+};
+
 function describeStartError(e: unknown) {
-  if (e instanceof DOMException && e.name === "NotAllowedError") {
-    return "Microphone access was blocked";
+  if (!globalThis.navigator?.mediaDevices) {
+    return "This browser cannot record audio here (it needs a secure https page).";
   }
-  if (e instanceof DOMException && e.name === "NotFoundError") {
-    return "No microphone found";
-  }
+  if (e instanceof DOMException && MIC_ERRORS[e.name])
+    return MIC_ERRORS[e.name];
   return e instanceof Error ? e.message : "Could not start recording";
 }
 
@@ -98,10 +107,11 @@ async function start(
   setErrorState(null);
   setStatus("starting");
   let targetDocId = typeof target === "string" ? target : null;
-  // Created synchronously inside the tap so Safari lets it run.
-  const context = new AudioContext();
+  let context: AudioContext | null = null;
   let stream: MediaStream | null = null;
   try {
+    // Created synchronously inside the tap so Safari lets it run.
+    context = new AudioContext();
     stream = await navigator.mediaDevices.getUserMedia({
       audio: {
         echoCancellation: true,
@@ -152,7 +162,7 @@ async function start(
   } catch (e) {
     console.error("[audio-recorder] start failed", e);
     stream?.getTracks().forEach((t) => t.stop());
-    void context.close();
+    void context?.close();
     setErrorState({
       docId: targetDocId,
       message: describeStartError(e),
@@ -218,10 +228,10 @@ export const recorderStore = {
   /** The last error message, when it belongs to this note. */
   errorFor: (id: string) => {
     const current = error();
-    return current && (current.docId === id || current.docId === null)
-      ? current.message
-      : null;
+    return current?.docId === id ? current.message : null;
   },
+  /** The last error message, whatever note it belongs to. */
+  lastError: () => error()?.message ?? null,
   keepAwake,
   listVersion,
   bumpList: () => setListVersion((v) => v + 1),
