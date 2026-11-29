@@ -37,7 +37,12 @@ const UmapDetail: VoidComponent = () => {
 
     // Start both reads before the first await. A query called after it isn't
     // tracked, so revalidating it would not rerun this.
-    const runRead = fetchUmapRun(id);
+    const runRead = fetchUmapRun(id).catch((error) => {
+      console.warn("[UmapDetail] run read failed", error);
+      // A failed reread keeps this run. A failed first read still throws.
+      if (prev?.meta.id !== id) throw error;
+      return prev.meta;
+    });
     const pointsRead = fetchUmapPoints(id).catch((error) => {
       console.warn("[UmapDetail] points read failed", error);
       // A failed reread keeps this run's last points.
@@ -54,7 +59,11 @@ const UmapDetail: VoidComponent = () => {
 
   const refreshPoints = () => {
     if (!params.id) return;
-    void revalidate(fetchUmapPoints.keyFor(params.id));
+    // The run too, so a run deleted elsewhere shows as missing.
+    void revalidate([
+      fetchUmapRun.keyFor(params.id),
+      fetchUmapPoints.keyFor(params.id),
+    ]);
   };
 
   const handleDelete = async () => {
@@ -121,7 +130,8 @@ const UmapDetail: VoidComponent = () => {
             }
           >
             {(result) => {
-              const meta = result().meta;
+              // An accessor: this callback runs once, and the run is reread.
+              const meta = () => result().meta;
               return (
                 <Stack gap="4">
                   <Grid
@@ -133,7 +143,7 @@ const UmapDetail: VoidComponent = () => {
                     alignItems="start"
                   >
                     <UmapRunCanvasCard
-                      dims={result().meta.dims}
+                      dims={meta().dims}
                       pointsCount={result().points.length}
                       busy={busy()}
                       onRefresh={refreshPoints}
@@ -143,16 +153,16 @@ const UmapDetail: VoidComponent = () => {
                     />
 
                     <Stack gap="3">
-                      <UmapRunMetadataCard meta={meta} />
+                      <UmapRunMetadataCard meta={meta()} />
                       <UmapRunParamsCard
-                        paramEntries={getParamEntries(meta.params)}
+                        paramEntries={getParamEntries(meta().params)}
                       />
                     </Stack>
                   </Grid>
 
                   <UmapRunRegionsCard
-                    runId={meta.id}
-                    regions={meta.regions}
+                    runId={meta().id}
+                    regions={meta().regions}
                     busy={regeneratingRegions()}
                     onRegenerate={handleRegenerateRegions}
                   />

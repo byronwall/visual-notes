@@ -1,7 +1,8 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import {
   canSeedAuditDatabase,
   createNoteFixture,
+  deleteUmapRunFixture,
   removeUmapPointFixture,
   seedCanvasRegionFixture,
   umapRunIdFixture,
@@ -9,45 +10,79 @@ import {
 } from "./helpers/fixtures";
 import { waitForAppReady } from "./helpers/readiness";
 
-// "Refresh points" sent no request: the run page read its points after an
-// await, so revalidating them reran nothing.
+// Opens the run page of a new two-note run.
+const openSeededRun = async (page: Page) => {
+  const suffix = uniqueSuffix();
+  const notes: Array<{ id: string; title: string }> = [];
+  for (const name of ["first", "second"]) {
+    const title = `UMAP refresh ${name} ${suffix}`;
+    const id = await createNoteFixture(page, { title, markdown: title });
+    notes.push({ id, title });
+  }
+  // Dated into the past so the canvas specs' run stays the newest.
+  const embeddingRunId = await seedCanvasRegionFixture(
+    `UMAP refresh ${suffix}`,
+    notes,
+    { createdAt: new Date(0) },
+  );
+  await page.goto(`/umap/${await umapRunIdFixture(embeddingRunId)}`);
+  await waitForAppReady(page);
+  await expect(page.getByText("2 points", { exact: true })).toBeVisible();
+  return { embeddingRunId, notes };
+};
+
 test.describe("UMAP run page", () => {
   test.skip(
     !canSeedAuditDatabase(),
     "needs AUDIT_RUN_MANIFEST and AUDIT_ENV_FILE to seed a UMAP run",
   );
 
+  // "Refresh points" sent no request: the run page read its points after an
+  // await, so revalidating them reran nothing.
   test("Refresh points shows the run's current points", async ({ page }) => {
-    const suffix = uniqueSuffix();
-    const notes: Array<{ id: string; title: string }> = [];
-    for (const name of ["first", "second"]) {
-      const title = `UMAP refresh ${name} ${suffix}`;
-      const id = await createNoteFixture(page, { title, markdown: title });
-      notes.push({ id, title });
-    }
-    // Dated into the past so the canvas specs' run stays the newest.
-    const embeddingRunId = await seedCanvasRegionFixture(
-      `UMAP refresh ${suffix}`,
-      notes,
-      { createdAt: new Date(0) },
-    );
-    await page.goto(`/umap/${await umapRunIdFixture(embeddingRunId)}`);
-    await waitForAppReady(page);
-    await expect(page.getByText("2 points", { exact: true })).toBeVisible();
+    const { embeddingRunId, notes } = await openSeededRun(page);
 
     const refresh = page.getByRole("button", { name: "Refresh points" });
     await removeUmapPointFixture(embeddingRunId, notes[0].id);
 
     await page.route("**/_server*", (route) => route.abort());
-    const failed = page.waitForEvent("console", (message) =>
-      message.text().includes("[UmapDetail] points read failed"),
+    const failed = ["run", "points"].map((read) =>
+      page.waitForEvent("console", (message) =>
+        message.text().includes(`[UmapDetail] ${read} read failed`),
+      ),
     );
     await refresh.click();
-    await failed;
+    await Promise.all(failed);
     await expect(page.getByText("2 points", { exact: true })).toBeVisible();
 
     await page.unroute("**/_server*");
     await refresh.click();
     await expect(page.getByText("1 points", { exact: true })).toBeVisible();
+  });
+
+  test("Refresh points reports a run that was deleted elsewhere", async ({
+    page,
+  }) => {
+    const { embeddingRunId } = await openSeededRun(page);
+    await deleteUmapRunFixture(embeddingRunId);
+
+    await page.getByRole("button", { name: "Refresh points" }).click();
+    await expect(
+      page.getByText("This UMAP run could not be loaded."),
+    ).toBeVisible();
+  });
+
+  test("Regenerate Groups updates the group table", async ({ page }) => {
+    const { embeddingRunId, notes } = await openSeededRun(page);
+    const row = page.getByRole("row").filter({ hasText: notes[1].title });
+    await expect(row).toContainText(notes[0].title);
+
+    await removeUmapPointFixture(embeddingRunId, notes[0].id);
+    await page.getByRole("button", { name: "Regenerate Groups" }).click();
+
+    await expect(row).not.toContainText(notes[0].title);
+    await expect(
+      row.getByRole("cell", { name: "1", exact: true }),
+    ).toBeVisible();
   });
 });

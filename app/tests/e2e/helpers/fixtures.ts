@@ -412,6 +412,21 @@ export const removeUmapPointFixture = async (
   }
 };
 
+/**
+ * Deletes a seeded projection's UMAP run, as another tab would. The embedding
+ * run stays, so fixture cleanup still finds it. It writes only to the run
+ * manifest's synthetic database.
+ */
+export const deleteUmapRunFixture = async (embeddingRunId: string) => {
+  const { PrismaClient } = await import("@prisma/client");
+  const prisma = new PrismaClient({ datasourceUrl: seedDatasourceUrl() });
+  try {
+    await prisma.umapRun.deleteMany({ where: { embeddingRunId } });
+  } finally {
+    await prisma.$disconnect();
+  }
+};
+
 /** The id of the UMAP run a seeded embedding run holds. */
 export const umapRunIdFixture = async (embeddingRunId: string) => {
   const { PrismaClient } = await import("@prisma/client");
