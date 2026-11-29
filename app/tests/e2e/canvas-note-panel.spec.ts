@@ -107,6 +107,9 @@ test.describe("canvas note panel", () => {
   });
 
   test("unsaved edits ask before the panel closes", async ({ page }) => {
+    // In Chromium, `request.postData()` is null for server-action requests
+    // unless the page has a route, so the no-save check below needs one.
+    await page.route("**/_server*", (route) => route.continue());
     const posts: string[] = [];
     page.on("request", (request) => {
       if (request.method() === "POST" && request.url().includes("/_server")) {
