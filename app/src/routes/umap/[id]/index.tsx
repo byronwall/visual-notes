@@ -35,24 +35,28 @@ const UmapDetail: VoidComponent = () => {
     const id = params.id;
     if (!id) return null;
 
+    // A failed reread keeps this run's last result whole, so the cards agree.
+    const kept = prev?.meta.id === id ? prev : undefined;
+
     // Start both reads before the first await. A query called after it isn't
     // tracked, so revalidating it would not rerun this.
-    const runRead = fetchUmapRun(id).catch((error) => {
-      console.warn("[UmapDetail] run read failed", error);
-      // A failed reread keeps this run. A failed first read still throws.
-      if (prev?.meta.id !== id) throw error;
-      return prev.meta;
-    });
+    const runRead = fetchUmapRun(id);
     const pointsRead = fetchUmapPoints(id).catch((error) => {
       console.warn("[UmapDetail] points read failed", error);
-      // A failed reread keeps this run's last points.
-      return prev?.meta.id === id ? prev.points : [];
+      return null;
     });
 
-    const run = await runRead;
-    if (!run) return null;
-
-    return { meta: run, points: await pointsRead };
+    try {
+      const run = await runRead;
+      if (!run) return null;
+      const points = await pointsRead;
+      if (!points && kept) return kept;
+      return { meta: run, points: points ?? [] };
+    } catch (error) {
+      console.warn("[UmapDetail] run read failed", error);
+      if (!kept) throw error;
+      return kept;
+    }
   });
 
   const { setCanvasContainerEl, setCanvasEl } = useUmapCanvas({ detail });

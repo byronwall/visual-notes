@@ -413,6 +413,36 @@ export const removeUmapPointFixture = async (
 };
 
 /**
+ * Drops one note from a seeded projection's region, as a regrouping elsewhere
+ * would. It writes only to the run manifest's synthetic database.
+ */
+export const removeUmapRegionNoteFixture = async (
+  embeddingRunId: string,
+  docId: string,
+) => {
+  const { PrismaClient } = await import("@prisma/client");
+  const prisma = new PrismaClient({ datasourceUrl: seedDatasourceUrl() });
+  try {
+    const run = await prisma.umapRun.findFirstOrThrow({
+      where: { embeddingRunId },
+      select: { id: true, regionsJson: true },
+    });
+    const snapshot = run.regionsJson as {
+      regions: Array<{ sampleDocs: Array<{ docId: string }> }>;
+    };
+    for (const region of snapshot.regions) {
+      region.sampleDocs = region.sampleDocs.filter((d) => d.docId !== docId);
+    }
+    await prisma.umapRun.update({
+      where: { id: run.id },
+      data: { regionsJson: snapshot },
+    });
+  } finally {
+    await prisma.$disconnect();
+  }
+};
+
+/**
  * Deletes a seeded projection's UMAP run, as another tab would. The embedding
  * run stays, so fixture cleanup still finds it. It writes only to the run
  * manifest's synthetic database.

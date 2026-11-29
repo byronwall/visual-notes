@@ -4,11 +4,13 @@ import {
   createNoteFixture,
   deleteUmapRunFixture,
   removeUmapPointFixture,
+  removeUmapRegionNoteFixture,
   seedCanvasRegionFixture,
   umapRunIdFixture,
   uniqueSuffix,
 } from "./helpers/fixtures";
 import { waitForAppReady } from "./helpers/readiness";
+import { isServerFn } from "./helpers/server-fn-id";
 
 // Opens the run page of a new two-note run.
 const openSeededRun = async (page: Page) => {
@@ -46,18 +48,31 @@ test.describe("UMAP run page", () => {
     await removeUmapPointFixture(embeddingRunId, notes[0].id);
 
     await page.route("**/_server*", (route) => route.abort());
-    const failed = ["run", "points"].map((read) =>
-      page.waitForEvent("console", (message) =>
+    // Either read failing keeps the last result, points and groups together.
+    await removeUmapRegionNoteFixture(embeddingRunId, notes[0].id);
+    const row = page.getByRole("row").filter({ hasText: notes[1].title });
+    for (const [read, serverFn] of [
+      ["run", "fetchUmapRun"],
+      ["points", "fetchUmapPoints"],
+    ]) {
+      await page.route("**/_server*", (route) =>
+        isServerFn(route.request().headers()["x-server-id"], serverFn)
+          ? route.abort()
+          : route.continue(),
+      );
+      const failed = page.waitForEvent("console", (message) =>
         message.text().includes(`[UmapDetail] ${read} read failed`),
-      ),
-    );
-    await refresh.click();
-    await Promise.all(failed);
-    await expect(page.getByText("2 points", { exact: true })).toBeVisible();
+      );
+      await refresh.click();
+      await failed;
+      await expect(page.getByText("2 points", { exact: true })).toBeVisible();
+      await expect(row).toContainText(notes[0].title);
+      await page.unroute("**/_server*");
+    }
 
-    await page.unroute("**/_server*");
     await refresh.click();
     await expect(page.getByText("1 points", { exact: true })).toBeVisible();
+    await expect(row).not.toContainText(notes[0].title);
   });
 
   test("Refresh points reports a run that was deleted elsewhere", async ({
