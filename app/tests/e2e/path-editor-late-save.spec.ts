@@ -177,6 +177,10 @@ test("path save actions remain reachable and new paths keep typed segments", asy
   const pointerPath = `${typedPath}.${pointerSegment}`;
   const keyboardPath = `keyboard${suffix}`;
 
+  // In Chromium, `request.postData()` is null for server-action requests unless
+  // the page has a route. The waits below match the note ID in that body.
+  await page.route("**/_server*", (route) => route.continue());
+
   await ensureAuthed(page);
   const docId = await createNote(page, title, typedPath);
 
