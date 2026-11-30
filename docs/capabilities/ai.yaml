@@ -1,0 +1,65 @@
+ai:
+  title: In-app AI
+  promise: >
+    Talk to an AI assistant about your notes and run saved prompts on a note or a selection.
+    Every run is recorded so you can see what was sent, what came back and what it cost.
+  entry: [app/src/components/ai/LLMSidebarHost.tsx]
+  implementation:
+    - app/src/server/lib/ai.ts
+    - app/src/components/ai/LLMSidebar.tsx
+    - app/src/components/ai/LLMSidebarBus.ts
+    - app/src/components/ModelSelect.tsx
+    - app/src/services/ai/ai-auth.ts
+    - app/src/services/ai/ai-chat.actions.ts
+    - app/src/services/ai/ai-chat.queries.ts
+    - app/src/services/ai/ai-models.queries.ts
+  tests: [app/src/server/lib/ai.test.ts, app/tests/e2e/route-hydration-smoke.spec.ts]
+
+ai-prompts:
+  parent: ai
+  title: Write and version prompts
+  promise: >
+    Create a prompt, edit it, and keep earlier versions. A prompt designer interviews you and drafts the prompt text.
+    The prompt list shows how often each prompt ran and failed.
+  entry:
+    - app/src/routes/ai/prompts/[id].tsx
+  implementation:
+    - app/src/components/ai-dashboard/PromptDialogs.tsx
+    - app/src/components/ai-dashboard/PromptsTable.tsx
+    - app/src/services/ai/ai-prompt-designer.actions.ts
+    - app/src/services/prompts/prompts.actions.ts
+    - app/src/services/prompts/prompts.queries.ts
+  tests:
+    - path: app/src/components/ai-dashboard/ai-dashboard-model.test.ts
+      only: [statsByPrompt]
+
+ai-prompt-runs:
+  parent: ai
+  title: Run a prompt on a note
+  promise: >
+    Run a prompt on a whole note or a selected passage with a chosen model.
+    The result is saved as a run you can open later.
+  entry:
+    - app/src/routes/ai/runs/[id].tsx
+  implementation:
+    - app/src/services/ai/ai-run-prompt.actions.ts
+    - app/src/services/ai/ai-runs.queries.ts
+    - app/src/components/ai-dashboard/RunStatusIcon.tsx
+  tests:
+    - path: app/src/components/ai-dashboard/ai-dashboard-model.test.ts
+      only: [previewText]
+
+ai-dashboard:
+  parent: ai
+  title: AI dashboard
+  promise: >
+    See recent runs and paid model calls in one place.
+    Filter runs by status and search by task, model or error text.
+  entry: [app/src/routes/ai/index.tsx]
+  implementation:
+    - app/src/components/ai-dashboard/PaidCallsTable.tsx
+    - app/src/components/ai-dashboard/RunsTable.tsx
+    - app/src/components/ai-dashboard/ai-dashboard-model.ts
+  tests:
+    - path: app/src/components/ai-dashboard/ai-dashboard-model.test.ts
+      only: [runMatchesQuery]

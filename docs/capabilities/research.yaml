@@ -1,0 +1,188 @@
+research:
+  title: Research threads
+  promise: >
+    Collect a question's cards, findings, options and tasks on one board per topic, at
+    /research. Agents fill topics and you read, comment and edit them.
+  docs: [app/docs/research-threads.md]
+  entry:
+    - app/src/routes/research/index.tsx
+    - app/src/routes/research/[slug].tsx
+    - app/src/components/research/ResearchTopicIndex.tsx
+    - app/src/components/research/ResearchTopicPage.tsx
+  implementation:
+    - app/src/components/research/TopicTitle.tsx
+    - app/src/components/research/TopicViewTabs.tsx
+    - app/src/components/research/EmptyTopic.tsx
+    - app/src/components/research/createTopicData.ts
+    - app/src/components/research/cardTypeMeta.tsx
+    - app/src/components/research/detail/detailStyles.ts
+    - app/src/services/research/research.queries.ts
+    - app/src/services/research/research.store.ts
+    - app/src/services/research/research.types.ts
+    - app/src/services/research/research.kinds.ts
+    - app/src/services/research/research.activity.ts
+    - app/scripts/research-seed.mjs
+  tests:
+    - app/tests/e2e/research-board.spec.ts
+
+research-board:
+  parent: research
+  title: Board of streams
+  promise: >
+    See a topic as columns, one per stream, with options, blockers and nested answers.
+    Switch to a compact density or an Options table that shows the same options.
+  entry:
+    - app/src/components/research/board/TopicBoard.tsx
+  implementation:
+    - app/src/components/research/board/BoardColumn.tsx
+    - app/src/components/research/board/BoardCardRow.tsx
+    - app/src/components/research/board/OptionsTable.tsx
+    - app/src/components/research/board/BoardContext.ts
+    - app/src/components/research/board/board-model.ts
+    - app/src/components/research/CardBody.tsx
+    - app/src/components/research/TopicBatchList.tsx
+  tests:
+    - app/src/components/research/board/board-model.test.ts
+    - app/tests/e2e/research-board.spec.ts
+
+research-map:
+  parent: research
+  title: Map of the topic
+  promise: >
+    Open a topic as a map of titles and counts, folded into branches, then read the text
+    in the side reader. Move by keyboard, step through search matches, and get a folding
+    tree on a phone.
+  entry:
+    - app/src/components/research/map/TopicMap.tsx
+  implementation:
+    - app/src/components/research/map/MapHeaderTree.tsx
+    - app/src/components/research/map/MapCanvas.tsx
+    - app/src/components/research/map/map-model.ts
+    - app/src/components/research/map/MapToolbar.tsx
+    - app/src/components/research/map/MapNodeView.tsx
+    - app/src/components/research/map/createMapState.ts
+    - app/src/components/research/map/createMapView.ts
+    - app/src/components/research/map/map-layout.ts
+    - app/src/components/research/map/mapNodeStyles.ts
+    - app/src/components/research/map/MapHoverCard.tsx
+    - app/src/components/research/map/createMapFocus.ts
+    - app/src/components/research/map/MapLinks.tsx
+    - app/src/components/research/map/map-keys.ts
+    - app/src/components/research/map/MapCountLine.tsx
+  tests:
+    - app/src/components/research/map/map-layout.test.ts
+    - app/tests/e2e/research-map.spec.ts
+
+research-reader:
+  parent: research
+  title: Read and outline cards
+  promise: >
+    Open a card in a reader beside the board that resizes, goes full width, and steps
+    through a stream. An outline view lists the same cards as a tree.
+  entry:
+    - app/src/components/research/inspector/TopicInspector.tsx
+  implementation:
+    - app/src/components/research/inspector/TopicContents.tsx
+    - app/src/components/research/inspector/contents.ts
+    - app/src/components/research/inspector/ReaderNav.tsx
+    - app/src/components/research/inspector/createReaderWidth.ts
+    - app/src/components/research/inspector/ReaderResizeHandle.tsx
+    - app/src/components/research/TopicOutline.tsx
+    - app/src/components/research/layout/sections.ts
+    - app/src/components/research/detail/CardDetailPanel.tsx
+    - app/src/components/research/detail/StreamDetailPanel.tsx
+    - app/src/components/research/detail/CardLinkList.tsx
+  tests:
+    - app/src/components/research/inspector/contents.test.ts
+    - app/tests/e2e/research-board.spec.ts
+
+research-editing:
+  parent: research
+  title: Edit, undo and remove cards
+  promise: >
+    Edit a card's text, gist, kind or stream, move it, or remove it with what came from
+    it. Every change is a batch that can be undone and redone, and undo is refused when a
+    later edit built on it. Rename or archive a topic.
+  entry:
+    - app/src/components/research/detail/CardEditForm.tsx
+  implementation:
+    - app/src/services/research/research.edits.ts
+    - app/src/services/research/research.actions.ts
+  tests:
+    - app/src/services/research/research.edits.db.test.ts
+    - app/tests/e2e/research-editing.spec.ts
+
+research-comments:
+  parent: research
+  title: Comments for the agent
+  promise: >
+    Leave a comment on a card as a note for the agent's next pass. The agent lists open
+    comments and marks them resolved.
+  entry:
+    - app/src/components/research/detail/CommentThread.tsx
+  implementation:
+    - app/src/services/research/research.comments.ts
+  tests:
+    - app/tests/e2e/research-board.spec.ts
+
+research-ingest:
+  parent: research
+  title: Agents add cards to a topic
+  promise: >
+    An agent posts a tree of cards with summaries, and it lands all at once or not at all.
+    Posting the same batch twice changes nothing, and every problem in a bad payload is
+    reported together.
+  entry:
+    - app/src/routes/api/research/topics.ts
+    - app/src/routes/api/research/topics/[topic].ts
+    - app/src/routes/api/research/topics/[topic]/ingest.ts
+  implementation:
+    - app/src/services/research/research.ingest.ts
+    - app/src/services/research/research.plan.ts
+    - app/src/services/research/research.payload.ts
+    - app/src/server/lib/research/auth.ts
+  tests:
+    - app/src/services/research/research.ingest.db.test.ts
+    - app/src/services/research/research.plan.test.ts
+    - app/src/server/lib/research/auth.test.ts
+
+research-setup:
+  parent: research
+  title: Declare streams and kinds
+  promise: >
+    Give a topic its own streams, card kinds with fields, and a topic answer. Dropping a
+    kind that cards use is refused, and the frame can be undone.
+  implementation:
+    - app/src/services/research/research.setup.ts
+  tests:
+    - app/src/services/research/research.setup.db.test.ts
+
+research-structure:
+  parent: research
+  title: Streams, relations and warnings
+  promise: >
+    Cards fall into the stream they came from, answers and blockers attach to the right
+    question, and a write returns warnings for untidy topics such as cards in no stream.
+  implementation:
+    - app/src/services/research/research.streams.ts
+    - app/src/services/research/research.relations.ts
+    - app/src/services/research/research.graph.ts
+  tests:
+    - app/src/services/research/research.streams.test.ts
+
+research-agent-tools:
+  parent: research
+  title: Agents can read and edit topics
+  promise: >
+    An outside agent can list, create and read topics and cards, add cards, change states,
+    edit, remove, undo and redo batches, and resolve comments. It needs write permission
+    to change anything.
+  entry:
+    - app/src/server/mcp/research-tools.ts
+    - app/src/server/mcp/research-tools-edit.ts
+  implementation:
+    - app/src/server/mcp/research-format.ts
+    - app/src/server/mcp/research-shared.ts
+  tests:
+    - app/src/server/mcp/research-tools.test.ts
+

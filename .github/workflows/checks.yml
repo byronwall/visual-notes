@@ -169,3 +169,24 @@ jobs:
             app/test-results
             app/dev-server.log
           retention-days: 7
+
+  capabilities:
+    name: Capabilities map
+    # docs/capabilities/*.yaml must claim each new code file, point at files
+    # and names that exist, and link a test for each built capability.
+    # Rules: https://github.com/byronwall/srcly/blob/main/docs/capabilities.md
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the check compares with the merge base
+
+      - uses: astral-sh/setup-uv@v6
+
+      # Pinned to the srcly commit that adds `capabilities check` until it is
+      # in a PyPI release; then use `uvx srcly@<version>`.
+      - name: Check
+        env:
+          SRCLY: git+https://github.com/byronwall/srcly@ba41d651eb6d133d43a847530eb36ecda8d25705#subdirectory=server
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
+        run: uvx --from "$SRCLY" srcly capabilities check . --base "$BASE"

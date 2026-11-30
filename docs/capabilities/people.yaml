@@ -1,0 +1,204 @@
+people:
+  title: People
+  promise: >
+    A private memory of the people you know, at /people, kept apart from notes. Search and
+    filter a directory of everyone, open a person, and see when you last spoke.
+  docs: [app/docs/people.md]
+  entry:
+    - app/src/routes/people/index.tsx
+    - app/src/routes/people/[id].tsx
+    - app/src/components/people/PeopleShell.tsx
+    - app/src/components/people/PeopleTabs.tsx
+  implementation:
+    - app/src/server/people/person-store.ts
+    - app/src/server/people/recency.ts
+    - app/src/server/people/errors.ts
+    - app/src/components/people/PeopleDirectory.tsx
+    - app/src/components/people/PeopleFilters.tsx
+    - app/src/components/people/PersonRow.tsx
+    - app/src/components/people/PersonPicker.tsx
+    - app/src/components/people/SearchPicker.tsx
+    - app/src/components/people/PersonPreview.tsx
+    - app/src/services/people/people.actions.ts
+    - app/src/services/people/people.queries.ts
+    - app/src/lib/people/types.ts
+    - app/src/lib/people/schemas.ts
+    - app/src/lib/people/dates.ts
+    - app/src/lib/people/contacts.ts
+    - app/scripts/people-seed.ts
+  tests:
+    - app/src/server/people/people.db.test.ts
+    - app/src/lib/people/contacts.test.ts
+
+person-profile:
+  parent: people
+  title: Open a person's profile
+  promise: >
+    Open a person to see their contact details, custom fields, remembered facts, linked
+    notes, and the history of changes to their profile. Edit any of it, or archive the
+    person to keep their history without showing them in the directory.
+  entry:
+    - app/src/components/people/PersonProfileView.tsx
+  implementation:
+    - app/src/server/people/profile-store.ts
+    - app/src/components/people/ProfileDialog.tsx
+    - app/src/components/people/ProfileHistory.tsx
+    - app/src/components/people/ContactsSection.tsx
+    - app/src/components/people/CustomFieldsSection.tsx
+    - app/src/components/people/LinkedNotesSection.tsx
+    - app/src/components/people/AffiliationsSection.tsx
+    - app/src/components/people/profile-section.tsx
+  tests:
+    - app/src/server/people/profiles.db.test.ts
+
+people-capture:
+  parent: people
+  title: Record what you remember
+  promise: >
+    Log a conversation with one or more people, or save a short fact about someone. Only a
+    conversation changes when you last spoke to a person. A fact, or a person who was only
+    discussed, does not.
+  entry:
+    - app/src/components/people/CaptureDialog.tsx
+  implementation:
+    - app/src/server/people/memory-store.ts
+    - app/src/components/people/InteractionDialog.tsx
+    - app/src/components/people/FactItem.tsx
+    - app/src/components/people/FollowupRow.tsx
+    - app/src/components/people/capture-state.ts
+    - app/src/components/people/PeopleCaptureHost.tsx
+  tests:
+    - app/src/server/people/people.db.test.ts
+
+people-career:
+  parent: people
+  title: Career history and overlaps
+  promise: >
+    A profile leads with the jobs a person has held, newest first and grouped by employer,
+    with dates only as precise as the source. Shows who else worked at the same place at
+    the same time, and says plainly when the dates are too vague to tell.
+  entry:
+    - app/src/components/people/ExperienceSection.tsx
+  implementation:
+    - app/src/server/people/affiliation-store.ts
+    - app/src/lib/people/career-periods.ts
+    - app/src/components/people/ExperienceRole.tsx
+    - app/src/components/people/RoleForm.tsx
+    - app/src/components/people/role-draft.ts
+    - app/src/components/people/CompanyTimeline.tsx
+    - app/src/components/people/company-timeline-model.ts
+    - app/src/components/people/TimelineBar.tsx
+    - app/src/components/people/OverlapRow.tsx
+  tests:
+    - app/src/lib/people/career-periods.test.ts
+    - app/src/components/people/company-timeline-model.test.ts
+    - app/src/server/people/profiles.db.test.ts
+
+people-organizations:
+  parent: people
+  title: Companies and organizations
+  promise: >
+    Browse the organizations people belong to, with an icon and website, and open one to
+    see everyone who has a role there.
+  entry:
+    - app/src/routes/people/organizations/index.tsx
+    - app/src/routes/people/organizations/[id].tsx
+  implementation:
+    - app/src/server/people/organization-store.ts
+    - app/src/server/people/org-icon.ts
+    - app/src/components/people/OrganizationView.tsx
+    - app/src/components/people/OrganizationsList.tsx
+    - app/src/components/people/OrganizationDialog.tsx
+    - app/src/components/people/OrgHoverLink.tsx
+    - app/src/components/people/OrgMark.tsx
+  tests:
+    - app/src/server/people/org-icon.test.ts
+
+people-network:
+  parent: people
+  title: Relationships and introduction paths
+  promise: >
+    Record how two people are connected, such as manager or friend, and see the network as
+    a graph. Ask for the shortest chain of people between you and someone else. A shared
+    employer shows only as a lead, never as a connection.
+  entry:
+    - app/src/routes/people/network.tsx
+    - app/src/components/people/NetworkView.tsx
+  implementation:
+    - app/src/server/people/relationship-store.ts
+    - app/src/lib/people/relationships.ts
+    - app/src/lib/people/network-layout.ts
+    - app/src/components/people/NetworkGraph.tsx
+    - app/src/components/people/RelationshipsSection.tsx
+  tests:
+    - app/src/server/people/network.db.test.ts
+
+people-reconnect:
+  parent: people
+  title: Reconnect reminders
+  promise: >
+    Turn on a reminder cadence for a person, and they show up in a Reconnect list when it
+    is time to get in touch. Snooze or dismiss a suggestion. People with no recorded
+    contact are not called overdue.
+  entry:
+    - app/src/routes/people/reconnect.tsx
+    - app/src/components/people/ReconnectView.tsx
+  implementation:
+    - app/src/server/people/reconnect-store.ts
+    - app/src/components/people/ReconnectSection.tsx
+  tests:
+    - app/src/server/people/reconnect.db.test.ts
+
+people-import:
+  parent: people
+  title: Import people from a file
+  promise: >
+    Upload a CSV, such as a LinkedIn connections export, map its columns, preview the
+    rows, and apply. Importing the same file again adds no duplicates and keeps what you
+    edited. A career collection imports the same way, with its jobs.
+  entry:
+    - app/src/routes/people/import.tsx
+    - app/src/components/people/PeopleImportView.tsx
+  implementation:
+    - app/src/server/people/import-store.ts
+    - app/src/server/people/career-import-store.ts
+    - app/src/lib/people/csv.ts
+    - app/src/lib/people/import-mapping.ts
+    - app/src/lib/people/career-import.ts
+    - app/src/components/people/ImportRows.tsx
+  tests:
+    - app/src/server/people/import.db.test.ts
+    - app/src/lib/people/csv.test.ts
+
+people-duplicates:
+  parent: people
+  title: Find and merge duplicates
+  promise: >
+    See people who may be the same person and merge them. The kept profile gets the
+    other's facts, encounters, relationships and reminders.
+  entry:
+    - app/src/routes/people/duplicates.tsx
+    - app/src/components/people/DuplicatesView.tsx
+  implementation:
+    - app/src/server/people/merge-store.ts
+    - app/src/components/people/MergeDialog.tsx
+    - app/src/components/people/DuplicatesSection.tsx
+  tests:
+    - app/src/server/people/import.db.test.ts
+    - app/src/server/people/network.db.test.ts
+
+people-agent-tools:
+  parent: people
+  title: Agents can read and update People
+  promise: >
+    An outside agent can search people, read profiles, log conversations, facts and
+    follow-ups, and import careers. A name that matches several people returns the
+    candidates and writes nothing. Agents can archive but not delete, and never merge or
+    send anything.
+  entry:
+    - app/src/server/mcp/people-tools.ts
+  implementation:
+    - app/src/server/mcp/people-format.ts
+  tests:
+    - app/src/server/mcp/people-tools.db.test.ts
+

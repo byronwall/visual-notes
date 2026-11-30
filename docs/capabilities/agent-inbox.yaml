@@ -1,0 +1,14 @@
+agent-inbox:
+  parent: annotations
+  title: Agent inbox
+  promise: >
+    The Inbox lists the requests you left for agents and what they did, grouped by what
+    needs you. The sidebar shows how many items wait for you.
+  docs: [app/docs/agent-inbox.md]
+  entry: [app/src/routes/inbox.tsx]
+  implementation:
+    - app/src/components/inbox/InboxBadge.tsx
+    - app/src/components/inbox/InboxView.tsx
+    - app/src/components/inbox/NeedsYouItem.tsx
+    - app/src/components/inbox/inbox-format.ts
+  tests: [app/src/server/annotations/user-inbox.db.test.ts]

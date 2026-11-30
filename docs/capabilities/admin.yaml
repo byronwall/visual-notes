@@ -1,0 +1,21 @@
+admin:
+  title: Admin tools
+  promise: >
+    The Admin page runs one-off data migrations with a dry run first and shows their
+    progress, and lists connected agents.
+
+admin-migrations:
+  parent: admin
+  title: Data migrations
+  promise: >
+    Move inline images out of note bodies into stored files, and convert notes to
+    block storage, without losing text. Each run shows what it would change first.
+  entry: [app/src/routes/admin/index.tsx, app/src/routes/admin/migrations.tsx]
+  implementation:
+    - app/src/components/admin/BlockMigrationPanel.tsx
+    - app/src/services/admin/block-migration.actions.ts
+    - app/src/services/admin/inline-image-migration.actions.ts
+    - app/src/services/admin/inline-image-migration.queries.ts
+    - app/src/services/admin/inline-image-migration.types.ts
+    - app/src/server/lib/inline-image-migration.ts
+  tests: [app/src/server/notes/block-migration.test.ts]

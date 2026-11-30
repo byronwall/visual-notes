@@ -1,0 +1,131 @@
+cleanup:
+  title: Note cleanup
+  promise: >
+    Suggest what to do with notes that have stopped earning their place.
+    Every suggestion waits for a click; nothing changes on its own.
+  docs: [app/docs/note-cleanup.md]
+
+cleanup-assessment:
+  parent: cleanup
+  title: Assess each note
+  promise: >
+    Notes are assessed in the background, after boot, every six hours and shortly after an edit.
+    Each stale note lands in one bucket (distill, post-event, make task, revisit link, delete or keep) and a note you wrote yourself is kept.
+  entry: [app/src/server/cleanup/assessment-sweep.ts]
+  implementation:
+    - app/src/server/cleanup/assess.ts
+    - app/src/server/cleanup/buckets.ts
+    - app/src/server/cleanup/decide.ts
+    - app/src/server/cleanup/heuristic.ts
+    - app/src/server/cleanup/note-state.ts
+    - app/src/server/cleanup/questions.ts
+    - app/src/server/cleanup/signals.ts
+    - app/src/server/cleanup/status.ts
+    - app/src/components/cleanup/CleanupRunStatus.tsx
+    - app/src/components/cleanup/cleanup-buckets.ts
+  tests:
+    - app/src/server/cleanup/buckets.test.ts
+    - app/src/server/cleanup/decide.test.ts
+    - app/src/server/cleanup/note-state.test.ts
+    - app/src/server/cleanup/paid-calls.test.ts
+
+cleanup-queue:
+  parent: cleanup
+  title: Work through the queue
+  promise: >
+    Suggestions appear in a queue by bucket, strongest first, with a daily stack that alternates buckets.
+    Keep, snooze and keyboard shortcuts move you to the next note.
+  entry:
+    - app/src/routes/cleanup.tsx
+    - app/src/components/cleanup/CleanupWorkspace.tsx
+    - app/src/components/cleanup/CleanupRail.tsx
+  implementation:
+    - app/src/server/cleanup/daily.ts
+    - app/src/server/cleanup/queue.ts
+    - app/src/components/cleanup/CleanupActionBar.tsx
+    - app/src/components/cleanup/CleanupChip.tsx
+    - app/src/components/cleanup/CleanupDetail.tsx
+    - app/src/components/cleanup/CleanupModeToggle.tsx
+    - app/src/components/cleanup/CleanupQueueList.tsx
+    - app/src/components/cleanup/CleanupSkeletons.tsx
+    - app/src/components/cleanup/DailyStack.tsx
+    - app/src/components/cleanup/PanelSection.tsx
+    - app/src/components/cleanup/cleanup-format.ts
+    - app/src/components/cleanup/useCleanupKeys.ts
+    - app/src/components/cleanup/useOnDemand.ts
+    - path: app/src/services/cleanup/cleanup.actions.ts
+      only: [keepNoteAction, snoozeNoteAction]
+    - app/src/services/cleanup/cleanup.queries.ts
+  tests: [app/src/server/cleanup/daily.test.ts]
+
+cleanup-distill:
+  parent: cleanup
+  title: Distill a copied answer
+  promise: >
+    A pasted chat answer or generated note is cut down to its reusable bullets and code.
+    You review the draft, then it replaces or joins the note and the original is archived.
+  entry: [app/src/components/cleanup/DistillPanel.tsx]
+  implementation:
+    - app/src/server/cleanup/distill.ts
+    - app/src/components/cleanup/DistillReview.tsx
+    - app/src/components/cleanup/DraftPreview.tsx
+    - path: app/src/services/cleanup/cleanup.actions.ts
+      only: [applyDistillAction]
+  tests: [app/src/server/cleanup/distill.test.ts]
+
+cleanup-regroup:
+  parent: cleanup
+  title: Combine or move related notes
+  promise: >
+    Notes that say the same thing are offered as a group to combine, and unfiled notes get a suggested destination.
+    Combining writes one note that names every source.
+  entry: [app/src/components/cleanup/CombinePanel.tsx]
+  implementation:
+    - app/src/server/cleanup/combine.ts
+    - app/src/server/cleanup/regroup-queue.ts
+    - app/src/server/cleanup/regroup.ts
+    - app/src/components/cleanup/CombineMembers.tsx
+    - app/src/components/cleanup/DestinationPicker.tsx
+    - app/src/components/cleanup/MovePanel.tsx
+    - path: app/src/services/cleanup/cleanup.actions.ts
+      only: [applyCombineAction, applyMoveAction]
+  tests: [app/src/server/cleanup/regroup.test.ts]
+
+cleanup-make-task:
+  parent: cleanup
+  title: Turn a note into a task
+  promise: >
+    A short to-do note becomes a task, using its unchecked boxes or short bullets as the task lines.
+  entry: [app/src/components/cleanup/MakeTaskPanel.tsx]
+  implementation:
+    - app/src/server/cleanup/make-task.ts
+    - path: app/src/services/cleanup/cleanup.actions.ts
+      only: [makeTaskAction]
+  tests: [app/src/server/cleanup/make-task.test.ts]
+
+cleanup-saved-links:
+  parent: cleanup
+  title: Revisit saved links
+  promise: >
+    A note that is only a link is checked once to see whether the page loads.
+    A dead link goes to delete, other links go to revisit, and you can ask for a summary of the page.
+  entry: [app/src/components/cleanup/RevisitLinkPanel.tsx]
+  implementation:
+    - app/src/server/cleanup/link-check.ts
+    - app/src/server/cleanup/link-expand.ts
+    - path: app/src/services/cleanup/cleanup.actions.ts
+      only: [addLinkSummaryAction, remindLinkAction]
+  tests: [app/src/server/cleanup/link-check.test.ts]
+
+cleanup-archive-note:
+  parent: cleanup
+  title: Archive or delete a note, with undo
+  promise: >
+    Every action archives the source note instead of deleting it, and you can undo it.
+    Results carry a source line that names the notes they came from.
+  entry: [app/src/components/cleanup/ArchiveOnlyPanel.tsx]
+  implementation:
+    - app/src/server/cleanup/apply.ts
+    - path: app/src/services/cleanup/cleanup.actions.ts
+      only: [archiveOnlyAction, undoArchiveOnlyAction]
+  tests: [app/src/server/cleanup/apply.test.ts]

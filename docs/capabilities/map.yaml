@@ -1,0 +1,191 @@
+visual-map:
+  title: Visual map of notes
+  promise: >
+    Every note is placed on a 2D map so notes about similar things sit close together.
+    You browse the map as a canvas, and the same similarity powers search by meaning.
+
+map-canvas:
+  parent: visual-map
+  title: Browse notes on the canvas
+  promise: >
+    Pan and zoom a canvas of dots, one per note, and open a note in a side panel.
+    A popover lists the nearest notes to the one you are reading.
+  entry:
+    - app/src/routes/canvas.tsx
+    - app/src/routes/visual.tsx
+  implementation:
+    - app/src/components/NearbyNodesPopover.tsx
+    - app/src/components/visual/CanvasDotLayer.tsx
+    - app/src/components/visual/CanvasZoomControls.tsx
+    - app/src/components/visual/VisualCanvas.tsx
+    - app/src/components/visual/canvas-perf.ts
+    - app/src/components/visual/canvas-view.ts
+    - app/src/components/visual/layers/CanvasBrushRect.tsx
+    - app/src/components/visual/layers/CanvasNoteMarkers.tsx
+    - app/src/components/visual/useCanvasKeyboard.ts
+    - app/src/components/visual/useCrossFade.ts
+    - app/src/components/visual/useSettledView.ts
+    - app/src/components/visual/labels/settled-view.ts
+    - app/src/layout/umap-normalize.ts
+    - app/src/services/umap.service.ts
+  tests: [app/tests/e2e/canvas-note-panel.spec.ts]
+
+map-canvas-search:
+  parent: visual-map
+  title: Search the canvas
+  promise: >
+    Type in the canvas search box to highlight matching notes and see how many match.
+  entry: [app/src/components/visual/ControlPanel.tsx]
+  implementation: [app/src/components/visual/canvas-search.ts]
+  tests: [app/src/components/visual/canvas-search.test.ts]
+
+map-note-labels:
+  parent: visual-map
+  title: Note labels
+  promise: >
+    Recently edited notes in view get a title label, and more labels appear as you zoom in.
+    Labels never overlap and keep their place across small zoom changes.
+  entry: [app/src/components/visual/layers/NoteLabelLayer.tsx]
+  implementation:
+    - app/src/components/visual/labels/label-geometry.ts
+    - app/src/components/visual/labels/note-label-layout.ts
+    - app/src/components/visual/labels/note-label-order.ts
+    - app/src/components/visual/labels/test-fixtures.ts
+    - app/src/components/visual/layers/NoteLabel.tsx
+    - app/src/components/visual/useCanvasNoteLabels.ts
+    - app/src/components/visual/useFrozenHoveredNoteLabel.ts
+  tests:
+    - app/src/components/visual/labels/label-geometry.test.ts
+    - app/src/components/visual/labels/note-labels.test.ts
+
+map-regions-on-canvas:
+  parent: visual-map
+  title: Named regions on the canvas
+  promise: >
+    Clusters of notes are outlined as regions with a title, and the biggest regions are labeled first.
+    More region labels show as you zoom in, without overlap.
+  entry: [app/src/components/visual/layers/RegionShapeLayer.tsx]
+  implementation:
+    - app/src/components/visual/layers/RegionLabel.tsx
+    - app/src/components/visual/layers/RegionLabelLayer.tsx
+    - app/src/components/visual/labels/region-label-order.ts
+    - app/src/components/visual/labels/region-label-plan.ts
+    - app/src/components/visual/regions/region-colors.ts
+    - app/src/components/visual/regions/region-shape.ts
+    - app/src/components/visual/layers/region-interaction.ts
+    - app/src/components/visual/useCanvasRegionLabels.ts
+    - app/src/components/visual/useCanvasRegionShapes.ts
+  tests:
+    - app/src/components/visual/regions/region-shape.test.ts
+    - app/src/components/visual/labels/region-labels.test.ts
+
+map-side-rail:
+  parent: visual-map
+  title: Region and note list beside the canvas
+  promise: >
+    A side rail lists regions and the notes inside them, sortable, so you can jump to one on the canvas.
+  entry: [app/src/components/visual/CanvasSideRail.tsx]
+  implementation:
+    - app/src/components/visual/CanvasRailDocRow.tsx
+    - app/src/components/visual/CanvasRegionList.tsx
+    - app/src/components/visual/CanvasRegionRow.tsx
+    - app/src/components/visual/CanvasRegionSortToggle.tsx
+    - app/src/components/visual/canvas-region-list.ts
+  tests: [app/src/components/visual/canvas-region-list.test.ts]
+
+map-embeddings:
+  parent: visual-map
+  title: Note embeddings
+  promise: >
+    Notes are turned into embeddings, vectors that capture meaning, a few seconds after an edit and by a periodic sweep.
+    An embedding run page shows the model and settings, and a failed embedding call never loses the vectors a note already has.
+  entry:
+    - app/src/routes/embeddings/index.tsx
+    - app/src/routes/embeddings/[id].tsx
+  implementation:
+    - app/src/services/embeddings/embeddings.actions.ts
+    - app/src/services/embeddings/embeddings.queries.ts
+    - app/src/services/embeddings/embeddings.server.ts
+    - app/src/services/embeddings/embeddings.utils.ts
+  tests:
+    - app/src/services/embeddings/embeddings.server.test.ts
+    - app/src/services/embeddings/embeddings.utils.test.ts
+
+map-umap-runs:
+  parent: visual-map
+  title: Build and refresh the map
+  promise: >
+    Create a map run from an embedding run, with advanced settings, and see its points and progress.
+    New notes are placed on the existing map without a full rebuild, and a deleted run is reported.
+  entry:
+    - app/src/routes/umap/index.tsx
+    - app/src/routes/umap/[id]/index.tsx
+  implementation:
+    - app/scripts/setup-umap-local.mjs
+    - app/scripts/umap_model.py
+    - app/src/features/umap/UmapCreateToolbar.tsx
+    - app/src/features/umap/UmapJobStatusCard.tsx
+    - app/src/features/umap/UmapParamsCard.tsx
+    - app/src/features/umap/UmapRunCanvasCard.tsx
+    - app/src/features/umap/UmapRunMetadataCard.tsx
+    - app/src/features/umap/UmapRunParamsCard.tsx
+    - app/src/features/umap/UmapRunsTable.tsx
+    - app/src/features/umap/UmapWorkflowCard.tsx
+    - app/src/features/umap/detail-types.ts
+    - app/src/features/umap/format.ts
+    - app/src/features/umap/types.ts
+    - app/src/features/umap/useUmapCanvas.ts
+    - app/src/server/lib/umap/python-umap.ts
+    - app/src/services/umap/umap.actions.ts
+    - app/src/services/umap/umap.projection.ts
+    - app/src/services/umap/umap.queries.ts
+    - app/src/services/umap/umap.server.ts
+    - app/src/services/umap/umap.vectors.ts
+    - app/src/types/umap-js.d.ts
+  tests:
+    - app/src/services/umap/umap.projection.test.ts
+    - app/src/services/umap/umap.server.test.ts
+    - path: app/tests/e2e/umap-run-refresh.spec.ts
+      only: ["UMAP run page"]
+
+map-regions-detect:
+  parent: visual-map
+  title: Find and name regions
+  promise: >
+    Regions are found in each map run and named with a short AI-written title.
+    A region keeps its id and title across rebuilds when its notes barely change, and an old region link follows a merge.
+  entry:
+    - app/src/routes/umap/[id]/groups/[groupId].tsx
+  implementation:
+    - app/src/features/umap/UmapRunRegionsCard.tsx
+    - app/src/features/umap/region-types.ts
+    - app/src/services/umap/umap.regions.ts
+    - app/src/services/umap/umap.region-matching.ts
+  tests: [app/src/services/umap/umap.region-matching.test.ts]
+
+map-retrain:
+  parent: visual-map
+  title: Retrain the map as notes grow
+  promise: >
+    The map is retrained once enough new notes arrive, and the new layout is aligned to the old one so the canvas does not jump.
+  entry: [app/src/services/umap/umap.retrain-trigger.ts]
+  implementation:
+    - app/src/services/umap/umap.alignment.ts
+    - app/src/services/umap/umap.retrain.ts
+  tests:
+    - app/src/services/umap/umap.alignment.test.ts
+    - app/src/services/umap/umap.retrain-trigger.test.ts
+
+map-semantic-search:
+  parent: visual-map
+  title: Search by meaning
+  promise: >
+    Agent search finds notes by meaning as well as by words, and a note found both ways ranks above one found either way.
+    Without an OpenAI key it falls back to keywords.
+  entry: [app/src/server/mcp/semantic.ts]
+  implementation:
+    - app/src/server/mcp/rank-fusion.ts
+    - app/src/server/mcp/search-groups.ts
+  tests:
+    - app/src/server/mcp/rank-fusion.test.ts
+    - app/src/server/mcp/semantic.test.ts

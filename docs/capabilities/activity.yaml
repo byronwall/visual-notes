@@ -1,0 +1,23 @@
+activity:
+  title: Activity timeline
+  promise: >
+    The Activity page lists what changed, newest first, by you or an agent ("via
+    ChatGPT"), with filters by area. Its MCP tab shows agent tool calls with a summary
+    of clients and top tools.
+  entry: [app/src/routes/activity.tsx, app/src/server/mcp/activity-tools.ts]
+  implementation:
+    - app/src/server/events/action-events.ts
+    - app/src/server/events/event-scope.ts
+    - app/src/components/activity/ActivityEventRow.tsx
+    - app/src/components/activity/ActivityTimeline.tsx
+    - app/src/components/activity/ActivityToolbar.tsx
+    - app/src/components/activity/McpActivityPanel.tsx
+    - app/src/components/activity/activity-format.ts
+    - app/src/components/activity/useActivityFilters.ts
+    - app/src/server/activity/activity-store.ts
+    - app/src/server/activity/mcp-activity-store.ts
+    - app/src/services/activity/activity.actions.ts
+    - app/src/services/activity/activity.queries.ts
+    - app/src/services/activity/activity.service.ts
+    - app/src/services/activity/activity.types.ts
+  tests: [app/src/components/activity/activity-format.test.ts, app/src/server/mcp/activity-tools.test.ts]

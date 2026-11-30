@@ -1,0 +1,74 @@
+time-blocks:
+  title: Time blocks
+  promise: Plan each week by laying blocks of time on a calendar, next to values you track for each day.
+
+time-blocks-week-grid:
+  parent: time-blocks
+  title: Weekly calendar
+  promise: >
+    A week of day columns with an hour gutter shows each block at its time and length.
+    Overlapping blocks share the width of the day, and settings choose which hours and days are shown.
+  entry:
+    - app/src/routes/time-blocks.tsx
+    - app/src/components/time-blocks/WeeklyTimeBlocksCalendar.tsx
+  implementation:
+    - app/src/components/time-blocks/DayHeaderRow.tsx
+    - app/src/components/time-blocks/TimeGutter.tsx
+    - app/src/components/time-blocks/BlockFace.tsx
+    - app/src/components/time-blocks/TimeBlockCard.tsx
+    - app/src/components/time-blocks/TimeBlocksToolbar.tsx
+    - app/src/components/time-blocks/CalendarSettingsPopover.tsx
+    - app/src/components/time-blocks/useCalendarSettings.ts
+    - app/src/components/time-blocks/compact-day.ts
+    - app/src/components/time-blocks/date-utils.ts
+    - app/src/components/time-blocks/overlap.ts
+    - app/src/components/time-blocks/weekly-geometry.ts
+  tests:
+    - app/src/components/time-blocks/overlap.test.ts
+    - app/src/components/time-blocks/weekly-geometry.test.ts
+    - app/tests/e2e/time-blocks-layout.spec.ts
+
+time-block-editing:
+  parent: time-blocks
+  title: Create and edit blocks
+  promise: >
+    Drag on the calendar to create a block, drag it to move it and drag its edge to resize it.
+    A dialog edits the title, time, color and linked note, and a block's note shows its backlink.
+  entry: [app/src/components/time-blocks/TimeBlockEditorDialog.tsx]
+  implementation:
+    - app/src/components/time-blocks/useBlockDrag.ts
+    - app/src/components/time-blocks/DraftBlock.tsx
+    - app/src/components/time-blocks/BlockQuickPopover.tsx
+    - app/src/components/time-blocks/useTimeBlockMutations.ts
+    - app/src/components/time-blocks/useNestedDialogGuard.ts
+    - app/src/components/time-blocks/HueSwatches.tsx
+    - app/src/components/time-blocks/time-block-colors.ts
+    - app/src/components/time-blocks/NoteLinkField.tsx
+    - app/src/components/time-blocks/TimeBlockBacklinks.tsx
+    - app/src/components/time-blocks/TimeBlocksListDialog.tsx
+  tests:
+    - app/tests/e2e/time-blocks-interactions.spec.ts
+    - app/src/components/time-blocks/time-block-colors.test.ts
+
+time-block-day-values:
+  parent: time-blocks
+  title: Values for each day
+  promise: Record a value for a day, such as hours of sleep, and see a summary of those values across days.
+  entry: [app/src/components/time-blocks/TimeBlockMetadataSummaryDialog.tsx]
+  tests:
+    - app/tests/e2e/time-blocks-agent-sync.spec.ts
+
+time-blocks-agent-sync:
+  parent: time-blocks
+  title: Time blocks through the connector
+  promise: >
+    An AI agent can read the week, create and move blocks, and set a day's value, and its changes show up on the open calendar without a reload.
+  entry: [app/src/server/mcp/time-blocks-tools.ts]
+  implementation:
+    - app/src/server/time-blocks/time-block-store.ts
+    - app/src/services/time-blocks/time-blocks.actions.ts
+    - app/src/services/time-blocks/time-blocks.queries.ts
+    - app/src/services/time-blocks/time-blocks.service.ts
+    - app/src/services/time-blocks/time-blocks.types.ts
+  tests:
+    - app/tests/e2e/time-blocks-agent-sync.spec.ts

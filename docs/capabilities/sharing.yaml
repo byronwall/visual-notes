@@ -1,0 +1,56 @@
+sharing:
+  title: Sharing
+  promise: >
+    Publish a note at a public link that anyone can read without signing in, and cancel the link when
+    you want it private again.
+  docs: [app/docs/share-links.md]
+
+share-link:
+  parent: sharing
+  title: Create and cancel a share link
+  promise: >
+    From a note's share panel, create a public link, choose a custom slug, copy it, open it, or cancel
+    it. A note has one link at a time. A result that arrives late for a note you left never lands on
+    the note you are in now.
+  entry: [app/src/components/DocSharePanel.tsx]
+  implementation:
+    - app/src/components/share/ShareCopyLinkButton.tsx
+    - app/src/services/doc-shares.actions.ts
+    - app/src/services/doc-shares.service.ts
+    - app/src/services/doc-shares.shared.ts
+  tests:
+    - app/src/services/doc-shares.shared.test.ts
+    - app/tests/e2e/late-note-share-responses.spec.ts
+
+share-public-page:
+  parent: sharing
+  title: Read a shared note
+  promise: >
+    A share link opens the note as a clean reading page with no editor, showing the title, date,
+    reading time and an outline of its headings. A cancelled or unknown link says the note is not
+    found, and the page exposes no private properties.
+  entry:
+    - app/src/routes/share/[slug].tsx
+  implementation:
+    - app/src/components/share/ShareNotFound.tsx
+    - app/src/components/share/ShareOutlineRail.tsx
+    - app/src/components/share/SharedDocArticle.tsx
+    - app/src/components/share/share-reading-styles.ts
+    - app/src/components/share/share-reading.ts
+    - app/src/services/doc-shares.queries.ts
+  tests:
+    - app/src/components/share/share-reading.test.ts
+    - app/src/services/doc-shares.queries.test.ts
+
+share-preview:
+  parent: sharing
+  title: Link previews
+  promise: >
+    Pasting a share link into chat or social apps shows the note's title and a generated preview image.
+  entry:
+    - app/src/routes/share-og/[slug].ts
+  implementation:
+    - app/src/components/share/SharedDocHead.tsx
+    - app/src/server/share-og.ts
+  tests:
+    - app/src/services/doc-shares.queries.test.ts
