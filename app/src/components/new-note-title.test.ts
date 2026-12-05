@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { titleFromFirstLine } from "./new-note-title";
+import { newNoteTitle, titleFromFirstLine } from "./new-note-title";
 
 const doc = (...content: object[]) => ({ type: "doc", content });
 const emptyH1 = { type: "heading", attrs: { level: 1 } };
@@ -65,5 +65,16 @@ describe("titleFromFirstLine", () => {
     const { title, content } = titleFromFirstLine(doc(emptyH1));
     expect(title).toBeUndefined();
     expect(content.content).toEqual([{ type: "paragraph" }]);
+  });
+});
+
+describe("newNoteTitle", () => {
+  it("keeps a typed title over the H1 unless the body names the note", () => {
+    expect(newNoteTitle(" Typed ", "Heading", undefined)).toBe("Typed");
+    expect(newNoteTitle("", "Heading", undefined)).toBe("Heading");
+    expect(newNoteTitle("Typed", "Heading", { title: "Line" })).toBe("Heading");
+    expect(newNoteTitle("Typed", undefined, { title: "Line" })).toBe("Line");
+    expect(newNoteTitle("Typed", undefined, {})).toBe("Typed");
+    expect(newNoteTitle("  ", undefined, {})).toBe("Untitled note");
   });
 });
