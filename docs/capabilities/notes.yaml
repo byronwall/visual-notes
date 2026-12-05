@@ -184,7 +184,6 @@ note-tags:
     - app/src/routes/tags/[tag].tsx
   implementation:
     - app/src/components/editor/extensions/TagSuggestion.ts
-    - app/src/components/ui/tags-input.tsx
     - app/src/lib/note-content/tag.ts
     - app/src/server/notes/note-views.ts
     - app/src/services/note-views.queries.ts
