@@ -1,22 +1,42 @@
+import type { Prisma } from "@prisma/client";
 import { query } from "@solidjs/router";
 import { prisma } from "~/server/db";
 import { logActionEvent } from "~/server/events/action-events";
 import type { DocsFilters, ServerSearchItem, SortMode } from "./docs.types";
 import { docsWhereFromFilters } from "./docs.queries.shared";
 
-const collectionSelect = {
+const docSelect = {
   id: true,
-  name: true,
-  icon: true,
-  deletedAt: true,
+  title: true,
+  updatedAt: true,
+  path: true,
+  share: { select: { slug: true, shareUrl: true } },
+  collection: { select: { id: true, name: true, icon: true, deletedAt: true } },
 } as const;
 
-const liveCollection = (
-  c:
-    | { id: string; name: string; icon: string | null; deletedAt: Date | null }
-    | null
-    | undefined,
-) => (c && !c.deletedAt ? { id: c.id, name: c.name, icon: c.icon } : null);
+type DocRow = Prisma.DocGetPayload<{ select: typeof docSelect }>;
+
+type RankedHit = {
+  item: ServerSearchItem;
+  score: number;
+  tokenHits: Set<string>;
+  hasExactTerm: boolean;
+};
+
+type Snapshot = {
+  views30d: number;
+  edits30d: number;
+  searchClicks30d: number;
+  lastInteractedAt: Date | null;
+};
+
+type Ranked = {
+  item: ServerSearchItem;
+  blendedScore: number;
+  views30d: number;
+  edits30d: number;
+  lastInteractedAt: number;
+};
 
 export const searchDocs = query(
   async (
@@ -35,144 +55,33 @@ export const searchDocs = query(
     const docFilters = docsWhereFromFilters(q);
 
     const titlePathTake = Math.min(Math.max(take * 4, 120), 800);
-    const titlePathTokenAndClause = hasMultiTermQuery
-      ? terms.map((token) => ({
-          OR: [
-            {
-              title: {
-                contains: escapeContains(token),
-                mode: "insensitive" as const,
-              },
-            },
-            {
-              path: {
-                contains: escapeContains(token),
-                mode: "insensitive" as const,
-              },
-            },
-          ],
-        }))
-      : [];
     const titlePathDocs = await prisma.doc.findMany({
-      where: {
-        ...docFilters,
-        OR: [
-          { title: { contains: escapeContains(term), mode: "insensitive" } },
-          { path: { contains: escapeContains(term), mode: "insensitive" } },
-          ...(hasMultiTermQuery
-            ? [{ AND: titlePathTokenAndClause }]
-            : [
-                ...terms.map((token) => ({
-                  title: {
-                    contains: escapeContains(token),
-                    mode: "insensitive" as const,
-                  },
-                })),
-                ...terms.map((token) => ({
-                  path: {
-                    contains: escapeContains(token),
-                    mode: "insensitive" as const,
-                  },
-                })),
-              ]),
-        ],
-      },
-      select: {
-        id: true,
-        title: true,
-        updatedAt: true,
-        path: true,
-        share: {
-          select: {
-            slug: true,
-            shareUrl: true,
-          },
-        },
-        collection: { select: collectionSelect },
-      },
+      where: { ...docFilters, OR: titlePathMatch(term, terms) },
+      select: docSelect,
       orderBy: [{ updatedAt: "desc" }],
       take: titlePathTake,
     });
     const afterTitlePathMs = Date.now();
 
-    type RankedHit = {
-      item: ServerSearchItem;
-      score: number;
-      tokenHits: Set<string>;
-      hasExactTerm: boolean;
-    };
     const hitsMap = new Map<string, RankedHit>();
-
     for (const d of titlePathDocs) {
-      const item: ServerSearchItem = {
-        id: d.id,
-        title: d.title,
-        createdAt: d.updatedAt.toISOString(),
-        updatedAt: d.updatedAt.toISOString(),
-        path: d.path,
-        snippet: undefined,
-        collection: liveCollection(d.collection),
-        share: d.share
-          ? {
-              slug: d.share.slug,
-              shareUrl: d.share.shareUrl,
-            }
-          : null,
-      };
-      const score = scoreTitleAndPath({
-        title: d.title ?? "",
-        path: d.path ?? "",
-        termLower,
-        terms,
-      });
-      hitsMap.set(d.id, {
-        item,
-        score,
-        tokenHits: collectTokenHits(`${d.title ?? ""} ${d.path ?? ""}`, terms),
-        hasExactTerm: includesNormalized(d.title ?? "", termLower),
-      });
+      hitsMap.set(d.id, titlePathHit(d, termLower, terms));
     }
 
-    const bodyScanStartMs = afterTitlePathMs;
     // Plain text pages stay small without the HTML, JSON, and image payloads.
     const bodyPageSize = 1000;
     let bodyMatchesLoaded = 0;
     let bodyBytesLoaded = 0;
     let bodyPages = 0;
     let cursorId: string | undefined;
-    const bodyTerms = [...new Set([termLower, ...terms])];
-    // Recording transcripts (`audioText`) count as body text.
-    const bodyMatch = {
-      OR: bodyTerms.flatMap((value) => {
-        const contains = {
-          contains: escapeContains(value),
-          mode: "insensitive" as const,
-        };
-        return [{ searchText: contains }, { audioText: contains }];
-      }),
-    };
-
+    const bodyMatch = bodyTextMatch(termLower, terms);
     while (true) {
       const docs = await prisma.doc.findMany({
         where: {
           AND: [docFilters, bodyMatch],
           ...(cursorId ? { id: { gt: cursorId } } : {}),
         },
-        select: {
-          id: true,
-          title: true,
-          updatedAt: true,
-          path: true,
-          searchText: true,
-          audioText: true,
-          share: {
-            select: {
-              slug: true,
-              shareUrl: true,
-            },
-          },
-          collection: { select: collectionSelect },
-        },
+        select: { ...docSelect, searchText: true, audioText: true },
         orderBy: { id: "asc" },
         take: bodyPageSize,
       });
@@ -183,53 +92,7 @@ export const searchDocs = query(
         bodyMatchesLoaded += 1;
         const text = [d.searchText, d.audioText].filter(Boolean).join("\n\n");
         bodyBytesLoaded += Buffer.byteLength(text, "utf8");
-        if (!text) continue;
-
-        const bodyScore = scoreBodyText(text, termLower, terms);
-        if (bodyScore <= 0) continue;
-
-        const snippet = buildSnippet(text, termLower, terms);
-        const titlePath = `${d.title ?? ""} ${d.path ?? ""}`;
-        const existing = hitsMap.get(d.id);
-        if (existing) {
-          if (snippet && !existing.item.snippet)
-            existing.item.snippet = snippet;
-          existing.score += bodyScore;
-          mergeTokenHits(existing.tokenHits, collectTokenHits(text, terms));
-          if (!existing.hasExactTerm && includesNormalized(text, termLower)) {
-            existing.hasExactTerm = true;
-          }
-          continue;
-        }
-
-        hitsMap.set(d.id, {
-          item: {
-            id: d.id,
-            title: d.title,
-            createdAt: d.updatedAt.toISOString(),
-            updatedAt: d.updatedAt.toISOString(),
-            path: d.path,
-            snippet,
-            collection: liveCollection(d.collection),
-            share: d.share
-              ? { slug: d.share.slug, shareUrl: d.share.shareUrl }
-              : null,
-          },
-          score:
-            scoreTitleAndPath({
-              title: d.title ?? "",
-              path: d.path ?? "",
-              termLower,
-              terms,
-            }) + bodyScore,
-          tokenHits: new Set([
-            ...collectTokenHits(titlePath, terms),
-            ...collectTokenHits(text, terms),
-          ]),
-          hasExactTerm:
-            includesNormalized(d.title ?? "", termLower) ||
-            includesNormalized(text, termLower),
-        });
+        addBodyHit(hitsMap, d, text, termLower, terms);
       }
 
       cursorId = docs[docs.length - 1]?.id;
@@ -253,72 +116,22 @@ export const searchDocs = query(
     const snapshotByDocId = new Map(snapshots.map((s) => [s.docId, s]));
     const nowMs = Date.now();
     const sortMode = q.sortMode ?? "relevance";
-    const W_TEXT = 1.35;
 
     let droppedByTokenCoverage = 0;
-    const items = Array.from(hitsMap.values())
-      .filter((entry) => {
-        if (terms.length <= 1) return true;
-        if (entry.hasExactTerm) return true;
-        const keep = entry.tokenHits.size >= terms.length;
-        if (!keep) droppedByTokenCoverage += 1;
-        return keep;
-      })
-      .map((entry) => {
-        const snapshot = snapshotByDocId.get(entry.item.id);
-        const viewsBoost = Math.min(
-          140,
-          Math.log1p(snapshot?.views30d ?? 0) * 28,
-        );
-        const editsBoost = Math.min(
-          150,
-          Math.log1p(snapshot?.edits30d ?? 0) * 35,
-        );
-        const intentBoost = Math.min(
-          90,
-          Math.log1p(snapshot?.searchClicks30d ?? 0) * 24,
-        );
-        const recencyBoost = snapshot?.lastInteractedAt
-          ? Math.max(
-              0,
-              120 -
-                Math.floor(
-                  (nowMs - snapshot.lastInteractedAt.getTime()) /
-                    (12 * 60 * 60 * 1000),
-                ),
-            )
-          : 0;
-        const blendedScore =
-          entry.score * W_TEXT +
-          recencyBoost * 0.65 +
-          viewsBoost * 0.55 +
-          editsBoost * 0.65 +
-          intentBoost * 0.5;
-        return {
-          item: entry.item,
-          blendedScore,
-          views30d: snapshot?.views30d ?? 0,
-          edits30d: snapshot?.edits30d ?? 0,
-          lastInteractedAt: snapshot?.lastInteractedAt?.getTime() ?? 0,
-        };
-      })
-      .sort((a, b) => {
-        if (sortMode === "most_viewed_30d") {
-          if (b.views30d !== a.views30d) return b.views30d - a.views30d;
-        } else if (sortMode === "most_edited_30d") {
-          if (b.edits30d !== a.edits30d) return b.edits30d - a.edits30d;
-        } else if (sortMode === "recent_activity") {
-          if (b.lastInteractedAt !== a.lastInteractedAt) {
-            return b.lastInteractedAt - a.lastInteractedAt;
-          }
-        } else if (b.blendedScore !== a.blendedScore) {
-          return b.blendedScore - a.blendedScore;
-        }
-        return (
-          new Date(b.item.updatedAt).getTime() -
-          new Date(a.item.updatedAt).getTime()
-        );
-      })
+    const ranked: Ranked[] = [];
+    for (const hit of hitsMap.values()) {
+      if (!coversTerms(hit, terms)) {
+        droppedByTokenCoverage += 1;
+        continue;
+      }
+      ranked.push(rankHit(hit, snapshotByDocId.get(hit.item.id), nowMs));
+    }
+    const items = ranked
+      .sort(
+        (a, b) =>
+          sortValue(b, sortMode) - sortValue(a, sortMode) ||
+          Date.parse(b.item.updatedAt) - Date.parse(a.item.updatedAt),
+      )
       .slice(0, take)
       .map((x) => x.item);
 
@@ -342,7 +155,7 @@ export const searchDocs = query(
     console.info("[docs.search] query processed", {
       msTotal: Date.now() - startMs,
       msTitlePath: afterTitlePathMs - startMs,
-      msBodyScan: afterBodyScanMs - bodyScanStartMs,
+      msBodyScan: afterBodyScanMs - afterTitlePathMs,
       take,
       term,
       terms,
@@ -367,6 +180,132 @@ export const searchDocs = query(
   },
   "docs-index-search",
 );
+
+/** One word of a query matches title or path; several words match each. */
+function titlePathMatch(term: string, terms: string[]) {
+  const titleOrPath = (value: string) => {
+    const contains = {
+      contains: escapeContains(value),
+      mode: "insensitive" as const,
+    };
+    return [{ title: contains }, { path: contains }];
+  };
+  if (terms.length > 1) {
+    return [
+      ...titleOrPath(term),
+      { AND: terms.map((token) => ({ OR: titleOrPath(token) })) },
+    ];
+  }
+  return [...titleOrPath(term), ...terms.flatMap(titleOrPath)];
+}
+
+/** Recording transcripts (`audioText`) count as body text. */
+function bodyTextMatch(termLower: string, terms: string[]) {
+  const values = [...new Set([termLower, ...terms])];
+  return {
+    OR: values.flatMap((value) => {
+      const contains = {
+        contains: escapeContains(value),
+        mode: "insensitive" as const,
+      };
+      return [{ searchText: contains }, { audioText: contains }];
+    }),
+  };
+}
+
+function titlePathHit(
+  d: DocRow,
+  termLower: string,
+  terms: string[],
+): RankedHit {
+  const title = d.title ?? "";
+  const path = d.path ?? "";
+  const c = d.collection;
+  return {
+    item: {
+      id: d.id,
+      title: d.title,
+      createdAt: d.updatedAt.toISOString(),
+      updatedAt: d.updatedAt.toISOString(),
+      path: d.path,
+      snippet: undefined,
+      collection:
+        c && !c.deletedAt ? { id: c.id, name: c.name, icon: c.icon } : null,
+      share: d.share
+        ? { slug: d.share.slug, shareUrl: d.share.shareUrl }
+        : null,
+    },
+    score: scoreTitleAndPath({ title, path, termLower, terms }),
+    tokenHits: collectTokenHits(`${title} ${path}`, terms),
+    hasExactTerm: includesNormalized(title, termLower),
+  };
+}
+
+/** Adds a body match to the note's hit, or starts a hit for the note. */
+function addBodyHit(
+  hits: Map<string, RankedHit>,
+  d: DocRow,
+  text: string,
+  termLower: string,
+  terms: string[],
+): void {
+  const bodyScore = scoreBodyText(text, termLower, terms);
+  if (bodyScore <= 0) return;
+
+  let hit = hits.get(d.id);
+  if (!hit) {
+    hit = titlePathHit(d, termLower, terms);
+    hits.set(d.id, hit);
+  }
+  hit.item.snippet ||= buildSnippet(text, termLower, terms);
+  hit.score += bodyScore;
+  for (const token of collectTokenHits(text, terms)) hit.tokenHits.add(token);
+  hit.hasExactTerm ||= includesNormalized(text, termLower);
+}
+
+/** A query of several words needs the whole phrase or every word. */
+function coversTerms(hit: RankedHit, terms: string[]): boolean {
+  return (
+    terms.length <= 1 || hit.hasExactTerm || hit.tokenHits.size >= terms.length
+  );
+}
+
+/** Text score blended with recent views, edits, search clicks and activity. */
+function rankHit(
+  hit: RankedHit,
+  snapshot: Snapshot | undefined,
+  nowMs: number,
+): Ranked {
+  const views30d = snapshot?.views30d ?? 0;
+  const edits30d = snapshot?.edits30d ?? 0;
+  const lastInteractedAt = snapshot?.lastInteractedAt?.getTime() ?? 0;
+  const viewsBoost = Math.min(140, Math.log1p(views30d) * 28);
+  const editsBoost = Math.min(150, Math.log1p(edits30d) * 35);
+  const intentBoost = Math.min(
+    90,
+    Math.log1p(snapshot?.searchClicks30d ?? 0) * 24,
+  );
+  const recencyBoost = snapshot?.lastInteractedAt
+    ? Math.max(
+        0,
+        120 - Math.floor((nowMs - lastInteractedAt) / (12 * 60 * 60 * 1000)),
+      )
+    : 0;
+  const blendedScore =
+    hit.score * 1.35 +
+    recencyBoost * 0.65 +
+    viewsBoost * 0.55 +
+    editsBoost * 0.65 +
+    intentBoost * 0.5;
+  return { item: hit.item, blendedScore, views30d, edits30d, lastInteractedAt };
+}
+
+function sortValue(r: Ranked, sortMode: SortMode): number {
+  if (sortMode === "most_viewed_30d") return r.views30d;
+  if (sortMode === "most_edited_30d") return r.edits30d;
+  if (sortMode === "recent_activity") return r.lastInteractedAt;
+  return r.blendedScore;
+}
 
 function escapeContains(value: string): string {
   return value.replace(/[\\%_]/g, "\\$&");
@@ -498,8 +437,4 @@ function collectTokenHits(text: string, terms: string[]): Set<string> {
     if (normalized.includes(token)) hits.add(token);
   }
   return hits;
-}
-
-function mergeTokenHits(base: Set<string>, incoming: Set<string>): void {
-  for (const token of incoming) base.add(token);
 }
