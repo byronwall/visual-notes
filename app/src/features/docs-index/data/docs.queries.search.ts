@@ -434,8 +434,14 @@ function collectTokenHits(text: string, terms: string[]): Set<string> {
   const normalized = normalizeForContains(text);
   const hits = new Set<string>();
   // Tokens keep their `-`, `_` and `.`; compare them in the text's form.
+  const literal = text.toLowerCase();
   for (const token of terms) {
-    if (normalized.includes(normalizeForContains(token))) hits.add(token);
+    // A token of separators only (`--`) normalizes to nothing: match it as typed.
+    const needle = normalizeForContains(token);
+    const hit = needle
+      ? normalized.includes(needle)
+      : literal.includes(token.toLowerCase());
+    if (hit) hits.add(token);
   }
   return hits;
 }
