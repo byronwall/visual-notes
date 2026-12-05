@@ -26,7 +26,7 @@ import { shouldCheckRemote } from "~/features/live-sync/remote-note-change";
 import { fetchDocContentVersion } from "~/services/docs.queries";
 import { topLevelHashes } from "~/lib/note-content/ids";
 import { applyRemoteContent } from "./editor/core/applyRemoteContent";
-import { titleFromFirstLine } from "./new-note-title";
+import { newNoteTitle, titleFromFirstLine } from "./new-note-title";
 import { useNoteMutations } from "~/hooks/useNoteMutations";
 import TiptapEditor from "./TiptapEditor";
 import { DocPropertiesCompactEditors } from "./DocPropertiesCompactEditors";
@@ -626,18 +626,12 @@ const DocumentEditor: VoidComponent<{
       const content = submittedContent;
       if (isNew()) {
         // First save → create the note
-        let title = newTitle().trim();
-        const detected = firstH1Text(ed);
+        const typed = newTitle();
+        const h1 = firstH1Text(ed);
         const fromBody = props.preferH1TitleForNewDoc
           ? titleFromFirstLine(content)
           : undefined;
-        if (fromBody) title = detected || fromBody.title || title;
-        if (!title && detected) {
-          title = detected;
-        }
-        if (!title) {
-          title = "Untitled note";
-        }
+        const title = newNoteTitle(typed, h1, fromBody);
         // Text typed now would not be in the note this request creates.
         ed.setEditable(false, false);
         const json = await runCreateDoc({

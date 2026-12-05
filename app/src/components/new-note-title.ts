@@ -68,3 +68,19 @@ export const titleFromFirstLine = (
     content: { ...doc, content: [heading, ...rest.slice(start + 1)] },
   };
 };
+
+/**
+ * The title a new note is created with. When the note takes its title from
+ * the body (`fromBody`), the H1 and then the first line win over the typed
+ * title. Otherwise the typed title wins and the H1 fills a blank one.
+ */
+export const newNoteTitle = (
+  typed: string,
+  h1: string | undefined,
+  fromBody: { title?: string } | undefined,
+): string => {
+  const title = fromBody
+    ? h1 || fromBody.title || typed.trim()
+    : typed.trim() || h1;
+  return title || "Untitled note";
+};
