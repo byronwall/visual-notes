@@ -44,7 +44,6 @@ time-block-editing:
     - app/src/components/time-blocks/HueSwatches.tsx
     - app/src/components/time-blocks/time-block-colors.ts
     - app/src/components/time-blocks/NoteLinkField.tsx
-    - app/src/components/time-blocks/TimeBlockBacklinks.tsx
     - app/src/components/time-blocks/TimeBlocksListDialog.tsx
   tests:
     - app/tests/e2e/time-blocks-interactions.spec.ts
