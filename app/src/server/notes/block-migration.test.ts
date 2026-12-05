@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { measureConversion } from "./block-migration";
-import { toHtml, toPlainText } from "~/lib/note-content/convert";
-import * as convert from "~/lib/note-content/convert";
+import { toHtml, toPlainText } from "~/lib/note-content/markdown";
+import * as convert from "~/lib/note-content/markdown";
 
 vi.mock("~/server/db", () => ({ prisma: {} }));
 vi.mock("./note-index", () => ({ rebuildNoteIndex: vi.fn() }));

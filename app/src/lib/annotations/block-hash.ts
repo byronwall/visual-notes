@@ -1,5 +1,5 @@
-import { noteSchema } from "~/lib/note-content/convert";
-import { hashNode } from "~/lib/note-content/ids";
+import { noteSchema } from "~/lib/note-content/markdown";
+import { hashNode } from "~/lib/note-content/markdown";
 import type { NoteNode } from "~/lib/note-content/types";
 
 /**

@@ -44,7 +44,7 @@ vi.mock("~/services/umap/umap.projection", () => ({
 
 import { scheduleEmbeddingRefresh } from "./embedding-refresh";
 import { contentColumns, setContentWriteHook } from "./note-store";
-import { fromMarkdown } from "~/lib/note-content/convert";
+import { fromMarkdown } from "~/lib/note-content/markdown";
 
 beforeEach(() => {
   vi.clearAllMocks();

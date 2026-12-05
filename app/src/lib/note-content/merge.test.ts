@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { topLevelHashes } from "./ids";
+import { topLevelHashes } from "./markdown";
 import { mergeTopLevel } from "./merge";
 import type { NoteDoc, NoteNode } from "./types";
 

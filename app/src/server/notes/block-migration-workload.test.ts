@@ -12,7 +12,7 @@ vi.mock("~/server/db", () => ({
     $transaction: mocks.transaction,
   },
 }));
-vi.mock("~/lib/note-content/convert", () => ({
+vi.mock("~/lib/note-content/markdown", () => ({
   contentFromLegacy: mocks.convert,
   fromHtml: () => ({ type: "doc" }),
   toPlainText: () => "Example",

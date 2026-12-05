@@ -1,6 +1,6 @@
 import { searchDocs } from "~/features/docs-index/data/docs.queries.search";
 import { prisma } from "~/server/db";
-import { toMarkdown } from "~/lib/note-content/convert";
+import { toMarkdown } from "~/lib/note-content/markdown";
 import type { NoteNode } from "~/lib/note-content/types";
 import { resolveNoteReferences } from "~/server/notes/note-links";
 import { readMeta } from "~/server/notes/note-meta";

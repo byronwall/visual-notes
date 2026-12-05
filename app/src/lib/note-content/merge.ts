@@ -1,4 +1,4 @@
-import { hashNode } from "./ids";
+import { hashNode } from "./markdown";
 import type { NoteDoc, NoteNode } from "./types";
 
 export type MergeInput = {

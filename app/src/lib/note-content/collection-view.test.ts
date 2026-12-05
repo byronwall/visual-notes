@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fromHtml, normalizeNoteDoc, toHtml, toMarkdown } from "./convert";
+import { fromHtml, normalizeNoteDoc, toHtml, toMarkdown } from "./markdown";
 
 const doc = {
   type: "doc",

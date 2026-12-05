@@ -317,8 +317,6 @@ note-content-model:
     - app/src/lib/markdown-utils.ts
     - app/src/lib/note-content/block-ids.ts
     - app/src/lib/note-content/block-ops.ts
-    - app/src/lib/note-content/convert.ts
-    - app/src/lib/note-content/ids.ts
     - app/src/lib/note-content/markdown.ts
     - app/src/lib/note-content/note-markdown.ts
     - app/src/lib/note-content/project.ts

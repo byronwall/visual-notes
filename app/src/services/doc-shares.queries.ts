@@ -1,7 +1,7 @@
 import { query } from "@solidjs/router";
 import { prisma } from "~/server/db";
 import { buildNotePreviewText } from "./docs.queries";
-import { toHtml, toMarkdown } from "~/lib/note-content/convert";
+import { toHtml, toMarkdown } from "~/lib/note-content/markdown";
 import { resolveNoteReferences } from "~/server/notes/note-links";
 import { readNoteContent } from "~/server/notes/note-store";
 

@@ -1,4 +1,4 @@
-import { toMarkdown } from "~/lib/note-content/convert";
+import { toMarkdown } from "~/lib/note-content/markdown";
 import { fromNoteMarkdown } from "~/lib/note-content/note-markdown";
 import type { NoteDoc } from "~/lib/note-content/types";
 import { readNoteContent } from "~/server/notes/note-store";
