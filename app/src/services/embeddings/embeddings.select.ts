@@ -4,13 +4,23 @@ import type { SourceDoc } from "./embeddings.chunks";
 
 type Mode = "missing" | "changed";
 
-// Missing mode skips notes with no text: they give no chunks, never get a
-// vector, and would hold a batch slot forever. `html` is never empty (an
-// empty note is `<p></p>`), so it cannot tell. Changed mode keeps them, so
-// a note whose text was cleared loses its old vectors.
-const hasText = Prisma.sql`(
-  COALESCE(TRIM(d."markdown"), '') <> ''
-  OR COALESCE(TRIM(d."audioText"), '') <> ''
+// Missing mode skips empty notes: they give no chunks, never get a vector,
+// and would hold a batch slot forever. Chunking reads `content`, then
+// `html`, then `markdown`, so a note is skipped only when every one of them
+// is empty: `html` and `content` count as empty when they hold nothing but
+// empty paragraphs (an empty note is `<p data-id="…"></p>`). Changed mode
+// keeps empty notes, so a note whose text was cleared loses its old vectors.
+const hasText = Prisma.sql`NOT (
+  COALESCE(TRIM(d."markdown"), '') = ''
+  AND COALESCE(TRIM(d."audioText"), '') = ''
+  AND TRIM(regexp_replace(
+    COALESCE(d."html", ''),
+    '<p[^>]*>[[:space:]]*(<br[^>]*>[[:space:]]*)*</p>', '', 'g'
+  )) = ''
+  AND NOT jsonb_path_exists(
+    COALESCE(d."content", 'null'::jsonb),
+    '$.content[*] ? (@.type != "paragraph" || @.content.size() > 0)'
+  )
 )`;
 
 /** The next batch of docs to embed: oldest unembedded, or oldest edited. */
