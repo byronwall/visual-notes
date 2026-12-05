@@ -7,14 +7,14 @@ import {
   resourceMetadataUrl,
 } from "./metadata";
 
-export type AccessGrant = {
+type AccessGrant = {
   actorId: string;
   scopes: string[];
   grantId: string;
   clientName: string | null;
 };
 
-export type AccessCheck =
+type AccessCheck =
   | { ok: true; grant: AccessGrant }
   | {
       ok: false;

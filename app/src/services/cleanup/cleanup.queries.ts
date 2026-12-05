@@ -16,7 +16,7 @@ import { dailyStack, type DailyStack } from "~/server/cleanup/daily";
 import { cleanupStatus, type CleanupStatus } from "~/server/cleanup/status";
 import { RAIL_BUCKETS } from "~/components/cleanup/cleanup-buckets";
 
-export type CleanupOverview = {
+type CleanupOverview = {
   counts: Record<string, number>;
   archived: number;
   assessed: number;
@@ -42,7 +42,7 @@ export const fetchCleanupOverview = query(
   "cleanup-overview",
 );
 
-export type CleanupQueue = { bucket: string; total: number; rows: QueueRow[] };
+type CleanupQueue = { bucket: string; total: number; rows: QueueRow[] };
 
 /**
  * A bucket's rows. With no bucket asked for it picks the first one with

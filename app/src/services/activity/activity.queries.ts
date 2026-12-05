@@ -6,7 +6,6 @@ import type {
   ActionEventItem,
   ActivityTimelineFilter,
   DocActivityHistory,
-  DocActivitySummary,
   McpActivitySummary,
 } from "./activity.types";
 
@@ -90,39 +89,4 @@ export const fetchDocActivityHistory = query(
     };
   },
   "activity-doc-history",
-);
-
-export const fetchDocActivitySummary = query(
-  async (docId: string): Promise<DocActivitySummary | null> => {
-    "use server";
-    if (!docId) return null;
-    const snapshot = await prisma.docActivitySnapshot.findUnique({
-      where: { docId },
-      select: {
-        docId: true,
-        views30d: true,
-        edits30d: true,
-        searchClicks30d: true,
-        lastViewedAt: true,
-        lastEditedAt: true,
-        lastInteractedAt: true,
-        activityClass: true,
-        updatedAt: true,
-      },
-    });
-    if (!snapshot) return null;
-
-    return {
-      docId: snapshot.docId,
-      views30d: snapshot.views30d,
-      edits30d: snapshot.edits30d,
-      searchClicks30d: snapshot.searchClicks30d,
-      lastViewedAt: snapshot.lastViewedAt?.toISOString() ?? null,
-      lastEditedAt: snapshot.lastEditedAt?.toISOString() ?? null,
-      lastInteractedAt: snapshot.lastInteractedAt?.toISOString() ?? null,
-      activityClass: snapshot.activityClass,
-      updatedAt: snapshot.updatedAt.toISOString(),
-    };
-  },
-  "activity-doc-summary",
 );

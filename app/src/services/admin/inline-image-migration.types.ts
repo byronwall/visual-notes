@@ -29,11 +29,6 @@ export type InlineImageMigrationImageStorageStatus = {
   }>;
 };
 
-export type InlineImageMigrationStatus = InlineImageMigrationCountsStatus & {
-  recentBackups: InlineImageMigrationRecentBackup[];
-  imageStorage: Omit<InlineImageMigrationImageStorageStatus, "storageDir">;
-};
-
 export type InlineImageMigrationBatchResult = {
   dryRun: boolean;
   limit: number;

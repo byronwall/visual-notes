@@ -2,7 +2,7 @@ import { CircleXIcon } from "lucide-solid";
 import { splitProps } from "solid-js";
 import { IconButton, type IconButtonProps } from "./icon-button";
 
-export type ClearButtonProps = IconButtonProps & {
+type ClearButtonProps = IconButtonProps & {
   label?: string;
 };
 

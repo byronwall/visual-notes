@@ -4,7 +4,7 @@ import { css } from "styled-system/css";
 /** Height of the fixed phone app bar; content scrolls underneath it. */
 export const MOBILE_APP_BAR_PX = 48;
 
-export type MobileAppBarApi = {
+type MobileAppBarApi = {
   /** Replace the section name in the phone app bar; undefined restores it. */
   setTitle: (title: string | undefined) => void;
   /** Slot in the phone app bar where a page can portal its own actions. */

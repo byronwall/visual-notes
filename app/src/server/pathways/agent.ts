@@ -33,7 +33,7 @@ const MAP_MODEL = process.env.PATHWAYS_MAP_MODEL || "gpt-6.1-sol";
 const WHOLE_MAP: PathwayAgentAction[] = ["start", "regenerate"];
 const LOG = "[pathways-agent]";
 
-export type AgentRun = {
+type AgentRun = {
   record: store.PathwayRecord;
   summary: string;
   /** New card ids, plus merge survivors. */

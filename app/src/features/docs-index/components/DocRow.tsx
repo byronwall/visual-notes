@@ -9,7 +9,7 @@ import * as Checkbox from "~/components/ui/checkbox";
 import { css } from "styled-system/css";
 import { pathToRoute } from "~/utils/path-links";
 
-export type DocRowProps = {
+type DocRowProps = {
   id: string;
   title: string;
   updatedAt: string;

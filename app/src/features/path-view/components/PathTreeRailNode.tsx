@@ -79,7 +79,7 @@ const countClass = css({
   fontVariantNumeric: "tabular-nums",
 });
 
-export type PathTreeRailNodeProps = {
+type PathTreeRailNodeProps = {
   node: PathTreeNode;
   activePath: string;
   /** The one row in the tab order (roving tabindex). */

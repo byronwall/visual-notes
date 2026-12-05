@@ -2,7 +2,7 @@ import type { PlaceInput } from "~/lib/events/schemas";
 import type { Place, PlaceKind } from "~/lib/events/types";
 
 /** Text values for the place dialog; numbers stay strings while typing. */
-export type PlaceFormValues = {
+type PlaceFormValues = {
   name: string;
   kind: PlaceKind;
   street: string;

@@ -29,14 +29,6 @@ export const deleteTaskList = action(
   "task-list-delete",
 );
 
-export const reorderTaskLists = action(
-  async (payload: z.infer<typeof store.reorderTaskListsInput>) => {
-    "use server";
-    return store.reorderTaskLists(payload);
-  },
-  "task-list-reorder",
-);
-
 export const createTask = action(
   async (payload: z.infer<typeof store.createTaskInput>) => {
     "use server";

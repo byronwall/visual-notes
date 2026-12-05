@@ -45,7 +45,7 @@ async function loadSources(ids: string[]): Promise<Source[]> {
 }
 
 /** Each other note under its own heading, trimmed; no model call. */
-export function localCombine(others: Source[]): string {
+function localCombine(others: Source[]): string {
   return others
     .map((o) => {
       const body = cleanBody(o.markdown)

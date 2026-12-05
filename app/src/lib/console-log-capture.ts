@@ -1,6 +1,6 @@
 import { createSignal } from "solid-js";
 
-export type ConsoleCaptureLevel =
+type ConsoleCaptureLevel =
   | "log"
   | "info"
   | "warn"

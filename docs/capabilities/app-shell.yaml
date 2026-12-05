@@ -89,7 +89,6 @@ background-jobs:
     - app/src/server/broadcast-bus.ts
     - app/src/ws/jobs.ts
     - app/src/lib/socket-client.ts
-    - app/src/lib/job-socket-client.ts
     - app/src/lib/job-socket-messages.ts
     - app/src/services/jobs/jobs.queries.ts
   tests:

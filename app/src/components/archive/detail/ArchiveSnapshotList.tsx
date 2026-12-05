@@ -7,7 +7,7 @@ import { Text } from "~/components/ui/text";
 import { formatRelativeTime } from "~/features/docs-index/utils/time";
 import type { ArchivedPageSnapshotItem } from "~/services/archive/archive.types";
 
-export function formatBytes(bytes: number | null | undefined) {
+function formatBytes(bytes: number | null | undefined) {
   if (!bytes || bytes < 0) return null;
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;

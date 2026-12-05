@@ -116,7 +116,7 @@ export const firstPathMatch = (root: PathTreeNode, query: string): string | null
   return visit(root) ?? fallback;
 };
 
-export type VisiblePathItem = {
+type VisiblePathItem = {
   path: string;
   segment: string;
   depth: number;

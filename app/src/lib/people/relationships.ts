@@ -1,7 +1,7 @@
 // Relationship types. Directed types read "from is <label> of to"; the other
 // side sees the inverse label. Symmetric types read the same both ways.
 
-export type RelationshipType = {
+type RelationshipType = {
   label: string;
   /** What the "to" person sees; absent for symmetric types. */
   inverse?: string;
@@ -27,7 +27,7 @@ export const RELATIONSHIP_KINDS = Object.keys(
   RELATIONSHIP_TYPES,
 ) as RelationshipKind[];
 
-export const isDirected = (type: RelationshipKind) =>
+const isDirected = (type: RelationshipKind) =>
   "inverse" in RELATIONSHIP_TYPES[type];
 
 /** Symmetric pairs store the lower id first, so a pair has one edge per type. */

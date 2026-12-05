@@ -19,7 +19,7 @@ const Trigger = withContext(ArkTooltip.Trigger, 'trigger')
 
 export { TooltipContext as Context } from '@ark-ui/solid/tooltip'
 
-export interface TooltipProps extends Omit<RootProps, 'content'> {
+interface TooltipProps extends Omit<RootProps, 'content'> {
   showArrow?: boolean
   portalled?: boolean
   portalRef?: HTMLElement | undefined

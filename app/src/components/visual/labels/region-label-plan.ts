@@ -40,7 +40,7 @@ export function tierMinZoom(tier: number) {
   return 2 ** (tier / TIERS_PER_OCTAVE);
 }
 
-export function measureRegionLabelPx(lines: string[]) {
+function measureRegionLabelPx(lines: string[]) {
   const longest = Math.max(...lines.map((line) => line.length), 4);
   return {
     width: Math.ceil(longest * REGION_LABEL_FONT_PX * GLYPH_WIDTH) + 8,
@@ -76,7 +76,7 @@ function overlaps(a: Bounds, b: Bounds) {
  * zoom carries it above its top edge, clear of its own notes. A selected
  * region always labels above.
  */
-export function layoutRegionLabel(args: {
+function layoutRegionLabel(args: {
   region: UmapRegionItem;
   shape: RegionShape;
   tier: number;

@@ -5,7 +5,6 @@ import { ROOT_ID } from "~/lib/pathways/types";
 import type {
   NodeKind,
   PathwayContext,
-  PathwayNode,
   PlanTask,
   Research,
 } from "~/lib/pathways/types";
@@ -23,7 +22,7 @@ import {
 } from "~/services/pathways/pathways.actions";
 
 /** What the last agent run (or outside edit) changed. Stays until the next change or dismiss. */
-export type Change = {
+type Change = {
   label: string;
   summary: string;
   ms?: number;
@@ -414,9 +413,3 @@ export function usePathway() {
   if (!s) throw new Error("usePathway needs a PathwayStateContext provider");
   return s;
 }
-
-export const nodeById = (
-  s: PathwayState,
-  id: string | null | undefined,
-): PathwayNode | undefined =>
-  id ? s.record().graph.nodes.find((n) => n.id === id) : undefined;

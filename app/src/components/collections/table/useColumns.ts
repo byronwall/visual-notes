@@ -7,8 +7,8 @@ import type {
 import { TITLE_PROPERTY_ID } from "~/lib/collections/types";
 import type { CollectionStore } from "../store/createCollectionStore";
 
-export const DEFAULT_WIDTH = 180;
-export const TITLE_WIDTH = 280;
+const DEFAULT_WIDTH = 180;
+const TITLE_WIDTH = 280;
 export const SELECT_COLUMN = 32;
 const ADD_COLUMN = 44;
 /** Below this scroller width the name column gives room back to the data. */

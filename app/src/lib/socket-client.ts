@@ -18,7 +18,7 @@ type SocketClientOptions<TServer> = {
   watchdog?: { firstMessageMs: number; idleMs: number };
 };
 
-export type SocketClient<TClient> = {
+type SocketClient<TClient> = {
   connect: () => void;
   close: () => void;
   send: (message: TClient) => void;

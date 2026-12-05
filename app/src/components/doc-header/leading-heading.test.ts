@@ -1,22 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { leadingH1Text, titlesMatch } from "./leading-heading";
+import { titlesMatch } from "./leading-heading";
 import { formatRelativeShort } from "./relative-time";
-
-describe("leadingH1Text", () => {
-  it("reads the H1 that opens the note, decoding entities and marks", () => {
-    expect(leadingH1Text("<h1>Plans &amp; <em>notes</em></h1><p>x</p>")).toBe(
-      "Plans & notes",
-    );
-  });
-
-  it("ignores an H1 that is not the first block", () => {
-    expect(leadingH1Text("<p>intro</p><h1>Later</h1>")).toBeUndefined();
-  });
-
-  it("returns undefined for an empty heading", () => {
-    expect(leadingH1Text("<h1></h1><p></p>")).toBeUndefined();
-  });
-});
 
 describe("titlesMatch", () => {
   it("compares titles ignoring extra whitespace", () => {

@@ -2,7 +2,7 @@ import type { ResearchCard } from "~/services/research/research.types";
 import type { BoardModel } from "../board/board-model";
 
 /** One stream (or the topic's criteria) in Contents, in board order. */
-export type ContentsSection = {
+type ContentsSection = {
   key: string;
   label: string;
   cards: ResearchCard[];
@@ -98,23 +98,4 @@ export const contentsSections = (
       cards: take(rest.map((card) => card.id)),
     });
   return sections.filter((section) => section.cards.length > 0);
-};
-
-/** Outline (pre-order) position of every card, so lists read in tree order; summaries go last. */
-export const treeOrder = (
-  children: Map<string | null, ResearchCard[]>,
-  cards: ResearchCard[],
-) => {
-  const order = new Map<string, number>();
-  const walk = (parentId: string | null) => {
-    for (const card of children.get(parentId) ?? []) {
-      if (order.has(card.id)) continue;
-      order.set(card.id, order.size);
-      walk(card.id);
-    }
-  };
-  walk(null);
-  for (const card of cards)
-    if (!order.has(card.id)) order.set(card.id, order.size);
-  return order;
 };

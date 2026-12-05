@@ -3,10 +3,7 @@ import { action, json, query } from "@solidjs/router";
 import { z } from "zod";
 import { prisma } from "~/server/db";
 import { mapBetweenCollections } from "~/lib/collections/mapping";
-import {
-  type PropertyConfig,
-  type RowProperties,
-} from "~/lib/collections/types";
+import { type RowProperties } from "~/lib/collections/types";
 import {
   asObject,
   loadLiveProperties,
@@ -17,7 +14,7 @@ import { addNotes } from "~/server/collections/collection-store";
 
 const id = z.string().min(1).max(64);
 
-export type NoteCandidate = {
+type NoteCandidate = {
   id: string;
   title: string;
   path: string | null;
@@ -139,5 +136,3 @@ export const removeNoteFromCollection = action(async (docId: string) => {
   });
   return json({ ok: true }, { revalidate: [fetchCollections.key] });
 }, "collections-remove-note");
-
-export type { PropertyConfig };

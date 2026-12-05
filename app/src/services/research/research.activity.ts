@@ -5,7 +5,7 @@ import { logActionEvent, type LogActionEventInput } from "~/server/events/action
 // (`entityType: "research_topic"`) and carries enough to describe it without
 // another read.
 
-export type ResearchEventType =
+type ResearchEventType =
   | "research.topic_created"
   | "research.topic_updated"
   | "research.batch_added"

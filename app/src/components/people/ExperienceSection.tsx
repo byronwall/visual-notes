@@ -37,7 +37,7 @@ const roles = css({ display: "flex", flexDirection: "column", mt: "1" });
 const empty = css({ fontSize: "sm", color: "fg.muted", px: "2", py: "2" });
 
 /** Consecutive roles at one organization; a later return starts a new group. */
-export function groupRoles(list: Affiliation[]) {
+function groupRoles(list: Affiliation[]) {
   const groups: { orgId: string; roles: Affiliation[] }[] = [];
   for (const a of list) {
     const last = groups.at(-1);

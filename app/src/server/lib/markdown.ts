@@ -94,13 +94,6 @@ function escapeHtmlText(input: string): string {
     .replaceAll(">", "&gt;");
 }
 
-export function looksLikeHtml(input: string): boolean {
-  const s = input.trim();
-  if (!s) return false;
-  // If it contains any HTML tag-looking pattern, assume HTML
-  return /<\w+[\s>]/.test(s) || /<\/(\w+)>/.test(s);
-}
-
 export function looksLikeMarkdown(input: string): boolean {
   const s = input.trim();
   if (!s) return false;
@@ -117,7 +110,7 @@ export function looksLikeMarkdown(input: string): boolean {
   return false;
 }
 
-export function getSanitizeOptions(): IOptions {
+function getSanitizeOptions(): IOptions {
   // Centralized sanitize-html options used across the app
   return {
     allowedTags: sanitizeHtml.defaults.allowedTags.concat([

@@ -15,7 +15,7 @@ export const SEARCH_KINDS = [
   "archive",
   "people",
 ] as const;
-export type SearchKind = (typeof SEARCH_KINDS)[number];
+type SearchKind = (typeof SEARCH_KINDS)[number];
 
 async function searchResearchCards(
   ctx: ConnectorContext,

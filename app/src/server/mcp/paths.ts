@@ -8,13 +8,6 @@ export function normalizeNotePath(
   return normalizeDotPath(input ?? "") || null;
 }
 
-export function pathExists(existing: Iterable<string>, path: string): boolean {
-  for (const candidate of existing) {
-    if (candidate === path || candidate.startsWith(`${path}.`)) return true;
-  }
-  return false;
-}
-
 /**
  * Expands per-path note counts into a tree listing where every ancestor
  * appears with its own notes and the total beneath it.

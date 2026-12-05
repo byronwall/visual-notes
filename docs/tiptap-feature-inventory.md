@@ -16,11 +16,7 @@ It focuses on what is actually wired today and highlights custom augmentations l
 - `/Users/byronwall/Projects/visual-notes/app/src/components/DocumentEditor.tsx`
 - Uses `TiptapEditor` for note editing, save flows, dirty tracking, and selection restore after save.
 
-2. AI result editable modal
-- `/Users/byronwall/Projects/visual-notes/app/src/components/editor/ui/AiResultEditorModal.tsx`
-- Uses `TiptapEditor` to edit generated output, then copy markdown/html/text.
-
-3. AI chat sidebar message editor
+2. AI chat sidebar message editor
 - `/Users/byronwall/Projects/visual-notes/app/src/components/ai/LLMSidebar.tsx`
 - Renders each message in `TiptapEditor` (toolbar hidden), tracks per-message dirty state, supports save/delete.
 
@@ -309,11 +305,6 @@ These are sensitive areas during refactor:
 
 5. AI contract
 - Selection-aware context extraction continues to work for prompt execution.
-
-## Not currently used (despite install/wrappers)
-
-1. `createEditorWithPrompts(...)` exists but current `TiptapEditor` path uses `createEditor(...)` + prompt registry bridge.
-- File: `/Users/byronwall/Projects/visual-notes/app/src/components/editor/core/createEditor.ts`
 
 ## Quick verification checklist after refactor
 

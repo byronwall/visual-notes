@@ -2,7 +2,7 @@ import { XIcon } from 'lucide-solid'
 import { splitProps } from 'solid-js'
 import { IconButton, type IconButtonProps } from './icon-button'
 
-export type CloseButtonProps = IconButtonProps
+type CloseButtonProps = IconButtonProps
 
 export const CloseButton = (props: CloseButtonProps) => {
   const [local, rest] = splitProps(props, ['children'])

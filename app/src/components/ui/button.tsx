@@ -1,16 +1,12 @@
 import { ark } from "@ark-ui/solid/factory";
-import { createContext } from "@ark-ui/solid/utils";
 import {
   type ComponentProps,
-  createMemo,
   type JSX,
-  mergeProps,
   Show,
   splitProps,
 } from "solid-js";
 import { styled } from "styled-system/jsx";
-import { type ButtonVariantProps, button } from "styled-system/recipes";
-import { Group, type GroupProps } from "./group";
+import { button } from "styled-system/recipes";
 import { Loader } from "./loader";
 
 interface ButtonLoadingProps {
@@ -40,10 +36,7 @@ const BaseButton = styled(ark.button, button);
 export interface ButtonProps extends BaseButtonProps, ButtonLoadingProps {}
 
 export const Button = (props: ButtonProps) => {
-  const propsContext = useButtonPropsContext();
-  const merged = mergeProps(propsContext, props);
-
-  const [local, rest] = splitProps(merged, [
+  const [local, rest] = splitProps(props, [
     "loading",
     "loadingText",
     "children",
@@ -69,21 +62,3 @@ export const Button = (props: ButtonProps) => {
     </BaseButton>
   );
 };
-
-export interface ButtonGroupProps extends GroupProps, ButtonVariantProps {}
-
-export const ButtonGroup = (props: ButtonGroupProps) => {
-  const splitProps = createMemo(() => button.splitVariantProps(props));
-  const variantProps = () => splitProps()[0];
-  const otherProps = () => splitProps()[1];
-  return (
-    <ButtonPropsProvider value={variantProps()}>
-      <Group {...otherProps()} />
-    </ButtonPropsProvider>
-  );
-};
-
-const [ButtonPropsProvider, useButtonPropsContext] =
-  createContext<ButtonVariantProps>({
-    strict: false,
-  });

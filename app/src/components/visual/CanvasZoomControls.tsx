@@ -5,7 +5,7 @@ import { IconButton } from "~/components/ui/icon-button";
 import { Kbd } from "~/components/ui/kbd";
 import { Tooltip } from "~/components/ui/tooltip";
 
-export type CanvasZoomControlsProps = {
+type CanvasZoomControlsProps = {
   scale: Accessor<number>;
   onZoomIn: () => void;
   onZoomOut: () => void;

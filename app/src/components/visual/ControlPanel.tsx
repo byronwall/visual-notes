@@ -16,7 +16,7 @@ import {
   canvasSearchPlaceholder,
 } from "./canvas-search";
 
-export type ControlPanelProps = {
+type ControlPanelProps = {
   searchQuery: Accessor<string>;
   setSearchQuery: (value: string) => void;
   matchCount: Accessor<number>;

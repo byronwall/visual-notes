@@ -15,7 +15,7 @@ import * as Collapsible from "~/components/ui/collapsible";
 import { SimpleDialog } from "~/components/ui/simple-dialog";
 import { fetchAiModels } from "~/services/ai/ai-models.queries";
 
-export type AiRunPayload = {
+type AiRunPayload = {
   model?: string;
   varsJson?: string;
 };

@@ -3,13 +3,10 @@ import { type ComponentProps, For, splitProps } from 'solid-js'
 import { Stack, type StackProps, styled } from 'styled-system/jsx'
 import { skeleton } from 'styled-system/recipes'
 
-export type SkeletonProps = ComponentProps<typeof Skeleton>
+type SkeletonProps = ComponentProps<typeof Skeleton>
 export const Skeleton = styled(ark.div, skeleton)
 
-export type SkeletonCircleProps = ComponentProps<typeof SkeletonCircle>
-export const SkeletonCircle = styled(ark.div, skeleton, { defaultProps: () => ({ circle: true }) })
-
-export interface SkeletonTextProps extends SkeletonProps {
+interface SkeletonTextProps extends SkeletonProps {
   /**
    * Number of lines to display
    * @default 3

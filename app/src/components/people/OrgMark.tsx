@@ -41,7 +41,7 @@ const tintOf = (name: string) => {
 };
 
 /** Up to two initials: "Northwind Labs" → "NL", "Cedar & Finch" → "CF". */
-export const initials = (name: string) =>
+const initials = (name: string) =>
   name
     .split(/[\s&/-]+/)
     .filter((w) => /^[\p{L}\p{N}]/u.test(w))

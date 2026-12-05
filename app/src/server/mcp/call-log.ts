@@ -11,7 +11,7 @@ import type { ConnectorContext } from "./shared";
 export type McpCallOutcome = "ok" | "refused" | "failed" | "denied";
 
 export const MCP_CALL_EVENT_PREFIX = "mcp.call.";
-export const MCP_TOOL_ENTITY = "mcp_tool";
+const MCP_TOOL_ENTITY = "mcp_tool";
 
 export type McpCallRecord = {
   ctx: ConnectorContext;

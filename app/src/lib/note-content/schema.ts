@@ -25,9 +25,9 @@ import { FileAttachment } from "./file-attachment";
 
 export const NOTE_SCHEMA_VERSION = 1;
 
-export const DEFAULT_IMAGE_WIDTH_PERCENT = 100;
+const DEFAULT_IMAGE_WIDTH_PERCENT = 100;
 
-export function parseWidthPercent(value: unknown): number {
+function parseWidthPercent(value: unknown): number {
   const parsed =
     typeof value === "number" ? value : Number.parseFloat(String(value ?? ""));
   if (!Number.isFinite(parsed) || parsed <= 0)
@@ -68,7 +68,7 @@ export const NoteImage = Image.extend({
   },
 });
 
-export const NoteCode = Code.extend({
+const NoteCode = Code.extend({
   addAttributes() {
     // TODO:AS_ANY, extend base attrs; parent() is not well-typed in Tiptap's API
     const parent = (this as any).parent?.() ?? {};
@@ -87,7 +87,7 @@ export const NoteCodeBlockBase = CodeBlockLowlight.extend({
 });
 
 /** Editor-only replacements for nodes that render through Solid NodeViews. */
-export type NoteExtensionOverrides = {
+type NoteExtensionOverrides = {
   image?: AnyExtension;
   codeBlock?: AnyExtension;
   tableRow?: AnyExtension;

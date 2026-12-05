@@ -17,7 +17,7 @@ export type NoteRevision = {
   path: string | null;
 };
 
-export const REVISION_LIMIT = 50;
+const REVISION_LIMIT = 50;
 
 export async function listNoteRevisions(
   docId: string,
@@ -42,7 +42,7 @@ export async function listNoteRevisions(
   }));
 }
 
-export class RevisionNotFoundError extends Error {}
+class RevisionNotFoundError extends Error {}
 
 /** Puts revision `revisionId` back as the note's title, path, and body. */
 export async function restoreNoteRevision(

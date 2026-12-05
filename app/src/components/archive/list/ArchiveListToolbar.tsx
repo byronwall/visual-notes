@@ -31,7 +31,7 @@ const groupTabClass = css({
 
 const countClass = css({ fontSize: "xs", color: "fg.subtle", fontVariantNumeric: "tabular-nums" });
 
-export type ArchiveListToolbarProps = {
+type ArchiveListToolbarProps = {
   group: string;
   groups: ArchivedPageGroupSummary[];
   totals?: { total: number; ungrouped: number };

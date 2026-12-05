@@ -15,7 +15,7 @@ function parseIsoDate(input?: string): Date | undefined {
 }
 
 /** Event types a domain covers: "task" also covers task_list.*, "time_block" time_block_day.*. */
-export const eventTypeFilterForDomain = (domain: string) =>
+const eventTypeFilterForDomain = (domain: string) =>
   domain === "task" || domain === "time_block"
     ? { startsWith: domain }
     : { startsWith: `${domain}.` };

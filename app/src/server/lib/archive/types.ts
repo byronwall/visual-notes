@@ -3,7 +3,7 @@ import { z } from "zod";
 const jsonPrimitive = z.union([z.string(), z.number(), z.boolean(), z.null()]);
 const flatJsonRecord = z.record(jsonPrimitive);
 
-export const archiveMetaSchema = z.object({
+const archiveMetaSchema = z.object({
   description: z.string().nullable().optional(),
   ogTitle: z.string().nullable().optional(),
   ogDescription: z.string().nullable().optional(),
@@ -25,7 +25,7 @@ export const archiveMetaSchema = z.object({
   byProperty: flatJsonRecord.optional(),
 });
 
-export const bulkCaptureItemSchema = z.object({
+const bulkCaptureItemSchema = z.object({
   tabId: z.number().int().optional(),
   url: z.string().url(),
   title: z.string().min(1).max(500),
@@ -42,7 +42,7 @@ export const bulkCapturePayloadSchema = z.object({
   items: z.array(bulkCaptureItemSchema).min(1).max(500),
 });
 
-export const targetedSelectionSchema = z.object({
+const targetedSelectionSchema = z.object({
   mode: z.enum(["node", "region"]).optional(),
   selector: z.string().optional(),
   elementText: z.string().optional(),

@@ -1,6 +1,6 @@
 import { Node, mergeAttributes } from "@tiptap/core";
 
-export type NoteLinkAttrs = {
+type NoteLinkAttrs = {
   docId: string | null;
   blockId: string | null;
   /** Last known target title (or heading text); refreshed on every read. */
@@ -9,7 +9,7 @@ export type NoteLinkAttrs = {
   missing?: boolean;
 };
 
-export const noteLinkHref = (attrs: Pick<NoteLinkAttrs, "docId" | "blockId">) =>
+const noteLinkHref = (attrs: Pick<NoteLinkAttrs, "docId" | "blockId">) =>
   `/docs/${attrs.docId ?? ""}${attrs.blockId ? `#b-${attrs.blockId}` : ""}`;
 
 /**

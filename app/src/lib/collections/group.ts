@@ -1,4 +1,3 @@
-import { rankBetween } from "./rank";
 import type {
   CollectionProperty,
   CollectionRow,
@@ -60,8 +59,6 @@ export function rankForDrop(
   return { after, before };
 }
 
-export { rankBetween };
-
 // ---------- Calendar ----------
 
 export type CalendarDay = { date: string; inMonth: boolean; isToday: boolean };
@@ -92,7 +89,7 @@ export const shiftMonth = (month: string, delta: number) => {
   return date.toISOString().slice(0, 7);
 };
 
-export type WeekSpan = {
+type WeekSpan = {
   row: CollectionRow;
   /** Column (0–6) where the bar starts in this week, and how many days it covers. */
   startCol: number;

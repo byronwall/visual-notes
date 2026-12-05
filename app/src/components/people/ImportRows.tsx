@@ -4,7 +4,7 @@ import { css } from "styled-system/css";
 import { SimpleSelect } from "~/components/ui/simple-select";
 import type { RowOutcome, RowPlan } from "~/server/people/import-store";
 
-export const OUTCOME_LABELS: Record<RowOutcome, string> = {
+const OUTCOME_LABELS: Record<RowOutcome, string> = {
   create: "New person",
   update: "Adds details",
   unchanged: "Unchanged",

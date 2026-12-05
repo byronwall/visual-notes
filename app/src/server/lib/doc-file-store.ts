@@ -19,7 +19,7 @@ export { DOC_FILE_MAX_BYTES };
 
 const HASH = /^[a-f0-9]{64}$/;
 
-export function resolveDocFileStorageDir(): string {
+function resolveDocFileStorageDir(): string {
   const fromEnv = process.env.DOC_FILE_STORAGE_DIR?.trim();
   if (fromEnv) return path.resolve(fromEnv);
   return path.resolve(process.cwd(), "data", "doc-files");
@@ -162,7 +162,7 @@ export function docFileHeaders(
 }
 
 /** Recognizes common formats from their first bytes, for names without an extension. */
-export function sniffExtension(buffer: Buffer): string | null {
+function sniffExtension(buffer: Buffer): string | null {
   const head = buffer.subarray(0, 16);
   const ascii = head.toString("latin1");
   if (ascii.startsWith("%PDF-")) return "pdf";

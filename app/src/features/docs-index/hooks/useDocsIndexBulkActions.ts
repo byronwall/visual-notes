@@ -22,7 +22,7 @@ type ConfirmOptions = {
   danger?: boolean;
 };
 
-export type DocsIndexUi = {
+type DocsIndexUi = {
   confirm: (opts: ConfirmOptions) => Promise<boolean>;
   promptText: (
     opts: ConfirmOptions & { input?: { placeholder?: string } },

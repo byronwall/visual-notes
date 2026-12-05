@@ -1,8 +1,8 @@
 import { seededPositionFor } from "~/layout/seeded";
 import type { ArchiveMetaRecord, ArchivedPageCanvasCardMode } from "./archive.types";
 
-export const ARCHIVE_CANVAS_SPREAD = 900;
-export const ARCHIVE_CANVAS_IMAGE_LIMIT = 4;
+const ARCHIVE_CANVAS_SPREAD = 900;
+const ARCHIVE_CANVAS_IMAGE_LIMIT = 4;
 
 function getMetaString(meta: ArchiveMetaRecord | null | undefined, key: string) {
   const value = meta?.[key];

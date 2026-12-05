@@ -20,7 +20,7 @@ export type CommandSearchParams = {
   activityClass: "" | "READ_HEAVY" | "EDIT_HEAVY" | "BALANCED" | "COLD";
 };
 
-export type CommandSearchResult = PaletteGroups & {
+type CommandSearchResult = PaletteGroups & {
   key: string;
   items: ServerSearchItem[];
   failed: boolean;

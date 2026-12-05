@@ -33,7 +33,7 @@ type PanZoomHandlers = {
   onPointerLeave: () => void;
 };
 
-export type VisualCanvasProps = {
+type VisualCanvasProps = {
   docs: DocItem[] | undefined;
   positions: Accessor<Map<string, Point>>;
   umapRegions?: Accessor<UmapRegionsSnapshot | null>;

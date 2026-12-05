@@ -2,7 +2,7 @@ import { A, useLocation } from "@solidjs/router";
 import { For } from "solid-js";
 import { css } from "styled-system/css";
 
-export const PEOPLE_TABS = [
+const PEOPLE_TABS = [
   { label: "People", href: "/people" },
   { label: "Reconnect", href: "/people/reconnect" },
   { label: "Network", href: "/people/network" },

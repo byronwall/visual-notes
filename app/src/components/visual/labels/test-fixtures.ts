@@ -97,7 +97,7 @@ export function viewportAt(args: {
   };
 }
 
-export function boxesOverlap(a: Bounds, b: Bounds) {
+function boxesOverlap(a: Bounds, b: Bounds) {
   return (
     Math.min(a.maxX, b.maxX) - Math.max(a.minX, b.minX) > 1e-6 &&
     Math.min(a.maxY, b.maxY) - Math.max(a.minY, b.minY) > 1e-6

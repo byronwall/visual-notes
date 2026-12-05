@@ -25,7 +25,7 @@ const preview = css({
 });
 
 /** The note's Markdown for the preview, without its block ids or a title line. */
-export function previewMarkdown(markdown: string, title: string) {
+function previewMarkdown(markdown: string, title: string) {
   const text = markdown
     .replace(/\s*\^[\w-]{6,}\s*$/gm, "")
     .trim()

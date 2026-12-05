@@ -15,7 +15,7 @@ export type RegionActivity = {
   changedThisWeek: number;
 };
 
-export type RegionGroup = {
+type RegionGroup = {
   id: string;
   /** Island title; null for the flat Size and Recent lists. */
   title: string | null;

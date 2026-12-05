@@ -45,7 +45,7 @@ export const showOnMap = (id: string) => {
 export const [titleFocus, setTitleFocus] = createSignal(0);
 
 /** What the last agent run (or outside edit) changed. Stays until the next change or dismiss. */
-export type Change = {
+type Change = {
   label: string;
   summary: string;
   /** The steer text the run used, if any. */
@@ -113,7 +113,7 @@ export async function createMap(title: string, notes = "") {
 }
 
 /** Applies a local edit and saves the whole map. */
-export function commit(edit: (m: PMap) => void) {
+function commit(edit: (m: PMap) => void) {
   const cur = map();
   if (!cur) return;
   const next = structuredClone(cur);

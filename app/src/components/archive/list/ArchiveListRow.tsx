@@ -56,7 +56,7 @@ const hostButtonClass = css({
   _hover: { color: "colorPalette.default", textDecoration: "none" },
 });
 
-export type ArchiveListRowProps = {
+type ArchiveListRowProps = {
   item: ArchivedPageListItem;
   selected: boolean;
   groupOptions: string[];

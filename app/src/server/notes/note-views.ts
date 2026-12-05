@@ -1,7 +1,7 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "~/server/db";
 
-export type TagSummary = { tag: string; blocks: number; notes: number };
+type TagSummary = { tag: string; blocks: number; notes: number };
 
 /** Every tag in use, most used first. */
 export async function listTags(): Promise<TagSummary[]> {
@@ -65,7 +65,7 @@ function groupByNote<T extends { docId: string }>(
   return [...groups.values()].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 
-export type TaggedBlock = { docId: string; blockId: string; type: string; text: string };
+type TaggedBlock = { docId: string; blockId: string; type: string; text: string };
 
 /** Blocks carrying `tag`, grouped by note (most recently edited first). */
 export async function listTagBlocks(tag: string): Promise<NoteGroup<TaggedBlock>[]> {
@@ -90,7 +90,7 @@ export async function listTagBlocks(tag: string): Promise<NoteGroup<TaggedBlock>
   );
 }
 
-export type NoteTask = {
+type NoteTask = {
   docId: string;
   taskId: string;
   blockId: string | null;

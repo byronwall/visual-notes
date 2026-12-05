@@ -6,11 +6,7 @@ import { linkOnlyUrl, type LinkCheck } from "./link-check";
  * as a fact, so the model only judges what code can't.
  */
 
-export type NoteSource =
-  | "chatgpt_transcript"
-  | "notion_import"
-  | "agent"
-  | "user";
+type NoteSource = "chatgpt_transcript" | "notion_import" | "agent" | "user";
 
 export type NoteFacts = {
   source: NoteSource;
@@ -31,7 +27,7 @@ export type NoteFacts = {
   recordings: number;
 };
 
-export type NoteStateInput = {
+type NoteStateInput = {
   title: string;
   path: string | null;
   createdAt: Date;
@@ -44,7 +40,7 @@ export type NoteStateInput = {
   audioText?: string | null;
 };
 
-export type NoteState = {
+type NoteState = {
   facts: NoteFacts;
   note: { title: string; body: string };
 };
@@ -122,7 +118,7 @@ export function cleanBody(markdown: string): string {
     .trim();
 }
 
-export function sourceOf(input: NoteStateInput, body: string): NoteSource {
+function sourceOf(input: NoteStateInput, body: string): NoteSource {
   if (/Link back:\*?\s*\[?https:\/\/chatgpt\.com/i.test(body)) {
     return "chatgpt_transcript";
   }

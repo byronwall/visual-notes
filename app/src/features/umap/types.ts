@@ -13,8 +13,6 @@ export type UmapRun = {
   createdAt: string;
 };
 
-export type EmbeddingRun = { id: string };
-
 export type UmapMetric = "cosine" | "euclidean";
 export type UmapInit = "random" | "spectral";
 
@@ -39,11 +37,6 @@ export type UmapFormState = {
 };
 
 export type SelectItem = SimpleSelectItem;
-
-export const DIMS_ITEMS: SelectItem[] = [
-  { label: "2D", value: "2" },
-  { label: "3D", value: "3" },
-];
 
 export const METRIC_ITEMS: SelectItem[] = [
   { label: "cosine", value: "cosine" },

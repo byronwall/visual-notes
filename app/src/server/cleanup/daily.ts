@@ -7,7 +7,7 @@ import { regroupCount, regroupQueue } from "./regroup-queue";
  * bucket, interleaved so one bucket doesn't fill the day.
  */
 
-export const DAILY_QUOTA = 8;
+const DAILY_QUOTA = 8;
 const UPCOMING = 3;
 const DAILY_BUCKETS = [
   "distill",

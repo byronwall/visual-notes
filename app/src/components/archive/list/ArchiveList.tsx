@@ -5,7 +5,7 @@ import { Text } from "~/components/ui/text";
 import type { ArchivedPageListItem } from "~/services/archive/archive.types";
 import { ARCHIVE_LIST_COLUMNS, ArchiveListRow } from "./ArchiveListRow";
 
-export type ArchiveListProps = {
+type ArchiveListProps = {
   items: ArchivedPageListItem[];
   loaded: boolean;
   isFiltered: boolean;

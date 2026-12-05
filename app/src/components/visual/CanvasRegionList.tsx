@@ -21,7 +21,7 @@ import {
   type RegionSort,
 } from "./canvas-region-list";
 
-export type CanvasRegionListProps = {
+type CanvasRegionListProps = {
   regions: Accessor<UmapRegionItem[]>;
   islands: Accessor<UmapIslandItem[]>;
   activityById: Accessor<Map<string, RegionActivity>>;

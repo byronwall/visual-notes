@@ -1,5 +1,5 @@
 export const MS_PER_MINUTE = 60_000;
-export const MS_PER_HOUR = 60 * MS_PER_MINUTE;
+const MS_PER_HOUR = 60 * MS_PER_MINUTE;
 export const MS_PER_DAY = 24 * MS_PER_HOUR;
 
 export const addDays = (date: Date, days: number) => {
@@ -48,9 +48,6 @@ export const endOfYear = (date: Date) => {
 export const formatWeekdayShort = (date: Date) =>
   new Intl.DateTimeFormat("en-US", { weekday: "short" }).format(date);
 
-export const formatWeekdayLong = (date: Date) =>
-  new Intl.DateTimeFormat("en-US", { weekday: "long" }).format(date);
-
 export const formatMonthDay = (date: Date) =>
   new Intl.DateTimeFormat("en-US", {
     month: "short",
@@ -63,12 +60,6 @@ export const formatDateOnly = (date: Date) => {
   const dd = String(date.getDate()).padStart(2, "0");
   return `${yyyy}-${mm}-${dd}`;
 };
-
-export const formatTime12 = (date: Date) =>
-  new Intl.DateTimeFormat("en-US", {
-    hour: "numeric",
-    minute: "2-digit",
-  }).format(date);
 
 export const formatTime24 = (date: Date) => {
   const hh = String(date.getHours()).padStart(2, "0");
@@ -84,7 +75,7 @@ export const parseDateInput = (value: string) => {
   return date;
 };
 
-export const parseTimeInput = (value: string) => {
+const parseTimeInput = (value: string) => {
   const [hoursRaw, minutesRaw] = value.split(":").map(Number);
   const hours = Number.isFinite(hoursRaw) ? hoursRaw : 0;
   const minutes = Number.isFinite(minutesRaw) ? minutesRaw : 0;

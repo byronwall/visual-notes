@@ -9,14 +9,6 @@ export const createEmbeddingRun = action(
   "embedding-run-create",
 );
 
-export const updateEmbeddingRun = action(
-  async (payload: Parameters<typeof embeddings.updateEmbeddingRun>[0]) => {
-    "use server";
-    return embeddings.updateEmbeddingRun(payload);
-  },
-  "embedding-run-update",
-);
-
 export const deleteEmbeddingRun = action(
   async (payload: Parameters<typeof embeddings.deleteEmbeddingRun>[0]) => {
     "use server";

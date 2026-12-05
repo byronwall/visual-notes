@@ -10,7 +10,7 @@ import { fetchDoc } from "./docs.queries";
 
 export type DocRevisionItem = NoteRevision;
 
-export type DocRevisionsInfo = {
+type DocRevisionsInfo = {
   savedByChatGpt: boolean;
   revisions: DocRevisionItem[];
 };
