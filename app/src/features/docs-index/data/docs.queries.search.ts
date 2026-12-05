@@ -433,8 +433,9 @@ function normalizeForContains(value: string): string {
 function collectTokenHits(text: string, terms: string[]): Set<string> {
   const normalized = normalizeForContains(text);
   const hits = new Set<string>();
+  // Tokens keep their `-`, `_` and `.`; compare them in the text's form.
   for (const token of terms) {
-    if (normalized.includes(token)) hits.add(token);
+    if (normalized.includes(normalizeForContains(token))) hits.add(token);
   }
   return hits;
 }

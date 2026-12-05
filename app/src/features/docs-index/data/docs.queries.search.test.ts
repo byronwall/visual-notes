@@ -330,4 +330,15 @@ describe("searchDocs database candidates", () => {
       (await searchDocs({ q: "scout camping" })).map((hit) => hit.id),
     ).toEqual(["match"]);
   });
+
+  it("matches a word with dashes or dots against a split title", async () => {
+    findDocs
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([
+        { ...doc("dashed", "<p>canvas layout</p>"), title: "visual-notes" },
+      ]);
+    expect(
+      (await searchDocs({ q: "visual-notes canvas" })).map((hit) => hit.id),
+    ).toEqual(["dashed"]);
+  });
 });
