@@ -63,6 +63,25 @@ const dimensions = (f: DocsFilters, nowMs: number) => ({
 });
 
 type Dimension = keyof ReturnType<typeof dimensions>;
+type Check = [Dimension, (r: FacetRow) => boolean];
+
+/** The one filter the row fails, `null` if it passes all, or `"many"`. */
+function failedCheck(r: FacetRow, checks: Check[]): Dimension | null | "many" {
+  let failed: Dimension | null = null;
+  for (const [name, check] of checks) {
+    if (check(r)) continue;
+    if (failed) return "many";
+    failed = name;
+  }
+  return failed;
+}
+
+/** The top path segment, or the child of the selected path, if under it. */
+function pathFacet(path: string, prefix: string): string | undefined {
+  if (!prefix) return path.split(".")[0];
+  if (!path.startsWith(prefix)) return undefined;
+  return prefix + path.slice(prefix.length).split(".")[0];
+}
 
 /**
  * One pass over the rows. A facet ignores its own selection, so picking a
@@ -75,10 +94,7 @@ export function computeFacets(
   collections: Collection[],
   nowMs: number,
 ): Pick<DocsSummary, "total" | "bucketCounts" | "facets"> {
-  const checks = Object.entries(dimensions(f, nowMs)) as [
-    Dimension,
-    (r: FacetRow) => boolean,
-  ][];
+  const checks = Object.entries(dimensions(f, nowMs)) as Check[];
   const prefix = f.pathPrefix ? `${f.pathPrefix}.` : "";
 
   let total = 0;
@@ -94,29 +110,19 @@ export function computeFacets(
   const updated = new Map(UPDATED_WINDOWS.map((days) => [days, 0]));
 
   for (const r of rows) {
-    let failed: Dimension | undefined;
-    let failures = 0;
-    for (const [name, check] of checks) {
-      if (check(r)) continue;
-      failed = name;
-      failures += 1;
-      if (failures > 1) break;
-    }
-    if (failures > 1) continue;
-    const counts = (d: Dimension) => failures === 0 || failed === d;
+    const failed = failedCheck(r, checks);
+    if (failed === "many") continue;
+    const counts = (d: Dimension) => !failed || failed === d;
 
-    if (failures === 0) {
+    if (!failed) {
       total += 1;
       const { key } = updatedBucket(r.updatedAtMs, nowMs);
       bucketCounts[key] = (bucketCounts[key] ?? 0) + 1;
     }
     if (counts("path")) {
+      const key = r.path ? pathFacet(r.path, prefix) : undefined;
       if (!r.path) blankPaths += 1;
-      else if (!prefix) bump(paths, r.path.split(".")[0]);
-      else if (r.path.startsWith(prefix)) {
-        const segment = r.path.slice(prefix.length).split(".")[0];
-        bump(paths, `${prefix}${segment}`);
-      }
+      else if (key !== undefined) bump(paths, key);
     }
     if (counts("source") && r.source) bump(sources, r.source);
     if (counts("activity") && r.activityClass) bump(activity, r.activityClass);
