@@ -207,43 +207,6 @@ const limitPreviewInput = (value: string) =>
 const normalizePreviewText = (value: string) =>
   limitPreviewInput(value).replace(/\s+/g, " ").trim();
 
-const stripFencedCodeBlocks = (value: string) => {
-  if (!value.includes("```")) return value;
-  const parts = value.split("```");
-  return parts.filter((_part, index) => index % 2 === 0).join(" ");
-};
-
-export const buildDocPreviewText = (
-  markdown?: string | null,
-  html?: string | null,
-  maxLen = 240,
-) => {
-  const markdownText = limitPreviewInput(String(markdown || ""));
-  const htmlText = limitPreviewInput(String(html || ""));
-  if (htmlText) {
-    const plain = normalizePreviewText(
-      htmlText
-        .replace(/<[^>]+>/g, " ")
-        .replace(/&nbsp;/g, " ")
-        .replace(/&amp;/g, "&")
-        .replace(/&lt;/g, "<")
-        .replace(/&gt;/g, ">"),
-    );
-    return plain.length > 0 ? plain.slice(0, maxLen) : "No preview available.";
-  }
-
-  const md = normalizePreviewText(
-    stripFencedCodeBlocks(markdownText)
-      .replace(/`([^`]+)`/g, "$1")
-      .replace(/!\[[^\]]*\]\([^)]+\)/g, " ")
-      .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
-      .replace(/^#{1,6}\s+/gm, "")
-      .replace(/[*_~>-]/g, " "),
-  );
-  if (md.length > 0) return md.slice(0, maxLen);
-  return "No preview available.";
-};
-
 /** Preview text from a note's blocks. */
 export const buildNotePreviewText = (
   row: { content?: unknown; html?: string | null; markdown?: string | null },

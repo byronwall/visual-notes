@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildPathTree, normalizeNotePath, pathExists } from "./paths";
+import { buildPathTree, normalizeNotePath } from "./paths";
 
 describe("normalizeNotePath", () => {
   it("trims segments and drops empties, keeping case like the app does", () => {
@@ -8,15 +8,6 @@ describe("normalizeNotePath", () => {
     );
     expect(normalizeNotePath("  ")).toBeNull();
     expect(normalizeNotePath(undefined)).toBeNull();
-  });
-});
-
-describe("pathExists", () => {
-  it("matches exact paths and ancestors but not sibling prefixes", () => {
-    const paths = ["work.projects.alpha"];
-    expect(pathExists(paths, "work.projects.alpha")).toBe(true);
-    expect(pathExists(paths, "work")).toBe(true);
-    expect(pathExists(paths, "work.proj")).toBe(false);
   });
 });
 
