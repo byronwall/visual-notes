@@ -341,4 +341,16 @@ describe("searchDocs database candidates", () => {
       (await searchDocs({ q: "visual-notes canvas" })).map((hit) => hit.id),
     ).toEqual(["dashed"]);
   });
+
+  it("needs a separator-only word to be in the note as typed", async () => {
+    findDocs
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([
+        doc("without", "<p>checkout recovery for a filename</p>"),
+        doc("with", "<p>git checkout -- filename</p>"),
+      ]);
+    expect(
+      (await searchDocs({ q: "checkout -- filename" })).map((hit) => hit.id),
+    ).toEqual(["with"]);
+  });
 });
