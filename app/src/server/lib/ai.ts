@@ -67,6 +67,8 @@ export async function callLLM(opts: {
   const url = "https://api.openai.com/v1/responses";
   let txt: string = "";
   let json: any = null;
+  // The parsed body of a non-2xx reply, stored with the ERROR row.
+  let errorBody: any = null;
   try {
     const res = await fetch(url, {
       method: "POST",
@@ -94,25 +96,19 @@ export async function callLLM(opts: {
 
     txt = await res.text();
     if (!res.ok) {
-      await prisma.llmRequest.update({
-        where: { id: req.id },
-        data: {
-          status: "ERROR",
-          error: `OpenAI ${res.status}: ${txt.slice(0, 400)}`,
-          rawResponse: safeParseJson(txt),
-        },
-      });
+      errorBody = safeParseJson(txt);
       console.error("[llm] error:", txt.slice(0, 500));
       throw new Error(`OpenAI ${res.status}: ${txt.slice(0, 400)}`);
     }
     json = JSON.parse(txt);
   } catch (err: any) {
-    // Network/parse error
+    // HTTP, network or parse error: one ERROR write.
     await prisma.llmRequest.update({
       where: { id: req.id },
       data: {
         status: "ERROR",
         error: String(err?.message || err || "unknown error"),
+        rawResponse: errorBody,
       },
     });
     throw err;

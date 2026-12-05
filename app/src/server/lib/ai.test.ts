@@ -9,13 +9,17 @@ vi.mock("~/server/db", () => ({
   },
 }));
 
+import { prisma } from "~/server/db";
 import { callLLM } from "./ai";
 
 const reply = {
   output: [{ content: [{ type: "output_text", text: "Draft" }] }],
 };
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.clearAllMocks();
+});
 
 describe("Responses sampling parameters", () => {
   it.each(["gpt-5", "gpt-5-mini", "gpt-6.1-terra", "gpt-6-luna", "o3"])(
@@ -47,5 +51,25 @@ describe("Responses sampling parameters", () => {
     const body = JSON.parse(fetchMock.mock.calls[0][1]!.body as string);
     expect(body.temperature).toBe(0.2);
     expect(body.top_p).toBe(0.9);
+  });
+});
+
+describe("failed calls", () => {
+  it("records one ERROR row with the OpenAI body and throws", async () => {
+    const body = { error: { message: "Rate limit" } };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(JSON.stringify(body), { status: 429 })),
+    );
+    await expect(callLLM({ model: "gpt-5", user: "Hi" })).rejects.toThrow(
+      "OpenAI 429",
+    );
+    const update = vi.mocked(prisma.llmRequest.update);
+    expect(update).toHaveBeenCalledTimes(1);
+    expect(update.mock.calls[0][0].data).toMatchObject({
+      status: "ERROR",
+      error: `OpenAI 429: ${JSON.stringify(body)}`,
+      rawResponse: body,
+    });
   });
 });
