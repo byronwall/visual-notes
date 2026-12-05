@@ -33,6 +33,8 @@ export type ActivityTimelineFilter = {
   to?: string;
   /** Oldest first, for reading forward from `from`. */
   oldestFirst?: boolean;
+  /** Only events after this one in (createdAt, id) order; pair with oldestFirst. */
+  after?: { createdAt: string; id: string };
 };
 
 export type DocActivityHistory = {

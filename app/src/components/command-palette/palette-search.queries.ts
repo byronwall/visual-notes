@@ -61,7 +61,7 @@ export const searchPaletteGroups = query(
           description: task.description,
           listId: task.listId,
           listName: task.list.name,
-          status: task.status as TaskStatus,
+          status: task.status,
         }))
         // Open tasks first, so old finished ones can't fill the group.
         .sort((a, b) => Number(isDoneStatus(a.status)) - Number(isDoneStatus(b.status)))

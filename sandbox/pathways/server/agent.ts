@@ -196,10 +196,10 @@ async function ask<T>(
   });
   const txt = await res.text();
   if (!res.ok) throw new Error(`OpenAI ${res.status}: ${txt.slice(0, 300)}`);
-  const json = JSON.parse(txt);
+  const json: { output?: { content?: { type: string; text?: string }[] }[] } = JSON.parse(txt);
   const out = (json.output ?? [])
-    .flatMap((o: any) => o.content ?? [])
-    .find((c: any) => c.type === "output_text")?.text;
+    .flatMap((o) => o.content ?? [])
+    .find((c) => c.type === "output_text")?.text;
   if (!out) throw new Error("OpenAI returned no text");
   return JSON.parse(out) as T;
 }

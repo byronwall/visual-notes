@@ -275,7 +275,7 @@ export async function createEvent(
   }
   if (collection) {
     await attachNotes(collection.id, [note.id]);
-    if (values) await setRowValues(collection.id, [note.id], values);
+    if (values) await setRowValues(collection.id, note.id, values);
     publishAppChange("collections", [collection.id]);
   }
   await upsertNoteEvent(note.id, {

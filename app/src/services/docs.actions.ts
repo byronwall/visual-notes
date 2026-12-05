@@ -164,14 +164,14 @@ export const deleteDoc = action(async (id: string) => {
   "use server";
   if (!id) throw new Error("Missing id");
   const deleted = await prisma.doc
-    .delete({ where: { id }, select: { id: true } })
+    .delete({ where: { id }, select: { id: true, title: true } })
     .catch(() => null);
   if (!deleted) throw new Error("Not found");
   await logActionEvent({
     eventType: "doc.delete",
     entityType: "doc",
     entityId: id,
-    relatedDocId: id,
+    payload: { docTitle: deleted.title },
   });
   return { ok: true, id: deleted.id };
 }, "docs-delete");
