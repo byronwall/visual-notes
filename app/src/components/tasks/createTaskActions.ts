@@ -715,5 +715,3 @@ export const createTaskActions = (
     setDropToRoot: () => setActiveDrop(null),
   };
 };
-
-export type TaskActions = ReturnType<typeof createTaskActions>;

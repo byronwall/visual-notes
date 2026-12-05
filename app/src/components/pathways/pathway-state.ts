@@ -5,7 +5,6 @@ import { ROOT_ID } from "~/lib/pathways/types";
 import type {
   NodeKind,
   PathwayContext,
-  PathwayNode,
   PlanTask,
   Research,
 } from "~/lib/pathways/types";
@@ -414,9 +413,3 @@ export function usePathway() {
   if (!s) throw new Error("usePathway needs a PathwayStateContext provider");
   return s;
 }
-
-export const nodeById = (
-  s: PathwayState,
-  id: string | null | undefined,
-): PathwayNode | undefined =>
-  id ? s.record().graph.nodes.find((n) => n.id === id) : undefined;

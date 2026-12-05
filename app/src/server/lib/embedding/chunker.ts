@@ -1,8 +1,6 @@
 import type { Section } from "./preprocess";
 import { estimateTokensApprox } from "./token-budget";
 
-export type ChunkerMode = "structure" | "sliding";
-
 export type ChunkerConfig =
   | {
       CHUNKER_MODE?: "structure";

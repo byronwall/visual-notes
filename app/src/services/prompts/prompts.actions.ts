@@ -40,11 +40,6 @@ const newVersionInput = z.object({
   activate: z.boolean().optional(),
 });
 
-const activateInput = z.object({
-  promptId: z.string().min(1),
-  versionId: z.string().min(1),
-});
-
 const reviseInput = z.object({
   promptId: z.string().min(1),
   feedback: z.string().min(1, "feedback is required"),
@@ -179,24 +174,6 @@ export const createPromptVersion = action(
     return { id: version.id };
   },
   "prompt-version-create"
-);
-
-export const activatePromptVersion = action(
-  async (payload: z.infer<typeof activateInput>) => {
-    "use server";
-    const input = activateInput.parse(payload);
-    const prompt = await prisma.prompt.findUnique({ where: { id: input.promptId } });
-    if (!prompt) throw new Error("Not found");
-    await prisma.prompt.update({
-      where: { id: input.promptId },
-      data: { activeVersionId: input.versionId },
-    });
-    console.log(
-      `[services] activatePromptVersion promptId=${input.promptId} version=${input.versionId}`
-    );
-    return { ok: true };
-  },
-  "prompt-version-activate"
 );
 
 export const revisePrompt = action(

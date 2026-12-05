@@ -15,19 +15,6 @@ const typedSegments = (raw: string) =>
     .map(normalizePathSegment)
     .filter((segment) => segment.length > 0);
 
-export const parsePathDraft = (raw?: string): PathDraft => {
-  const incoming = (raw || "").trim();
-  if (!incoming) return { committed: [], current: "" };
-
-  const tokens = incoming.split(".").filter((token) => token.length > 0);
-  if (tokens.length <= 1) return { committed: [], current: tokens[0] || "" };
-
-  return {
-    committed: tokens.slice(0, -1),
-    current: tokens[tokens.length - 1] || "",
-  };
-};
-
 export const parsePersistedPathDraft = (raw?: string): PathDraft => {
   const incoming = (raw || "").trim();
   if (!incoming) return { committed: [], current: "" };

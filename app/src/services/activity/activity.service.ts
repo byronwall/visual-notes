@@ -1,5 +1,5 @@
-export { fetchDocActivitySummary, fetchTimelineEvents } from "./activity.queries";
-export { logDocViewEvent, logSearchResultOpened, recomputeDocActivitySnapshots } from "./activity.actions";
+export { fetchTimelineEvents } from "./activity.queries";
+export { logDocViewEvent, logSearchResultOpened } from "./activity.actions";
 export type {
   ActionEventItem,
   ActivityTimelineFilter,

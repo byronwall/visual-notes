@@ -310,11 +310,6 @@ These are sensitive areas during refactor:
 5. AI contract
 - Selection-aware context extraction continues to work for prompt execution.
 
-## Not currently used (despite install/wrappers)
-
-1. `createEditorWithPrompts(...)` exists but current `TiptapEditor` path uses `createEditor(...)` + prompt registry bridge.
-- File: `/Users/byronwall/Projects/visual-notes/app/src/components/editor/core/createEditor.ts`
-
 ## Quick verification checklist after refactor
 
 1. Paste markdown from clipboard with and without `text/html` present.

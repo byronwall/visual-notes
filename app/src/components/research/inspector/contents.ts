@@ -99,22 +99,3 @@ export const contentsSections = (
     });
   return sections.filter((section) => section.cards.length > 0);
 };
-
-/** Outline (pre-order) position of every card, so lists read in tree order; summaries go last. */
-export const treeOrder = (
-  children: Map<string | null, ResearchCard[]>,
-  cards: ResearchCard[],
-) => {
-  const order = new Map<string, number>();
-  const walk = (parentId: string | null) => {
-    for (const card of children.get(parentId) ?? []) {
-      if (order.has(card.id)) continue;
-      order.set(card.id, order.size);
-      walk(card.id);
-    }
-  };
-  walk(null);
-  for (const card of cards)
-    if (!order.has(card.id)) order.set(card.id, order.size);
-  return order;
-};

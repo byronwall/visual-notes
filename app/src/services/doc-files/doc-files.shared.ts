@@ -49,9 +49,6 @@ export function parseDocFileSrc(
   }
 }
 
-export const isStoredDocFileSrc = (src: string) =>
-  parseDocFileSrc(src) !== null;
-
 /**
  * A file name that is safe on any disk and in a header: no path parts or
  * control characters, at most 120 characters, extension kept.

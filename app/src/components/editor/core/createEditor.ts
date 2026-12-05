@@ -188,22 +188,3 @@ export function createEditor(
     content: initial,
   })) as unknown as () => Editor | null;
 }
-
-export function createEditorWithPrompts(
-  element: () => HTMLElement | undefined,
-  initial: string | JSONContent,
-  onCsvPrompt: Parameters<typeof buildExtensions>[0],
-  onMarkdownPrompt?: Parameters<typeof buildExtensions>[1]
-) {
-  return createTiptapEditor(() => ({
-    element: element()!,
-    extensions: buildExtensions(onCsvPrompt, onMarkdownPrompt),
-    // DeferredFocusEvents (in buildExtensions) replaces this; see its comment.
-    enableCoreExtensions: { focusEvents: false },
-    editorProps: {
-      attributes: { class: "prose editor-prose" },
-      clipboardTextSerializer: serializeClipboardText,
-    },
-    content: initial,
-  })) as unknown as () => Editor | null;
-}

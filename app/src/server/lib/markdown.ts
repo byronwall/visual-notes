@@ -94,13 +94,6 @@ function escapeHtmlText(input: string): string {
     .replaceAll(">", "&gt;");
 }
 
-export function looksLikeHtml(input: string): boolean {
-  const s = input.trim();
-  if (!s) return false;
-  // If it contains any HTML tag-looking pattern, assume HTML
-  return /<\w+[\s>]/.test(s) || /<\/(\w+)>/.test(s);
-}
-
 export function looksLikeMarkdown(input: string): boolean {
   const s = input.trim();
   if (!s) return false;

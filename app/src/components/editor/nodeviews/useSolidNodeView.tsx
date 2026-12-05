@@ -1,7 +1,7 @@
 import { createContext, useContext, type Accessor } from "solid-js";
 import type { NodeViewRendererProps } from "@tiptap/core";
 
-export type Attrs = Record<string, unknown>;
+type Attrs = Record<string, unknown>;
 
 export type SolidNodeViewState<A extends Attrs = Attrs> = Omit<
   NodeViewRendererProps,

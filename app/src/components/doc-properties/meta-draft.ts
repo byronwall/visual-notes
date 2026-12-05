@@ -91,9 +91,6 @@ export const removeEntryAt = (
   return next;
 };
 
-export const summarizePath = (path: string) =>
-  path.trim().length > 0 ? path : "Unfiled";
-
 export const summarizeMeta = (meta: MetaRecord) => {
   const entries = Object.entries(meta).filter(([key]) => key.trim().length > 0);
   if (entries.length === 0) return "No details";

@@ -107,17 +107,16 @@ Keep this file current when adding an action or a tool. A new action is either c
 
 ## Tasks
 
-| Action / query                        | MCP                 | Notes                                     |
-| ------------------------------------- | ------------------- | ----------------------------------------- |
-| `fetchTaskLists`, `fetchTaskListById` | `tasks_list_lists`  |                                           |
-| `fetchTaskTree`                       | `tasks_query`       | Filters instead of a whole tree           |
-| `createTask`                          | `tasks_create`      | Or a `- [ ]` line in a note               |
-| `updateTask`                          | `tasks_update`      | Text of a task in a user note stays fixed |
-| `moveTask`, `moveTaskToList`          | `tasks_move`        |                                           |
-| `createTaskList`                      | `tasks_create_list` |                                           |
-| `updateTaskList`                      | `tasks_rename_list` |                                           |
-| `reorderTaskLists`                    | human-only          | Rail order is layout                      |
-| `deleteTask`, `deleteTaskList`        | human-only          | Deletes; agents set `cancelled`           |
+| Action / query                 | MCP                 | Notes                                     |
+| ------------------------------ | ------------------- | ----------------------------------------- |
+| `fetchTaskLists`               | `tasks_list_lists`  |                                           |
+| `fetchTaskTree`                | `tasks_query`       | Filters instead of a whole tree           |
+| `createTask`                   | `tasks_create`      | Or a `- [ ]` line in a note               |
+| `updateTask`                   | `tasks_update`      | Text of a task in a user note stays fixed |
+| `moveTask`, `moveTaskToList`   | `tasks_move`        |                                           |
+| `createTaskList`               | `tasks_create_list` |                                           |
+| `updateTaskList`               | `tasks_rename_list` |                                           |
+| `deleteTask`, `deleteTaskList` | human-only          | Deletes; agents set `cancelled`           |
 
 ## Pathways
 
@@ -131,7 +130,6 @@ Keep this file current when adding an action or a tool. A new action is either c
 | `runPathwayAgentFn`                | the chat agent itself      | Claude reads `pathways_get` and writes with `pathways_edit` / `pathways_set_plan` |
 | `runPathwayResearchFn`             | `pathways_report_research` | The chat agent searches; the page uses OpenAI web search                          |
 | `runPathwayAgentFn` `fromResearch` | `pathways_edit`            | New cards carry `fromResearch` (the researched card and source numbers)           |
-| `archivePathwayFn`                 | human-only                 |                                                                                   |
 | `splitPathwayFn`                   | `pathways_create`          | `import` with the card's subtree as `graph`, the card as the root                 |
 
 ## Collections
@@ -151,21 +149,21 @@ Keep this file current when adding an action or a tool. A new action is either c
 | `addNotesToCollection`, `moveNoteToCollection`, `previewMoveNote` | `collections_add_notes`                                   | Moving carries values by name             |
 | `removeNoteFromCollection`, `removeRowsFromCollection`            | `collections_remove_notes`                                | Values are kept                           |
 | `createView`                                                      | `collections_create_view`                                 | Can host it in any note                   |
-| `updateView`, `reorderViews`, `reorderProperties`, `moveRow`      | human-only                                                | Layout; agents create a new view instead  |
+| `updateView`, `reorderProperties`, `moveRow`                      | human-only                                                | Layout; agents create a new view instead  |
 | `changePropertyKind`                                              | human-only                                                | Can drop values that don't convert        |
 | `deleteCollection`, `deleteProperty`, `deleteRows`, `deleteView`  | human-only                                                | Deletes                                   |
 
 ## Time blocks
 
-| Action / query                                                                                   | MCP                               | Notes   |
-| ------------------------------------------------------------------------------------------------ | --------------------------------- | ------- |
-| `fetchTimeBlocksForRange`, `fetchWeeklyTimeBlocks`, `fetchTimeBlockById`, `fetchTimeBlockCounts` | `time_blocks_query`               |         |
-| `fetchTimeBlockBacklinks`                                                                        | `time_blocks_query` with `noteId` |         |
-| `fetchTimeBlockDayMeta`, `fetchDateRangeTimeBlockMeta`, `fetchDateRangeTimeBlockMetaSummary`     | `time_blocks_query` (`dayValues`) |         |
-| `createTimeBlock`, `duplicateTimeBlock`                                                          | `time_blocks_create`              |         |
-| `updateTimeBlock`, `bulkUpdateTimeBlocks`                                                        | `time_blocks_update`              |         |
-| `createTimeBlockDayMeta`, `updateTimeBlockDayMeta`                                               | `time_blocks_set_day_value`       |         |
-| `deleteTimeBlock`, `deleteTimeBlocksByDateRange`, `deleteTimeBlockDayMeta`                       | human-only                        | Deletes |
+| Action / query                                                             | MCP                               | Notes   |
+| -------------------------------------------------------------------------- | --------------------------------- | ------- |
+| `fetchWeeklyTimeBlocks`                                                    | `time_blocks_query`               |         |
+| `fetchTimeBlockBacklinks`                                                  | `time_blocks_query` with `noteId` |         |
+| `fetchDateRangeTimeBlockMeta`                                              | `time_blocks_query` (`dayValues`) |         |
+| `createTimeBlock`, `duplicateTimeBlock`                                    | `time_blocks_create`              |         |
+| `updateTimeBlock`, `bulkUpdateTimeBlocks`                                  | `time_blocks_update`              |         |
+| `createTimeBlockDayMeta`, `updateTimeBlockDayMeta`                         | `time_blocks_set_day_value`       |         |
+| `deleteTimeBlock`, `deleteTimeBlocksByDateRange`, `deleteTimeBlockDayMeta` | human-only                        | Deletes |
 
 ## Events and places
 
@@ -191,19 +189,18 @@ Keep this file current when adding an action or a tool. A new action is either c
 | `fetchArchivedPageDetail`, `lookupArchivedPageByUrl`                                                                                                                                                                                                 | `archive_get`      |                                                                          |
 | `createArchivedPageNote`, `addArchivedPageNoteImage`                                                                                                                                                                                                 | `archive_add_note` |                                                                          |
 | `updateArchivedPage`                                                                                                                                                                                                                                 | human-only         | Page title and group are the user's filing, like a note's title and path |
-| `updateArchivedPageNote`, `updateArchivedPageNoteImage`                                                                                                                                                                                              | human-only         | Archive notes don't record who wrote them; agents add a new note         |
+| `updateArchivedPageNote`                                                                                                                                                                                                                             | human-only         | Archive notes don't record who wrote them; agents add a new note         |
 | `deleteArchivedPage`, `deleteArchivedPageNote`, `deleteArchivedPageNoteImage`                                                                                                                                                                        | human-only         | Deletes                                                                  |
 | `fetchArchiveCanvasOverviewGroups`, `fetchArchiveGroupCanvasItems`, `createArchiveCanvasNode`, `updateArchiveCanvasNode`, `updateArchiveCanvasNodeState`, `deleteArchiveCanvasNode`, `saveArchiveGroupCanvasLayout`, `updateArchivedPageCanvasState` | human-only         | Canvas layout                                                            |
 | `fetchArchiveAdminSnapshots`, `fetchArchiveAdminSnapshotDetail`                                                                                                                                                                                      | human-only         | Raw snapshot admin                                                       |
 
 ## Activity
 
-| Action / query                                             | MCP                            | Notes                               |
-| ---------------------------------------------------------- | ------------------------------ | ----------------------------------- |
-| `fetchTimelineEvents`                                      | `activity_query`               |                                     |
-| `fetchDocActivityHistory`                                  | `activity_query` with `noteId` | Added in layer 6                    |
-| `fetchDocActivitySummary`, `recomputeDocActivitySnapshots` | human-only                     | View counters and their maintenance |
-| `logDocViewEvent`, `logSearchResultOpened`                 | human-only                     | They record the user's own views    |
+| Action / query                             | MCP                            | Notes                            |
+| ------------------------------------------ | ------------------------------ | -------------------------------- |
+| `fetchTimelineEvents`                      | `activity_query`               |                                  |
+| `fetchDocActivityHistory`                  | `activity_query` with `noteId` | Added in layer 6                 |
+| `logDocViewEvent`, `logSearchResultOpened` | human-only                     | They record the user's own views |
 
 ## Agent inbox
 
@@ -222,18 +219,18 @@ Keep this file current when adding an action or a tool. A new action is either c
 
 ## AI chat and prompts
 
-| Action / query                                                                                                                                | MCP        | Notes                                                  |
-| --------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | ------------------------------------------------------ |
-| `createChatThread`, `sendChatMessage`, `updateChatMessage`, `deleteChatMessage`, `updateChatThread`, `fetchChatThread`, `fetchChatThreads`    | human-only | The in-app chat; the connected agent is already a chat |
-| `runPrompt`, `runPromptDesigner`, `fetchPromptRun`, `fetchPromptRuns`, `fetchAiModels`                                                        | human-only | Spend the user's model keys                            |
-| `createPrompt`, `updatePrompt`, `revisePrompt`, `createPromptVersion`, `activatePromptVersion`, `deletePrompt`, `fetchPrompt`, `fetchPrompts` | human-only | Prompt library management                              |
+| Action / query                                                                                                                             | MCP        | Notes                                                  |
+| ------------------------------------------------------------------------------------------------------------------------------------------ | ---------- | ------------------------------------------------------ |
+| `createChatThread`, `sendChatMessage`, `updateChatMessage`, `deleteChatMessage`, `updateChatThread`, `fetchChatThread`, `fetchChatThreads` | human-only | The in-app chat; the connected agent is already a chat |
+| `runPrompt`, `runPromptDesigner`, `fetchPromptRun`, `fetchPromptRuns`, `fetchAiModels`                                                     | human-only | Spend the user's model keys                            |
+| `createPrompt`, `updatePrompt`, `revisePrompt`, `createPromptVersion`, `deletePrompt`, `fetchPrompt`, `fetchPrompts`                       | human-only | Prompt library management                              |
 
 ## Embeddings and UMAP
 
-| Action / query                                                                                                                                                                                                               | MCP        | Notes                                                            |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | ---------------------------------------------------------------- |
-| `createEmbeddingRun`, `processEmbeddingRun`, `updateEmbeddingRun`, `deleteEmbeddingRun`, `fetchEmbeddingRun`, `fetchEmbeddingRuns`, `fetchDocSections`                                                                       | human-only | Admin; `search` uses the newest run, and agent writes refresh it |
-| `createUmapRun`, `projectUmapRun`, `updateUmapRun`, `deleteUmapRun`, `regenerateUmapRegionsAction`, `fetchUmapRun`, `fetchUmapRuns`, `fetchUmapRegionDetail`, `fetchLatestUmapRun`, `fetchUmapPoints`, `fetchNearbyUmapDocs` | human-only | The map view; `search` covers "notes like this"                  |
+| Action / query                                                                                                                                                                            | MCP        | Notes                                                            |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | ---------------------------------------------------------------- |
+| `createEmbeddingRun`, `processEmbeddingRun`, `deleteEmbeddingRun`, `fetchEmbeddingRun`, `fetchEmbeddingRuns`, `fetchDocSections`                                                          | human-only | Admin; `search` uses the newest run, and agent writes refresh it |
+| `createUmapRun`, `deleteUmapRun`, `regenerateUmapRegionsAction`, `fetchUmapRun`, `fetchUmapRuns`, `fetchUmapRegionDetail`, `fetchLatestUmapRun`, `fetchUmapPoints`, `fetchNearbyUmapDocs` | human-only | The map view; `search` covers "notes like this"                  |
 
 ## Admin and auth
 

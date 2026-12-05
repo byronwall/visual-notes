@@ -176,10 +176,6 @@ async function runPythonCommand(
   }
 }
 
-export async function runUmapPythonHealthCheck(): Promise<Record<string, unknown>> {
-  return runPythonCommand("check", null, null);
-}
-
 export async function trainUmapModel(params: {
   runId: string;
   matrix: number[][];

@@ -71,5 +71,3 @@ export function createStore(root: string) {
 
   return { mapsDir, get, list, save, undo, create };
 }
-
-export type Store = ReturnType<typeof createStore>;

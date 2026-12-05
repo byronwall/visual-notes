@@ -88,28 +88,6 @@ export const fetchTaskLists = query(
   "task-lists",
 );
 
-export const fetchTaskListById = query(
-  async (input: { listId: string }): Promise<TaskListItem | null> => {
-    "use server";
-    const listId = String(input?.listId || "").trim();
-    if (!listId) return null;
-
-    const row = await prisma.taskList.findUnique({
-      where: { id: listId },
-      include: {
-        _count: {
-          select: {
-            tasks: true,
-          },
-        },
-      },
-    });
-
-    return row ? mapTaskList(row) : null;
-  },
-  "task-list-by-id",
-);
-
 export const fetchTaskTree = query(
   async (input: { listId: string; refresh?: number }): Promise<TaskItem[]> => {
     "use server";

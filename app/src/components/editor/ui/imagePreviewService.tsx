@@ -48,24 +48,3 @@ export function openImagePreview(args: { src: string; alt?: string; title?: stri
     title: args.title,
   });
 }
-
-export function openImagePreviewCarousel(args: {
-  images: string[];
-  index?: number;
-  alt?: string;
-  title?: string;
-}) {
-  const images = args.images
-    .map((value) => value.trim())
-    .filter((value, index, array) => value.length > 0 && array.indexOf(value) === index);
-  if (!images.length) return;
-
-  ensurePreviewHost();
-  setPreview({
-    open: true,
-    images,
-    index: Math.max(0, Math.min(args.index ?? 0, images.length - 1)),
-    alt: args.alt,
-    title: args.title,
-  });
-}

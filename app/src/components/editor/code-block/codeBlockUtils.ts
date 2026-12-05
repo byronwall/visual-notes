@@ -1,5 +1,3 @@
-export const CODE_BLOCK_COLLAPSED_HEIGHT = 240;
-
 const LANGUAGE_ALIASES: Record<string, string> = {
   js: "javascript",
   mjs: "javascript",

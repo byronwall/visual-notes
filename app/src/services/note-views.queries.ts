@@ -6,12 +6,7 @@ import {
   searchTagNames,
 } from "~/server/notes/note-views";
 
-export type {
-  NoteGroup,
-  NoteTask,
-  TaggedBlock,
-  TagSummary,
-} from "~/server/notes/note-views";
+export type { NoteGroup } from "~/server/notes/note-views";
 
 export const fetchTags = query(async () => {
   "use server";

@@ -71,7 +71,6 @@ archive-detail:
         - updateArchivedPageNote
         - deleteArchivedPageNote
         - addArchivedPageNoteImage
-        - updateArchivedPageNoteImage
         - deleteArchivedPageNoteImage
   tests: [app/tests/e2e/archive-title-cancel.spec.ts]
 
