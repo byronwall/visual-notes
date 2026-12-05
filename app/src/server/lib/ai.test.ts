@@ -131,4 +131,33 @@ describe("failed calls", () => {
       rawResponse: body,
     });
   });
+
+  it("falls back to status and error when the ERROR row write fails", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("busy", { status: 503 })),
+    );
+    const update = vi.mocked(prisma.llmRequest.update);
+    update.mockRejectedValueOnce(new Error("db down"));
+    await expect(callLLM({ model: "gpt-5", user: "Hi" })).rejects.toThrow(
+      "db down",
+    );
+    expect(update).toHaveBeenCalledTimes(2);
+    expect(update.mock.calls[1][0].data).toEqual({
+      status: "ERROR",
+      error: "db down",
+    });
+  });
+
+  it.each([
+    ["a fetch rejection", async () => Promise.reject(new Error("offline"))],
+    ["an unparsable 2xx body", async () => new Response("not json")],
+  ])("leaves rawResponse unset after %s", async (_, fetchImpl) => {
+    vi.stubGlobal("fetch", vi.fn(fetchImpl));
+    await expect(callLLM({ model: "gpt-5", user: "Hi" })).rejects.toThrow();
+    const update = vi.mocked(prisma.llmRequest.update);
+    expect(update).toHaveBeenCalledTimes(1);
+    expect(update.mock.calls[0][0].data).toMatchObject({ status: "ERROR" });
+    expect(update.mock.calls[0][0].data).not.toHaveProperty("rawResponse");
+  });
 });

@@ -115,13 +115,14 @@ type LlmReply = {
 
 /**
  * Posts to the Responses API. On an HTTP, network or parse error it marks the
- * request row ERROR (with the parsed error body, if any) and rethrows.
+ * request row ERROR and rethrows. Only an HTTP error stores its parsed body;
+ * if that write fails, it retries with status and error only.
  */
 async function postReply(
   id: string,
   body: Record<string, unknown>,
 ): Promise<LlmReply> {
-  let errorBody: unknown = null;
+  let raw: { rawResponse: Prisma.InputJsonValue } | undefined;
   try {
     const res = await fetch("https://api.openai.com/v1/responses", {
       method: "POST",
@@ -133,21 +134,35 @@ async function postReply(
     });
     const txt = await res.text();
     if (res.ok) return JSON.parse(txt);
-    errorBody = safeParseJson(txt);
+    raw = { rawResponse: safeParseJson(txt) as Prisma.InputJsonValue };
     console.error("[llm] error:", txt.slice(0, 500));
     throw new Error(`OpenAI ${res.status}: ${txt.slice(0, 400)}`);
   } catch (err) {
-    const message = (err as { message?: unknown } | null)?.message;
-    await prisma.llmRequest.update({
-      where: { id },
-      data: {
-        status: "ERROR",
-        error: String(message || err || "unknown error"),
-        rawResponse: errorBody as Prisma.InputJsonValue,
-      },
-    });
+    try {
+      await markError(id, err, raw);
+    } catch (dbErr) {
+      if (!raw) throw dbErr;
+      await markError(id, dbErr);
+      throw dbErr;
+    }
     throw err;
   }
+}
+
+function markError(
+  id: string,
+  err: unknown,
+  raw?: { rawResponse: Prisma.InputJsonValue },
+) {
+  const message = (err as { message?: unknown } | null)?.message;
+  return prisma.llmRequest.update({
+    where: { id },
+    data: {
+      status: "ERROR",
+      error: String(message || err || "unknown error"),
+      ...raw,
+    },
+  });
 }
 
 /**
