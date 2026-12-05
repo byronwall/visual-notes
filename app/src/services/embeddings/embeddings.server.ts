@@ -39,19 +39,19 @@ type Rows = ReturnType<typeof vectorRows>;
 
 /** Saves the chunks' sections, embeds them, and builds the run's rows. */
 async function embedChunks(runId: string, chunks: DocChunk[], model: string) {
-  const { saved, sectionIds } = await saveSections(chunks);
+  const sectionIds = await saveSections(chunks);
   console.log(
     `[embeddings] Creating section embeddings for`,
-    saved.length,
+    chunks.length,
     `chunks`,
   );
-  const vectors = saved.length
+  const vectors = chunks.length
     ? await embedBatched(
-        saved.map((c) => c.text),
+        chunks.map((c) => c.text),
         model,
       )
     : [];
-  return vectorRows(runId, saved, sectionIds, vectors);
+  return vectorRows(runId, chunks, sectionIds, vectors);
 }
 
 /**
