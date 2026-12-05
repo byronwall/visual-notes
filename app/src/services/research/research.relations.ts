@@ -49,6 +49,56 @@ export const byCardOrder = (a: ResearchCard, b: ResearchCard) =>
   a.createdAt.localeCompare(b.createdAt) ||
   a.id.localeCompare(b.id);
 
+type Relation = "cite" | "answer" | "result" | "blocker";
+
+/** What a card says about the card it came from, if anything. */
+const parentRelation = (
+  card: ResearchCard,
+  parent: ResearchCard,
+): Relation | null => {
+  if (card.type === "summary") return null;
+  if (card.type === "source" && EVIDENCE_HOLDERS.has(parent.type))
+    return "cite";
+  // A finding under a finding is a detail of that answer, nested one level deeper.
+  if (
+    (parent.type === "question" || parent.type === "finding") &&
+    (card.type === "finding" || card.type === "source")
+  )
+    return "answer";
+  if (
+    parent.type === "task" &&
+    !WORK_ITEMS.has(card.type) &&
+    card.type !== "option"
+  )
+    return "result";
+  return null;
+};
+
+/** What a typed link says about `x` toward `y`, read in that one direction. */
+const linkRelation = (
+  x: ResearchCard,
+  y: ResearchCard,
+  kind: string,
+): Relation | null => {
+  if (
+    x.type === "source" &&
+    EVIDENCE_HOLDERS.has(y.type) &&
+    (kind === "supports" || kind === "relates_to")
+  )
+    return "cite";
+  if (kind === "answers" && !WORK_ITEMS.has(x.type)) {
+    if (y.type === "question") return "answer";
+    if (y.type === "task") return "result";
+  }
+  if (
+    x.type === "option" &&
+    WORK_ITEMS.has(y.type) &&
+    (kind === "blocks" || kind === "relates_to")
+  )
+    return "blocker";
+  return null;
+};
+
 export const buildRelations = (graph: Graph): TopicRelations => {
   const byId = new Map(graph.cards.map((card) => [card.id, card]));
   const answers = new Map<string, ResearchCard[]>();
@@ -59,83 +109,53 @@ export const buildRelations = (graph: Graph): TopicRelations => {
   >();
   const citations = new Map<string, ResearchCard[]>();
   const nested = new Set<string>();
+  const lists = { cite: citations, answer: answers, result: results };
 
-  const cite = (source: ResearchCard, holder: ResearchCard) => {
-    push(citations, holder.id, source);
-    nested.add(source.id);
+  // `card` cites, answers, or results from `holder`; an option is blocked by
+  // `holder`, and "blocks" wins over "relates_to" when both links exist.
+  const relate = (
+    relation: Relation,
+    card: ResearchCard,
+    holder: ResearchCard,
+    kind: string,
+  ) => {
+    if (relation !== "blocker") {
+      push(lists[relation], holder.id, card);
+      nested.add(card.id);
+      return;
+    }
+    const list = blockers.get(card.id) ?? [];
+    const existing = list.find((entry) => entry.card.id === holder.id);
+    if (existing)
+      existing.kind =
+        existing.kind === "blocks" || kind === "blocks"
+          ? "blocks"
+          : "relates_to";
+    else
+      list.push({
+        card: holder,
+        kind: kind === "blocks" ? "blocks" : "relates_to",
+      });
+    blockers.set(card.id, list);
   };
 
   for (const card of graph.cards) {
     const parent = card.parentId ? byId.get(card.parentId) : undefined;
-    if (!parent || card.type === "summary") continue;
-    if (card.type === "source" && EVIDENCE_HOLDERS.has(parent.type))
-      cite(card, parent);
-    else if (
-      (parent.type === "question" || parent.type === "finding") &&
-      (card.type === "finding" || card.type === "source")
-    ) {
-      // A finding under a finding is a detail of that answer, nested one level deeper.
-      push(answers, parent.id, card);
-      nested.add(card.id);
-    } else if (
-      parent.type === "task" &&
-      !WORK_ITEMS.has(card.type) &&
-      card.type !== "option"
-    ) {
-      push(results, parent.id, card);
-      nested.add(card.id);
-    }
+    const relation = parent && parentRelation(card, parent);
+    if (relation) relate(relation, card, parent, "");
   }
 
   for (const link of graph.links as ResearchLink[]) {
     const a = byId.get(link.fromId);
     const b = byId.get(link.toId);
     if (!a || !b) continue;
-    const kind = link.kind;
     // Links are read both ways: the agent may write either end first.
     for (const [x, y] of [
       [a, b],
       [b, a],
     ] as const) {
-      if (
-        x.type === "source" &&
-        EVIDENCE_HOLDERS.has(y.type) &&
-        (kind === "supports" || kind === "relates_to")
-      ) {
-        cite(x, y);
-      } else if (
-        kind === "answers" &&
-        y.type === "question" &&
-        !WORK_ITEMS.has(x.type)
-      ) {
-        push(answers, y.id, x);
-        nested.add(x.id);
-      } else if (
-        kind === "answers" &&
-        y.type === "task" &&
-        !WORK_ITEMS.has(x.type)
-      ) {
-        push(results, y.id, x);
-        nested.add(x.id);
-      } else if (
-        x.type === "option" &&
-        WORK_ITEMS.has(y.type) &&
-        (kind === "blocks" || kind === "relates_to")
-      ) {
-        const list = blockers.get(x.id) ?? [];
-        const existing = list.find((entry) => entry.card.id === y.id);
-        if (existing)
-          existing.kind =
-            existing.kind === "blocks" || kind === "blocks"
-              ? "blocks"
-              : "relates_to";
-        else
-          list.push({
-            card: y,
-            kind: kind === "blocks" ? "blocks" : "relates_to",
-          });
-        blockers.set(x.id, list);
-      }
+      const relation = linkRelation(x, y, link.kind);
+      if (relation) relate(relation, x, y, link.kind);
     }
   }
 

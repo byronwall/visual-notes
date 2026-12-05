@@ -70,6 +70,68 @@ describe.skipIf(!enabled)("research edits (database)", () => {
     expect(await prisma().researchBatch.count({ where: { topicId: topic.id } })).toBe(1);
   });
 
+  it("refuses moves in one batch that together make a loop", async () => {
+    const { topic, refs } = await seeded();
+    await expect(
+      editCards(topic.id, {
+        batchKey: "loop",
+        agent: "test",
+        edits: [
+          { id: refs.$0, parentId: refs.$1 },
+          { id: refs.$1, parentId: refs.$0 },
+        ],
+      }),
+    ).rejects.toThrow(/is below it/);
+    expect((await card(refs.$0)).parentId).toBeNull();
+
+    // A refused edit's move does not count: only the unknown kind is reported.
+    const refused = await editCards(topic.id, {
+      batchKey: "refused",
+      agent: "test",
+      edits: [
+        { id: refs.$0, parentId: refs.$1, kind: "nope" },
+        { id: refs.$1, parentId: refs.$0 },
+      ],
+    }).catch((error) => error);
+    expect(refused).toBeInstanceOf(ResearchIngestError);
+    expect(refused.issues).toEqual([expect.stringMatching(/unknown kind "nope"/)]);
+  });
+
+  it("keeps the parent graph acyclic when a batch moves one card twice", async () => {
+    const topic = await createTopic({ title: `Edits test ${Date.now()}` });
+    topicIds.push(topic.id);
+    const { refs } = await ingestTree(topic.id, {
+      batchKey: "seed",
+      agent: "test",
+      cards: [
+        { type: "question", title: "C" },
+        { type: "question", title: "A", children: [{ type: "finding", title: "B" }] },
+      ],
+    });
+    const [c, a, b] = [refs.$0, refs.$1, refs["$1.0"]];
+    const edit = await editCards(topic.id, {
+      batchKey: "twice",
+      agent: "test",
+      edits: [
+        { id: b, parentId: c },
+        { id: a, parentId: b },
+        { id: a, parentId: null },
+        { id: c, parentId: a },
+      ],
+    });
+    const cards = await prisma().researchCard.findMany({ where: { topicId: topic.id } });
+    const parentOf = new Map(cards.map((row) => [row.id, row.parentId]));
+    const reachesRoot = (id: string) => {
+      let cursor: string | null = id;
+      for (let step = 0; cursor && step <= cards.length; step++) cursor = parentOf.get(cursor) ?? null;
+      return cursor === null;
+    };
+    expect(cards.every((row) => reachesRoot(row.id))).toBe(true);
+    expect(Object.fromEntries(parentOf)).toEqual({ [a]: null, [b]: c, [c]: a });
+    expect(await undoBatch(edit.batchId)).toEqual({ ok: true });
+    expect([(await card(a)).parentId, (await card(b)).parentId, (await card(c)).parentId]).toEqual([null, a, null]);
+  });
+
   it("removes a card only with its children, and undo brings them back", async () => {
     const { topic, refs } = await seeded();
     await expect(removeCards(topic.id, { batchKey: "r0", agent: "test", ids: [refs.$0] })).rejects.toThrow(/child/);
