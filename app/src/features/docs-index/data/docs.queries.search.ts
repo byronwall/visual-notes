@@ -16,13 +16,9 @@ const docSelect = {
 
 type DocRow = Prisma.DocGetPayload<{ select: typeof docSelect }>;
 
-/** The whole query, its words, and the words with their singulars. */
-type SearchTerms = { termLower: string; terms: string[]; words: string[] };
-
 type RankedHit = {
   item: ServerSearchItem;
   score: number;
-  /** Query words found in the title, path or body. */
   tokenHits: Set<string>;
   hasExactTerm: boolean;
 };
@@ -52,17 +48,15 @@ export const searchDocs = query(
     if (!term) return [];
 
     const termLower = term.toLowerCase();
-    const words = queryWords(termLower);
-    const terms = tokenizeQuery(words);
-    const st: SearchTerms = { termLower, terms, words };
-    const hasMultiTermQuery = words.length > 1;
+    const terms = tokenizeQuery(termLower);
+    const hasMultiTermQuery = terms.length > 1;
 
     const take = Math.max(1, Math.min(200, q.take ?? 50));
     const docFilters = docsWhereFromFilters(q);
 
     const titlePathTake = Math.min(Math.max(take * 4, 120), 800);
     const titlePathDocs = await prisma.doc.findMany({
-      where: { ...docFilters, OR: titlePathMatch(term, words) },
+      where: { ...docFilters, OR: titlePathMatch(term, terms) },
       select: docSelect,
       orderBy: [{ updatedAt: "desc" }],
       take: titlePathTake,
@@ -71,7 +65,7 @@ export const searchDocs = query(
 
     const hitsMap = new Map<string, RankedHit>();
     for (const d of titlePathDocs) {
-      hitsMap.set(d.id, titlePathHit(d, st));
+      hitsMap.set(d.id, titlePathHit(d, termLower, terms));
     }
 
     // Plain text pages stay small without the HTML, JSON, and image payloads.
@@ -98,7 +92,7 @@ export const searchDocs = query(
         bodyMatchesLoaded += 1;
         const text = [d.searchText, d.audioText].filter(Boolean).join("\n\n");
         bodyBytesLoaded += Buffer.byteLength(text, "utf8");
-        addBodyHit(hitsMap, d, text, st);
+        addBodyHit(hitsMap, d, text, termLower, terms);
       }
 
       cursorId = docs[docs.length - 1]?.id;
@@ -126,7 +120,7 @@ export const searchDocs = query(
     let droppedByTokenCoverage = 0;
     const ranked: Ranked[] = [];
     for (const hit of hitsMap.values()) {
-      if (!coversWords(hit, words)) {
+      if (!coversTerms(hit, terms)) {
         droppedByTokenCoverage += 1;
         continue;
       }
@@ -188,7 +182,7 @@ export const searchDocs = query(
 );
 
 /** One word of a query matches title or path; several words match each. */
-function titlePathMatch(term: string, words: string[]) {
+function titlePathMatch(term: string, terms: string[]) {
   const titleOrPath = (value: string) => {
     const contains = {
       contains: escapeContains(value),
@@ -196,20 +190,13 @@ function titlePathMatch(term: string, words: string[]) {
     };
     return [{ title: contains }, { path: contains }];
   };
-  if (words.length > 1) {
+  if (terms.length > 1) {
     return [
       ...titleOrPath(term),
-      {
-        AND: words.map((word) => ({
-          OR: wordForms(word).flatMap(titleOrPath),
-        })),
-      },
+      { AND: terms.map((token) => ({ OR: titleOrPath(token) })) },
     ];
   }
-  return [
-    ...titleOrPath(term),
-    ...words.flatMap(wordForms).flatMap(titleOrPath),
-  ];
+  return [...titleOrPath(term), ...terms.flatMap(titleOrPath)];
 }
 
 /** Recording transcripts (`audioText`) count as body text. */
@@ -226,8 +213,11 @@ function bodyTextMatch(termLower: string, terms: string[]) {
   };
 }
 
-function titlePathHit(d: DocRow, st: SearchTerms): RankedHit {
-  const { termLower, terms } = st;
+function titlePathHit(
+  d: DocRow,
+  termLower: string,
+  terms: string[],
+): RankedHit {
   const title = d.title ?? "";
   const path = d.path ?? "";
   const c = d.collection;
@@ -246,7 +236,7 @@ function titlePathHit(d: DocRow, st: SearchTerms): RankedHit {
         : null,
     },
     score: scoreTitleAndPath({ title, path, termLower, terms }),
-    tokenHits: collectTokenHits(`${title} ${path}`, st.words),
+    tokenHits: collectTokenHits(`${title} ${path}`, terms),
     hasExactTerm: includesNormalized(title, termLower),
   };
 }
@@ -256,27 +246,27 @@ function addBodyHit(
   hits: Map<string, RankedHit>,
   d: DocRow,
   text: string,
-  st: SearchTerms,
+  termLower: string,
+  terms: string[],
 ): void {
-  const { termLower, terms } = st;
   const bodyScore = scoreBodyText(text, termLower, terms);
   if (bodyScore <= 0) return;
 
   let hit = hits.get(d.id);
   if (!hit) {
-    hit = titlePathHit(d, st);
+    hit = titlePathHit(d, termLower, terms);
     hits.set(d.id, hit);
   }
   hit.item.snippet ||= buildSnippet(text, termLower, terms);
   hit.score += bodyScore;
-  for (const word of collectTokenHits(text, st.words)) hit.tokenHits.add(word);
+  for (const token of collectTokenHits(text, terms)) hit.tokenHits.add(token);
   hit.hasExactTerm ||= includesNormalized(text, termLower);
 }
 
 /** A query of several words needs the whole phrase or every word. */
-function coversWords(hit: RankedHit, words: string[]): boolean {
+function coversTerms(hit: RankedHit, terms: string[]): boolean {
   return (
-    words.length <= 1 || hit.hasExactTerm || hit.tokenHits.size >= words.length
+    terms.length <= 1 || hit.hasExactTerm || hit.tokenHits.size >= terms.length
   );
 }
 
@@ -321,25 +311,20 @@ function escapeContains(value: string): string {
   return value.replace(/[\\%_]/g, "\\$&");
 }
 
-/** Up to 8 distinct words of two or more characters. */
-function queryWords(termLower: string): string[] {
+function tokenizeQuery(termLower: string): string[] {
   const raw = termLower
     .split(/\s+/)
     .map((x) => x.trim())
     .filter((x) => x.length >= 2)
     .slice(0, 8);
-  return [...new Set(raw)];
-}
-
-/** A word and, for a plural, its singular. */
-function wordForms(word: string): string[] {
-  return word.endsWith("s") && word.length >= 4
-    ? [word, word.slice(0, -1)]
-    : [word];
-}
-
-function tokenizeQuery(words: string[]): string[] {
-  return [...new Set(words.flatMap(wordForms))].slice(0, 10);
+  const expanded: string[] = [];
+  for (const token of raw) {
+    expanded.push(token);
+    if (token.endsWith("s") && token.length >= 4) {
+      expanded.push(token.slice(0, -1));
+    }
+  }
+  return Array.from(new Set(expanded)).slice(0, 10);
 }
 
 function scoreTitleAndPath(input: {
@@ -445,16 +430,12 @@ function normalizeForContains(value: string): string {
     .trim();
 }
 
-/** Words found in the text in any form; a plural counts by its singular. */
-function collectTokenHits(text: string, words: string[]): Set<string> {
+function collectTokenHits(text: string, terms: string[]): Set<string> {
   const normalized = normalizeForContains(text);
   const hits = new Set<string>();
-  // Words keep their `-`, `_` and `.`; compare them in the text's form.
-  for (const word of words) {
-    const found = wordForms(word).some((form) =>
-      normalized.includes(normalizeForContains(form)),
-    );
-    if (found) hits.add(word);
+  // Tokens keep their `-`, `_` and `.`; compare them in the text's form.
+  for (const token of terms) {
+    if (normalized.includes(normalizeForContains(token))) hits.add(token);
   }
   return hits;
 }
