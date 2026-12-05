@@ -70,6 +70,21 @@ describe.skipIf(!enabled)("research edits (database)", () => {
     expect(await prisma().researchBatch.count({ where: { topicId: topic.id } })).toBe(1);
   });
 
+  it("refuses moves in one batch that together make a loop", async () => {
+    const { topic, refs } = await seeded();
+    await expect(
+      editCards(topic.id, {
+        batchKey: "loop",
+        agent: "test",
+        edits: [
+          { id: refs.$0, parentId: refs.$1 },
+          { id: refs.$1, parentId: refs.$0 },
+        ],
+      }),
+    ).rejects.toThrow(/is below it/);
+    expect((await card(refs.$0)).parentId).toBeNull();
+  });
+
   it("removes a card only with its children, and undo brings them back", async () => {
     const { topic, refs } = await seeded();
     await expect(removeCards(topic.id, { batchKey: "r0", agent: "test", ids: [refs.$0] })).rejects.toThrow(/child/);

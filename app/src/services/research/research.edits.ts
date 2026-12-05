@@ -261,6 +261,8 @@ export const editCards = async (
             );
           else {
             after.parentId = parentId;
+            // Later moves in this batch check for loops against this one.
+            parentOf.set(id, parentId);
             // A moved card goes after its new siblings, so nothing already there reorders.
             const lastOrder = allCards.reduce(
               (max, other) =>
