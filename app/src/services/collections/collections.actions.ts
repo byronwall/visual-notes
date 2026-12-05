@@ -539,25 +539,6 @@ export const deleteView = action(async (viewId: string) => {
   return quiet({ ok: true });
 }, "collections-view-delete");
 
-export const reorderViews = action(
-  async (payload: { collectionId: string; viewIds: string[] }) => {
-    "use server";
-    const input = z
-      .object({ collectionId: id, viewIds: z.array(id).max(100) })
-      .parse(payload);
-    await prisma.$transaction(
-      input.viewIds.map((viewId, position) =>
-        prisma.collectionView.updateMany({
-          where: { id: viewId, collectionId: input.collectionId },
-          data: { position },
-        }),
-      ),
-    );
-    return quiet({ ok: true });
-  },
-  "collections-view-reorder",
-);
-
 export type { CollectionProperty } from "~/lib/collections/types";
 
 // ---------- Type change ----------

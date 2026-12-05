@@ -159,17 +159,6 @@ export async function undoPathwayFn(pathwayId: string) {
   return r ? withLinkedStatus(r.record) : null;
 }
 
-export async function archivePathwayFn(input: {
-  id: string;
-  archived: boolean;
-}) {
-  "use server";
-  return store.setPathwayArchived(
-    id.parse(input.id),
-    z.boolean().parse(input.archived),
-  );
-}
-
 const actions = [
   "start",
   "options",

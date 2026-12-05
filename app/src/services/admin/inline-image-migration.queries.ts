@@ -8,7 +8,6 @@ import type {
   InlineImageMigrationCountsStatus,
   InlineImageMigrationImageStorageStatus,
   InlineImageMigrationRecentBackup,
-  InlineImageMigrationStatus,
 } from "./inline-image-migration.types";
 
 const RECENT_BACKUPS_LIMIT = 30;
@@ -59,28 +58,6 @@ function insertTopBySize(
   top.splice(insertAt, 0, next);
   if (top.length > limit) top.pop();
 }
-
-export const fetchInlineImageMigrationStatus = query(
-  async (): Promise<InlineImageMigrationStatus> => {
-    "use server";
-    const [counts, recentBackups, imageStorage] = await Promise.all([
-      fetchInlineImageMigrationCounts(),
-      fetchInlineImageMigrationRecentBackups(),
-      fetchInlineImageMigrationImageStorage(),
-    ]);
-    return {
-      ...counts,
-      recentBackups,
-      imageStorage: {
-        dirExists: imageStorage.dirExists,
-        fileCount: imageStorage.fileCount,
-        totalBytes: imageStorage.totalBytes,
-        files: imageStorage.files,
-      },
-    };
-  },
-  "admin-inline-image-migration-status"
-);
 
 export const fetchInlineImageMigrationCounts = query(
   async (): Promise<InlineImageMigrationCountsStatus> => {

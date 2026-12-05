@@ -48,9 +48,6 @@ export const endOfYear = (date: Date) => {
 export const formatWeekdayShort = (date: Date) =>
   new Intl.DateTimeFormat("en-US", { weekday: "short" }).format(date);
 
-export const formatWeekdayLong = (date: Date) =>
-  new Intl.DateTimeFormat("en-US", { weekday: "long" }).format(date);
-
 export const formatMonthDay = (date: Date) =>
   new Intl.DateTimeFormat("en-US", {
     month: "short",

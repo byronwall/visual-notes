@@ -1,11 +1,6 @@
 export {
   fetchDateRangeTimeBlockMeta,
-  fetchDateRangeTimeBlockMetaSummary,
   fetchTimeBlockBacklinks,
-  fetchTimeBlockById,
-  fetchTimeBlockCounts,
-  fetchTimeBlockDayMeta,
-  fetchTimeBlocksForRange,
   fetchWeeklyTimeBlocks,
 } from "./time-blocks.queries";
 

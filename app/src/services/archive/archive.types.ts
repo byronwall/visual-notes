@@ -1,7 +1,7 @@
 export type ArchiveMetaRecord = Record<string, unknown>;
 
 export type ArchivedPageCanvasCardMode = "compact" | "summary" | "rich";
-export type ArchivedCanvasNodeKind = "note" | "image";
+type ArchivedCanvasNodeKind = "note" | "image";
 
 export type ArchivedPageListItem = {
   id: string;

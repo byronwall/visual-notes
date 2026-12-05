@@ -15,7 +15,6 @@ export type {
   ArchiveAdminSnapshotDetail,
   ArchiveAdminSnapshotItem,
   ArchiveGroupCanvasItem,
-  ArchivedCanvasNodeKind,
   ArchivedPageCanvasOverviewGroup,
   ArchivedPageDetail,
   ArchivedPageCanvasCardMode,

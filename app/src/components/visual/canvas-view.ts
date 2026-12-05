@@ -78,18 +78,3 @@ export function fitBoundsView(
     },
   };
 }
-
-/** Offset that keeps `world` at the same scale but moves it to the viewport center. */
-export function centerOnPointView(
-  world: Point,
-  scale: number,
-  viewport: CanvasViewport,
-) {
-  return {
-    scale,
-    offset: {
-      x: viewport.width / 2 - world.x * scale,
-      y: viewport.height / 2 - world.y * scale,
-    },
-  };
-}

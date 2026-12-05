@@ -6,9 +6,6 @@ import { skeleton } from 'styled-system/recipes'
 type SkeletonProps = ComponentProps<typeof Skeleton>
 export const Skeleton = styled(ark.div, skeleton)
 
-export type SkeletonCircleProps = ComponentProps<typeof SkeletonCircle>
-const SkeletonCircle = styled(ark.div, skeleton, { defaultProps: () => ({ circle: true }) })
-
 interface SkeletonTextProps extends SkeletonProps {
   /**
    * Number of lines to display

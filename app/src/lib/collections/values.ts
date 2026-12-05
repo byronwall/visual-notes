@@ -5,7 +5,6 @@ import type {
   PropertyConfig,
   PropertyKind,
   PropertyValue,
-  SelectOption,
 } from "./types";
 import { TITLE_PROPERTY_ID, isEventProperty } from "./types";
 
@@ -380,9 +379,6 @@ export function coerceValue(
       (parsed.value === null && parsed.newOptions.length === 0 && text !== ""),
   };
 }
-
-export const findOption = (options: SelectOption[] | undefined, id: string) =>
-  (options ?? []).find((o) => o.id === id);
 
 const isPercentLike = (config: PropertyConfig) =>
   config.format === "percent" || config.format === "progress";

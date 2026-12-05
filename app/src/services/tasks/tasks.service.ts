@@ -1,4 +1,4 @@
-export { fetchTaskListById, fetchTaskLists, fetchTaskTree } from "./tasks.queries";
+export { fetchTaskLists, fetchTaskTree } from "./tasks.queries";
 
 export {
   createTask,
@@ -7,7 +7,6 @@ export {
   deleteTaskList,
   moveTask,
   moveTaskToList,
-  reorderTaskLists,
   updateTask,
   updateTaskList,
 } from "./tasks.actions";
