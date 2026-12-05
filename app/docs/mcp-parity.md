@@ -31,11 +31,10 @@ Keep this file current when adding an action or a tool. A new action is either c
 | `searchDocs`                                                                                                   | `search`                                                            | Same keyword search, fused with meaning-based matches          |
 | `fetchPathStats`, `fetchPathPageData`, `fetchPathSuggestions`, `fetchPathDiscovery`, `fetchRelatedNotesByPath` | `notes_list_paths`, `notes_query` with `path`, `search` with `path` |                                                                |
 | `fetchSources`                                                                                                 | `notes_query` with `createdBy`                                      | Only the agent/user split matters to agents                    |
-| `fetchDocContentVersion`, `fetchDocsServerNow`                                                                 | n/a                                                                 | Editor and index plumbing for live updates                     |
+| `fetchDocContentVersion`                                                                 | n/a                                                                 | Editor and index plumbing for live updates                     |
 | `fetchDocRevisions`                                                                                            | `notes_list_revisions`                                              |                                                                |
 | `restoreDocRevision`                                                                                           | `notes_restore_revision`                                            | Any note                                                       |
 | `fetchRecentItems`                                                                                             | `notes_query`                                                       |                                                                |
-| `logRecentView`                                                                                                | human-only                                                          | The user's own viewing history                                 |
 | `fetchJobStatus`                                                                                               | n/a                                                                 | Background job polling for the UI                              |
 
 ## Tags, links, and note tasks
@@ -221,7 +220,7 @@ Keep this file current when adding an action or a tool. A new action is either c
 | Action / query                                                                                                                             | MCP        | Notes                                                  |
 | ------------------------------------------------------------------------------------------------------------------------------------------ | ---------- | ------------------------------------------------------ |
 | `createChatThread`, `sendChatMessage`, `updateChatMessage`, `deleteChatMessage`, `updateChatThread`, `fetchChatThread`, `fetchChatThreads` | human-only | The in-app chat; the connected agent is already a chat |
-| `runPrompt`, `runPromptDesigner`, `fetchPromptRun`, `fetchPromptRuns`, `fetchAiModels`                                                     | human-only | Spend the user's model keys                            |
+| `runPrompt`, `fetchPromptRun`, `fetchPromptRuns`, `fetchAiModels`                                                     | human-only | Spend the user's model keys                            |
 | `updatePrompt`, `revisePrompt`, `createPromptVersion`, `deletePrompt`, `fetchPrompt`, `fetchPrompts`                                       | human-only | Prompt library management                              |
 
 ## Embeddings and UMAP
