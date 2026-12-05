@@ -182,13 +182,13 @@ export async function checkRowValues(
 }
 
 /**
- * Applies by-name values to rows, creating any missing option names first.
+ * Applies by-name values to one row, creating any missing option names first.
  * Pass the schema a batch already holds to skip reloading it; the schema
  * after any new options comes back.
  */
 export async function setRowValues(
   collectionId: string,
-  docIds: string[],
+  docId: string,
   values: Record<string, unknown>,
   loaded?: CollectionProperty[],
 ): Promise<CollectionProperty[]> {
@@ -202,7 +202,7 @@ export async function setRowValues(
   const { patch } = Object.keys(first.newOptions).length
     ? planValues(properties, values)
     : first;
-  for (const docId of docIds) await applyRowPatch(collectionId, docId, patch);
+  await applyRowPatch(collectionId, docId, patch);
   return properties;
 }
 

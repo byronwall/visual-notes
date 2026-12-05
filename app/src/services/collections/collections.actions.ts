@@ -2,7 +2,10 @@ import { action, json } from "@solidjs/router";
 import { z } from "zod";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "~/server/db";
-import { logActionEvent } from "~/server/events/action-events";
+import {
+  logActionEvent,
+  logActionEvents,
+} from "~/server/events/action-events";
 import { contentColumns, prepareContent } from "~/server/notes/note-store";
 import { rebuildNoteIndex } from "~/server/notes/note-index";
 import {
@@ -432,14 +435,14 @@ export const deleteRows = action(
     const result = await prisma.doc.deleteMany({
       where: { id: { in: input.docIds }, collectionId: input.collectionId },
     });
-    for (const docId of input.docIds) {
-      await logActionEvent({
+    // No relatedDocId: it points at Doc, so a deleted note fails the insert.
+    await logActionEvents(
+      input.docIds.map((docId) => ({
         eventType: "doc.delete",
         entityType: "doc",
         entityId: docId,
-        relatedDocId: docId,
-      });
-    }
+      })),
+    );
     return quiet({ deleted: result.count });
   },
   "collections-rows-delete",

@@ -242,6 +242,14 @@ export async function getNotes(
     ctx,
     rows.map((r) => r.id),
   );
+  const resolved = new Map(
+    await Promise.all(
+      rows.map(
+        async (row) =>
+          [row.id, await resolveNoteReferences(contentById.get(row.id)!)] as const,
+      ),
+    ),
+  );
   const notes: FullNote[] = [];
   const missing: string[] = [];
   for (const id of ids) {
@@ -252,9 +260,7 @@ export async function getNotes(
     }
     notes.push({
       ...toSummary(ctx, row),
-      markdown: toMarkdown(await resolveNoteReferences(contentById.get(id)!), {
-        withIds: true,
-      }),
+      markdown: toMarkdown(resolved.get(id)!, { withIds: true }),
       createdAt: row.createdAt.toISOString(),
       meta: readMeta(row.meta),
       ...(collectionText[id] ? { collection: collectionText[id] } : {}),

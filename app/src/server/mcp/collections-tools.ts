@@ -173,7 +173,7 @@ export function registerCollectionTools(tools: ToolRegistrar): void {
       if (values && Object.keys(values).length)
         schema.properties = await setRowValues(
           found.id,
-          [note.id],
+          note.id,
           values,
           schema.properties,
         );
@@ -623,7 +623,7 @@ export function registerCollectionTools(tools: ToolRegistrar): void {
         rows.map((row) => row.values),
       );
       for (const row of rows)
-        await setRowValues(found.id, [row.id], row.values);
+        await setRowValues(found.id, row.id, row.values);
       await log("collection.rows_updated", found, { rowCount: rows.length });
       changed(found.id);
       const updated = await prisma.doc.findMany({

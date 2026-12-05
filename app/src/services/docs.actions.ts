@@ -171,7 +171,6 @@ export const deleteDoc = action(async (id: string) => {
     eventType: "doc.delete",
     entityType: "doc",
     entityId: id,
-    relatedDocId: id,
   });
   return { ok: true, id: deleted.id };
 }, "docs-delete");
