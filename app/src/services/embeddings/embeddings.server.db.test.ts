@@ -27,6 +27,7 @@ vi.mock("~/services/embeddings/embeddings.utils", () => ({
 
 const { processEmbeddingRun } = await import("./embeddings.server");
 const { fetchEmbeddingRun } = await import("./embeddings.queries");
+const { chunkDocs } = await import("./embeddings.chunks");
 const { contentColumns, prepareContent } = await import(
   "~/server/notes/note-store"
 );
@@ -72,6 +73,41 @@ describe.skipIf(!enabled)("processEmbeddingRun (database)", () => {
     await processEmbeddingRun({ id: runId, mode: "missing", limit: 1 });
 
     expect(await vectorCount(runId, docId)).toBe(1);
+  });
+
+  it("embeds every stored note shape that has text, and skips empty notes", async () => {
+    const runId = await makeRun();
+    // Collection seed rows are HTML-only; canonical rows may have only JSON.
+    const shapes = {
+      markdown: { markdown: "Markdown text", html: "" },
+      html: { markdown: "", html: "<p>Seed text</p>" },
+      content: { markdown: "", html: "", content: body("Block text").content },
+      audioText: { markdown: "", html: "", audioText: "Transcript text" },
+      empty: body(""),
+    };
+    const ids: Record<string, string> = {};
+    let day = 1;
+    for (const [shape, data] of Object.entries(shapes)) {
+      const createdAt = new Date(`1999-01-0${day++}`);
+      const doc = await prisma().doc.create({
+        data: { title: "Embed shape", createdAt, ...data },
+      });
+      docIds.push(doc.id);
+      ids[shape] = doc.id;
+    }
+
+    await processEmbeddingRun({ id: runId, mode: "missing", limit: 5 });
+
+    const rows = await prisma().doc.findMany({ where: { id: { in: docIds } } });
+    for (const [shape, id] of Object.entries(ids)) {
+      const row = rows.find((r) => r.id === id)!;
+      const chunked = chunkDocs([row], undefined).chunks.length > 0;
+      expect({ shape, embedded: (await vectorCount(runId, id)) > 0 }).toEqual({
+        shape,
+        embedded: chunked,
+      });
+      expect(chunked).toBe(shape !== "empty");
+    }
   });
 
   it("removes the vectors of a note whose text was cleared", async () => {
