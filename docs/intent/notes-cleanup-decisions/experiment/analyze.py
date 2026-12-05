@@ -1,6 +1,6 @@
 """Score experiment results against reference labels. Writes analysis.json and prints a report."""
 import json, os, statistics as st, itertools, importlib.util
-from collections import Counter, defaultdict
+from collections import Counter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 spec = importlib.util.spec_from_file_location("q", os.path.join(HERE, "questions.py"))

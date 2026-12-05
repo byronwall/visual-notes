@@ -1,6 +1,5 @@
 """v2: holistic verdict vs atomic+rules vs atomic+learned weights (drop vs keep)."""
-import json, math, os, random, importlib.util
-from collections import Counter
+import json, math, os, importlib.util
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 spec = importlib.util.spec_from_file_location("a", os.path.join(HERE, "analyze.py"))
@@ -78,7 +77,6 @@ def run(vendor):
         pos = [get(k) for k in ids if REF[k]["verdict"] == "make_task"]; neg = [get(k) for k in ids if REF[k]["verdict"] != "make_task"]
         fp = sum(get(k) >= .5 for k in ids if REF[k]["verdict"] != "make_task")
         out[f"{q}_vs_make_task_auc"] = round(A.auc(pos, neg), 3); out[f"{q}_false_pos"] = fp
-    cp = [r2[k]["answers"]["copied_or_generated"]["p"] for k in ids]
     out["copied_auc_vs_ref_not_author_specific"] = round(A.auc(
         [r2[k]["answers"]["copied_or_generated"]["p"] for k in ids if not REF[k]["author_specific"]],
         [r2[k]["answers"]["copied_or_generated"]["p"] for k in ids if REF[k]["author_specific"]]), 3)
