@@ -71,47 +71,52 @@ export function chunkDocs(docs: SourceDoc[], params: unknown) {
 }
 
 /**
- * Finds or creates the DocSection row of each chunk. A section is shared by
- * every run that sees the same text in the same doc. A chunk whose row
- * cannot be saved is logged and dropped.
+ * Returns the DocSection id of each chunk, creating the missing rows. A
+ * section is shared by every run that sees the same text in the same doc.
  */
-export async function saveSections(chunks: DocChunk[]) {
-  const saved: DocChunk[] = [];
-  const sectionIds: string[] = [];
-  for (const c of chunks) {
-    try {
-      const existing = await prisma.docSection
-        .findUnique({
-          where: {
-            docId_contentHash: { docId: c.docId, contentHash: c.contentHash },
-          },
-          select: { id: true },
-        })
-        .catch(() => null);
-      const section =
-        existing ??
-        (await prisma.docSection.create({
-          data: {
-            docId: c.docId,
-            headingPath: c.headingPath,
-            text: c.text,
-            contentHash: c.contentHash,
-            orderIndex: c.orderIndex,
-            charCount: c.charCount,
-            tokenCount: c.tokenCount ?? null,
-          },
-          select: { id: true },
-        }));
-      saved.push(c);
-      sectionIds.push(section.id);
-    } catch (err) {
-      console.log(
-        `[embeddings] Skipping section ${c.docId} ${c.contentHash}:`,
-        err,
-      );
-    }
+export async function saveSections(chunks: DocChunk[]): Promise<string[]> {
+  const ids: string[] = [];
+  // Slices keep each query under Postgres's bind-parameter limit.
+  for (let i = 0; i < chunks.length; i += SECTION_SLICE) {
+    ids.push(...(await saveSlice(chunks.slice(i, i + SECTION_SLICE))));
   }
-  return { saved, sectionIds };
+  return ids;
+}
+
+const SECTION_SLICE = 1000;
+
+async function saveSlice(chunks: DocChunk[]): Promise<string[]> {
+  const key = (docId: string, hash: string) => `${docId}:${hash}`;
+  const where = {
+    docId: { in: [...new Set(chunks.map((c) => c.docId))] },
+    contentHash: { in: [...new Set(chunks.map((c) => c.contentHash))] },
+  };
+  const load = async () => {
+    const rows = await prisma.docSection.findMany({
+      where,
+      select: { id: true, docId: true, contentHash: true },
+    });
+    return new Map(rows.map((r) => [key(r.docId, r.contentHash), r.id]));
+  };
+
+  let ids = await load();
+  const missing = chunks.filter((c) => !ids.has(key(c.docId, c.contentHash)));
+  if (missing.length) {
+    await prisma.docSection.createMany({
+      data: missing.map((c) => ({
+        docId: c.docId,
+        headingPath: c.headingPath,
+        text: c.text,
+        contentHash: c.contentHash,
+        orderIndex: c.orderIndex,
+        charCount: c.charCount,
+        tokenCount: c.tokenCount ?? null,
+      })),
+      skipDuplicates: true,
+    });
+    ids = await load();
+  }
+  return chunks.map((c) => ids.get(key(c.docId, c.contentHash))!);
 }
 
 /**

@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({
     embeddingRun: { findUnique: vi.fn() },
     $queryRaw: vi.fn(),
     $transaction: vi.fn(),
-    docSection: { findUnique: vi.fn() },
+    docSection: { findMany: vi.fn(), createMany: vi.fn() },
     docSectionEmbedding: { deleteMany: vi.fn(), createMany: vi.fn() },
     docEmbedding: { deleteMany: vi.fn(), createMany: vi.fn() },
     umapRun: { findMany: vi.fn() },
@@ -68,7 +68,9 @@ describe("processEmbeddingRun embedding writes", () => {
         );
       },
     );
-    mocks.prisma.docSection.findUnique.mockResolvedValue({ id: "section-1" });
+    mocks.prisma.docSection.findMany.mockResolvedValue([
+      { id: "section-1", docId: "doc-1", contentHash: "hash" },
+    ]);
     mocks.prisma.umapRun.findMany.mockResolvedValue([]);
     mocks.preprocessMarkdown.mockReturnValue([{ text: "body" }]);
     mocks.makeChunks.mockReturnValue([
