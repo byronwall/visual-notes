@@ -27,7 +27,7 @@ Keep this file current when adding an action or a tool. A new action is either c
 | `fetchMetaKeys`, `fetchMetaValues`                                                                             | `notes_list_meta_keys`                                              | Added in layer 6                                               |
 | `bulkSetSource`                                                                                                | human-only                                                          | Rewrites `originalSource`, which records who created each note |
 | `processPathRound`, `cleanupTitles`, `cleanupTitlesDryRun`, `scanRelativeImages`                               | human-only                                                          | Bulk maintenance across notes the user wrote                   |
-| `fetchDoc`, `fetchDocPreviews`, `fetchDocs` (both)                                                             | `notes_get`, `notes_query`                                          |                                                                |
+| `fetchDoc`, `fetchDocPreviews`, `fetchDocs`                                                                    | `notes_get`, `notes_query`                                          |                                                                |
 | `searchDocs`                                                                                                   | `search`                                                            | Same keyword search, fused with meaning-based matches          |
 | `fetchPathStats`, `fetchPathPageData`, `fetchPathSuggestions`, `fetchPathDiscovery`, `fetchRelatedNotesByPath` | `notes_list_paths`, `notes_query` with `path`, `search` with `path` |                                                                |
 | `fetchSources`                                                                                                 | `notes_query` with `createdBy`                                      | Only the agent/user split matters to agents                    |
@@ -158,7 +158,6 @@ Keep this file current when adding an action or a tool. A new action is either c
 | Action / query                                                             | MCP                               | Notes   |
 | -------------------------------------------------------------------------- | --------------------------------- | ------- |
 | `fetchWeeklyTimeBlocks`                                                    | `time_blocks_query`               |         |
-| `fetchTimeBlockBacklinks`                                                  | `time_blocks_query` with `noteId` |         |
 | `fetchDateRangeTimeBlockMeta`                                              | `time_blocks_query` (`dayValues`) |         |
 | `createTimeBlock`, `duplicateTimeBlock`                                    | `time_blocks_create`              |         |
 | `updateTimeBlock`, `bulkUpdateTimeBlocks`                                  | `time_blocks_update`              |         |
@@ -223,7 +222,7 @@ Keep this file current when adding an action or a tool. A new action is either c
 | ------------------------------------------------------------------------------------------------------------------------------------------ | ---------- | ------------------------------------------------------ |
 | `createChatThread`, `sendChatMessage`, `updateChatMessage`, `deleteChatMessage`, `updateChatThread`, `fetchChatThread`, `fetchChatThreads` | human-only | The in-app chat; the connected agent is already a chat |
 | `runPrompt`, `runPromptDesigner`, `fetchPromptRun`, `fetchPromptRuns`, `fetchAiModels`                                                     | human-only | Spend the user's model keys                            |
-| `createPrompt`, `updatePrompt`, `revisePrompt`, `createPromptVersion`, `deletePrompt`, `fetchPrompt`, `fetchPrompts`                       | human-only | Prompt library management                              |
+| `updatePrompt`, `revisePrompt`, `createPromptVersion`, `deletePrompt`, `fetchPrompt`, `fetchPrompts`                                       | human-only | Prompt library management                              |
 
 ## Embeddings and UMAP
 

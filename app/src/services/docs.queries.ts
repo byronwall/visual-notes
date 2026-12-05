@@ -1,6 +1,5 @@
 import { query } from "@solidjs/router";
 import { prisma } from "~/server/db";
-import type { DocItem } from "~/types/notes";
 import type { NoteDoc } from "~/lib/note-content/types";
 import { noteText, readNoteContent } from "~/server/notes/note-store";
 import { resolveNoteReferences } from "~/server/notes/note-links";
@@ -150,51 +149,6 @@ export const fetchDoc = query(loadDocDetail, "docs-get");
  */
 export const fetchDocLatest = async (id: string): Promise<DocDetail> =>
   loadDocDetail(id);
-
-export const fetchDocs = query(
-  async (input?: { take?: number }): Promise<DocItem[]> => {
-    "use server";
-    const startedAt = Date.now();
-    const take = Math.max(1, Math.min(8000, input?.take ?? 8000));
-    const items = await prisma.doc.findMany({
-      where: { archivedAt: null },
-      orderBy: { updatedAt: "desc" },
-      select: {
-        id: true,
-        title: true,
-        createdAt: true,
-        updatedAt: true,
-        path: true,
-        meta: true,
-        share: {
-          select: {
-            slug: true,
-            shareUrl: true,
-          },
-        },
-      },
-      take,
-    });
-    console.log("[services] fetchDocs", {
-      take,
-      count: items.length,
-      ms: Date.now() - startedAt,
-    });
-    return items.map((item) => ({
-      ...item,
-      createdAt: item.createdAt.toISOString(),
-      updatedAt: item.updatedAt.toISOString(),
-      meta: item.meta as DocItem["meta"],
-      share: item.share
-        ? {
-            slug: item.share.slug,
-            shareUrl: item.share.shareUrl,
-          }
-        : null,
-    }));
-  },
-  "docs-list",
-);
 
 const PREVIEW_INPUT_LIMIT = 20000;
 const DOC_PREVIEW_BATCH_SIZE = 120;

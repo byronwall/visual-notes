@@ -13,8 +13,3 @@ type JobSocketUpdateMessage = {
 export type JobSocketServerMessage =
   | JobSocketInitMessage
   | JobSocketUpdateMessage;
-
-export type JobSocketClientMessage = {
-  type: "jobs:ping";
-  at: string;
-};

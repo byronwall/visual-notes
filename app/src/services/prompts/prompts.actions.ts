@@ -3,20 +3,6 @@ import { z } from "zod";
 import { prisma } from "~/server/db";
 import { callLLM } from "~/server/lib/ai";
 
-const createPromptInput = z.object({
-  task: z.string().min(1).max(128),
-  description: z.string().max(500).optional(),
-  defaultModel: z.string().min(1).optional(),
-  defaultTemp: z.number().min(0).max(2).optional(),
-  defaultTopP: z.number().min(0).max(1).optional(),
-  template: z.string().min(1),
-  system: z.string().optional(),
-  modelOverride: z.string().optional(),
-  tempOverride: z.number().min(0).max(2).optional(),
-  topPOverride: z.number().min(0).max(1).optional(),
-  activate: z.boolean().optional(),
-});
-
 const updatePromptInput = z.object({
   id: z.string().min(1),
   task: z.string().min(1).max(128).optional(),
@@ -48,49 +34,6 @@ const reviseInput = z.object({
   temperature: z.number().min(0).max(2).optional(),
   top_p: z.number().min(0).max(1).optional(),
 });
-
-export const createPrompt = action(
-  async (payload: z.infer<typeof createPromptInput>) => {
-    "use server";
-    const input = createPromptInput.parse(payload);
-    const prompt = await prisma.prompt.create({
-      data: {
-        task: input.task,
-        description: input.description ?? null,
-        defaultModel: input.defaultModel ?? "gpt-4o-mini",
-        defaultTemp:
-          typeof input.defaultTemp === "number" ? input.defaultTemp : 0.2,
-        defaultTopP:
-          typeof input.defaultTopP === "number" ? input.defaultTopP : null,
-      },
-    });
-    const version = await prisma.promptVersion.create({
-      data: {
-        promptId: prompt.id,
-        template: input.template,
-        system: input.system ?? null,
-        modelOverride: input.modelOverride ?? null,
-        tempOverride:
-          typeof input.tempOverride === "number" ? input.tempOverride : null,
-        topPOverride:
-          typeof input.topPOverride === "number" ? input.topPOverride : null,
-      },
-    });
-    if (input.activate !== false) {
-      await prisma.prompt.update({
-        where: { id: prompt.id },
-        data: { activeVersionId: version.id },
-      });
-    }
-    const full = await prisma.prompt.findUnique({
-      where: { id: prompt.id },
-      include: { activeVersion: true },
-    });
-    console.log(`[services] createPrompt task=${prompt.task}`);
-    return { item: full };
-  },
-  "prompt-create"
-);
 
 export const updatePrompt = action(
   async (payload: z.infer<typeof updatePromptInput>) => {
