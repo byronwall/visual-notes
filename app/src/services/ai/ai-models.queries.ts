@@ -1,7 +1,7 @@
 import { query } from "@solidjs/router";
 import { SUPPORTED_MODELS, type SupportedModel } from "~/server/lib/models";
 
-export type AiModelsResponse = { items: SupportedModel[] };
+type AiModelsResponse = { items: SupportedModel[] };
 
 export const fetchAiModels = query(async (): Promise<AiModelsResponse> => {
   "use server";

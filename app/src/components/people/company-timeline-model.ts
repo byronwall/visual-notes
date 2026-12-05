@@ -20,8 +20,7 @@ export type TimelineRow = {
 export type Axis = { from: string; to: string; first: number; last: number };
 
 const yearOf = (day: string) => Number(day.slice(0, 4));
-export const dayNumber = (day: string) =>
-  Date.parse(`${day}T00:00:00Z`) / 86_400_000;
+const dayNumber = (day: string) => Date.parse(`${day}T00:00:00Z`) / 86_400_000;
 
 /** People with their roles here; the focused person first, then most recent. */
 export function buildRows(members: Member[], focusId: string | null) {
@@ -101,7 +100,7 @@ export function yearTicks(axis: Axis, trackPx: number): number[] {
   return out;
 }
 
-export type Bar = { from: string; to: string; tail: string | "unknown" | null };
+type Bar = { from: string; to: string; tail: string | "unknown" | null };
 
 /**
  * A role's bar in days, or null with no start. A current role is solid to

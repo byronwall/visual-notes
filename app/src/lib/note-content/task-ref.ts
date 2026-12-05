@@ -1,6 +1,6 @@
 import { Node, mergeAttributes } from "@tiptap/core";
 
-export type TaskRefAttrs = {
+type TaskRefAttrs = {
   id: string | null;
   /** TaskItem id; null until the task has been created. */
   taskId: string | null;

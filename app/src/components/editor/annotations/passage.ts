@@ -10,7 +10,7 @@ import { blockText } from "./blockText";
 
 export type Range = { from: number; to: number };
 
-export type Passage = {
+type Passage = {
   blockId: string;
   quote: string;
   quoteStart: number;

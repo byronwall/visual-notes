@@ -11,7 +11,7 @@ const hostOf = (url: string) => {
   }
 };
 
-export const sourceLinkClass = css({
+const sourceLinkClass = css({
   color: "fg.link",
   textDecoration: "none",
   whiteSpace: "nowrap",

@@ -6,7 +6,7 @@ import {
 } from "~/features/docs-index/utils/time";
 import { countMetaKeys } from "~/features/docs-index/utils/doc-preview";
 
-export type DocPreviewSummaryProps = {
+type DocPreviewSummaryProps = {
   title: string;
   updatedAt: string;
   path?: string | null;

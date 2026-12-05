@@ -9,7 +9,7 @@ type RootProps = ComponentProps<typeof Root>
 const Root = withProvider(ark.div, 'root')
 const Element = withContext(ark.div, 'element')
 
-export interface InputGroupProps extends RootProps {
+interface InputGroupProps extends RootProps {
   startElement?: JSX.Element | undefined
   endElement?: JSX.Element | undefined
 }

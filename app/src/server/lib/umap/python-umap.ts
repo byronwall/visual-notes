@@ -115,18 +115,18 @@ function assertUmapScriptExists() {
   }
 }
 
-export function resolveUmapModelDir(): string {
+function resolveUmapModelDir(): string {
   const fromEnv = serverEnv.UMAP_MODEL_DIR?.trim();
   if (fromEnv) return path.resolve(fromEnv);
   return path.resolve(process.cwd(), "data", "umap-models");
 }
 
-export function resolveUmapArtifactPath(storedPath: string): string {
+function resolveUmapArtifactPath(storedPath: string): string {
   if (path.isAbsolute(storedPath)) return storedPath;
   return path.resolve(process.cwd(), storedPath);
 }
 
-export function toStoredUmapArtifactPath(absolutePath: string): string {
+function toStoredUmapArtifactPath(absolutePath: string): string {
   const relative = path.relative(process.cwd(), absolutePath);
   if (!relative.startsWith("..") && !path.isAbsolute(relative)) {
     return relative;

@@ -20,7 +20,7 @@ import type {
 
 export type BoardNode = { card: ResearchCard; children: BoardNode[] };
 
-export const BLOCKS = [
+const BLOCKS = [
   "criteria",
   "options",
   "questions",

@@ -21,7 +21,7 @@ export type PromptRunItem = {
   versionId?: string | null;
 };
 
-export type PromptRunDetail = {
+type PromptRunDetail = {
   id: string;
   status: RunStatus;
   model: string;
@@ -46,7 +46,7 @@ export type PromptRunDetail = {
   }>;
 };
 
-export type PromptRunsQuery = {
+type PromptRunsQuery = {
   limit?: number;
   promptId?: string;
   versionId?: string;

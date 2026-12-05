@@ -28,7 +28,7 @@ const runInput = z
     path: ["promptId"],
   });
 
-export type RunPromptResponse =
+type RunPromptResponse =
   | { threadId: string }
   | {
       runId: string;

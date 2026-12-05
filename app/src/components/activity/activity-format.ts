@@ -32,7 +32,7 @@ export const ACTIVITY_DOMAINS: {
   { value: "mcp", label: "MCP" },
 ];
 
-export type ActivityDescription = {
+type ActivityDescription = {
   domain: ActivityDomain;
   verb: string;
   /** Note title shown as the link target, when the event has one. */
@@ -62,7 +62,7 @@ const num = (payload: ActionEventItem["payload"], key: string) => {
 const plural = (count: number, one: string, many = `${one}s`) =>
   `${count} ${count === 1 ? one : many}`;
 
-export const activityDomainOf = (eventType: string): ActivityDomain => {
+const activityDomainOf = (eventType: string): ActivityDomain => {
   const domain = eventType.split(".")[0];
   if (domain === "task" || domain === "task_list") return "task";
   if (domain === "collection") return "collection";
@@ -335,7 +335,7 @@ export const mcpToolHref = (tool: string) =>
   `/activity?type=mcp&tool=${encodeURIComponent(tool)}`;
 
 /** Timeline link for everything one connector call changed. */
-export const mcpCallHref = (requestId: string) =>
+const mcpCallHref = (requestId: string) =>
   `/activity?call=${encodeURIComponent(requestId)}`;
 
 const describeMcpCall = (
@@ -560,7 +560,7 @@ export const dayKeyFor = (iso: string, timeZone: string) => {
   }).format(new Date(iso));
 };
 
-export const dayLabelFor = (
+const dayLabelFor = (
   dayKey: string,
   todayKey: string,
   yesterdayKey: string,

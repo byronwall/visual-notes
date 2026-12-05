@@ -3,7 +3,7 @@
  * rotation or reflection. Stored on `UmapRun.alignment` so points projected
  * into a retrained model land in the same frame as the map it replaced.
  */
-export type UmapAlignment = {
+type UmapAlignment = {
   version: 1;
   /** Row-major 2x2 matrix [m00, m01, m10, m11]. */
   matrix: [number, number, number, number];

@@ -58,7 +58,7 @@ export const optionByName = (config: PropertyConfig, name: string) => {
   );
 };
 
-export type ValidationResult =
+type ValidationResult =
   | { ok: true; value: PropertyValue }
   | { ok: false; error: string };
 
@@ -135,7 +135,7 @@ export function readValue(
 }
 
 /** Converts an ISO timestamp to local wall-clock `YYYY-MM-DDTHH:mm`. */
-export function isoToWallClock(iso: string): string {
+function isoToWallClock(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
   const pad = (n: number) => String(n).padStart(2, "0");
@@ -161,7 +161,7 @@ const MONTHS = [
   "Dec",
 ];
 
-export function formatDateString(value: string, includeTime = true): string {
+function formatDateString(value: string, includeTime = true): string {
   const [y, m, d] = value.slice(0, 10).split("-").map(Number);
   if (!y || !m || !d) return value;
   const base = `${MONTHS[m - 1]} ${d}, ${y}`;
@@ -325,7 +325,7 @@ export function parseLooseText(
   }
 }
 
-export function parseLooseDate(raw: string | undefined): string | null {
+function parseLooseDate(raw: string | undefined): string | null {
   if (!raw) return null;
   const text = raw.trim();
   if (isDateString(String(text))) return text;

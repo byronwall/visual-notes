@@ -2,14 +2,14 @@ import { createMemo, createSignal } from "solid-js";
 
 type Point = { x: number; y: number };
 
-export type SelectionRect = {
+type SelectionRect = {
   minX: number;
   minY: number;
   maxX: number;
   maxY: number;
 };
 
-export type SelectionBreadcrumb = {
+type SelectionBreadcrumb = {
   ids: string[];
   label?: string;
 };

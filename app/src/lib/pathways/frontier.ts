@@ -2,7 +2,7 @@ import type { PathwayEdge, PathwayGraph, PathwayNode } from "./types";
 
 /** A card as drawn. `after` lists the hidden done cards just before it. */
 export type MapNode = PathwayNode & { after?: string[] };
-export type MapGraph = { nodes: MapNode[]; edges: PathwayEdge[] };
+type MapGraph = { nodes: MapNode[]; edges: PathwayEdge[] };
 
 /**
  * The map as drawn. Hidden dropped cards leave with their edges. Hidden done

@@ -3,7 +3,7 @@ import { type HTMLStyledProps, styled } from 'styled-system/jsx'
 import { AbsoluteCenter } from './absolute-center'
 import { Spinner } from './spinner'
 
-export interface LoaderProps extends HTMLStyledProps<'span'> {
+interface LoaderProps extends HTMLStyledProps<'span'> {
   /**
    * Whether the loader is visible
    * @default true

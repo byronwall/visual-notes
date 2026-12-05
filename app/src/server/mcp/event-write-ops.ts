@@ -97,7 +97,7 @@ async function geocodeInto(
   return { place: updated, geocode: reportOf(result) };
 }
 
-export type UpsertPlaceInput = PlaceInput & {
+type UpsertPlaceInput = PlaceInput & {
   update?: boolean;
   geocode?: boolean;
 };
@@ -203,7 +203,7 @@ async function writeShows(noteId: string, args: ShowArgs) {
   if (args.repeat) await addRepeatingOccurrences(noteId, args.repeat);
 }
 
-export type CreateEventInput = PlaceArgs &
+type CreateEventInput = PlaceArgs &
   ShowArgs & {
     title: string;
     path?: string;
@@ -298,7 +298,7 @@ export async function createEvent(
   };
 }
 
-export type UpdateEventInput = EventPatch & PlaceArgs & { noteId: string };
+type UpdateEventInput = EventPatch & PlaceArgs & { noteId: string };
 
 /** Patches event fields; makes the note an event when it is not one yet. */
 export async function updateEvent(

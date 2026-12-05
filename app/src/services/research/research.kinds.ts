@@ -16,7 +16,7 @@ const keyString = z
   .max(40)
   .regex(/^[a-z0-9][a-z0-9_-]*$/, "use lowercase letters, digits, - or _");
 
-export const kindSchema = z.object({
+const kindSchema = z.object({
   key: keyString,
   label: z.string().trim().min(1).max(60),
   role: z.enum(

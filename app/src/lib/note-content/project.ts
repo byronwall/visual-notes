@@ -3,7 +3,7 @@ import { hashNode } from "./markdown";
 import { nodeText } from "./markdown";
 import type { NoteDoc, NoteNode } from "./types";
 
-export type ProjectedBlock = {
+type ProjectedBlock = {
   id: string;
   parentId: string | null;
   topLevelIndex: number;
@@ -15,7 +15,7 @@ export type ProjectedBlock = {
   hash: string;
 };
 
-export type ProjectedLink = {
+type ProjectedLink = {
   sourceBlockId: string;
   targetDocId: string;
   targetBlockId: string | null;
@@ -23,7 +23,7 @@ export type ProjectedLink = {
 
 export type ProjectedTask = { blockId: string; taskId: string; text: string };
 
-export type NoteProjection = {
+type NoteProjection = {
   blocks: ProjectedBlock[];
   links: ProjectedLink[];
   tasks: ProjectedTask[];

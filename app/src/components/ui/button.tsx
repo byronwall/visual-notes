@@ -70,7 +70,7 @@ export const Button = (props: ButtonProps) => {
   );
 };
 
-export interface ButtonGroupProps extends GroupProps, ButtonVariantProps {}
+interface ButtonGroupProps extends GroupProps, ButtonVariantProps {}
 
 export const ButtonGroup = (props: ButtonGroupProps) => {
   const splitProps = createMemo(() => button.splitVariantProps(props));

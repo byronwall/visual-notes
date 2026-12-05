@@ -27,7 +27,7 @@ export type SidebarNavIcon = (props: {
   strokeWidth?: number;
 }) => JSX.Element;
 
-export type AppDestination = {
+type AppDestination = {
   label: string;
   href: string;
   icon: SidebarNavIcon;
@@ -36,10 +36,10 @@ export type AppDestination = {
   isActive: (pathname: string) => boolean;
 };
 
-export const isSectionActive = (href: string, pathname: string) =>
+const isSectionActive = (href: string, pathname: string) =>
   pathname === href || pathname.startsWith(`${href}/`);
 
-export const isNotesActive = (pathname: string) =>
+const isNotesActive = (pathname: string) =>
   pathname === "/" || isSectionActive("/docs", pathname);
 
 export const NOTES_DESTINATION: AppDestination = {
@@ -169,7 +169,7 @@ export const PRIMARY_DESTINATIONS: AppDestination[] = [
 ];
 
 /** Reachable by URL and the command palette, but not listed in the sidebar. */
-export const UNLISTED_DESTINATIONS: AppDestination[] = [
+const UNLISTED_DESTINATIONS: AppDestination[] = [
   {
     label: "Time Blocks",
     href: "/time-blocks",

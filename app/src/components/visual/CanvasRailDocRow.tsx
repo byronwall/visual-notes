@@ -8,7 +8,7 @@ import { formatRelativeTime } from "~/features/docs-index/utils/time";
 import type { DocItem } from "~/types/notes";
 import { colorFor } from "~/utils/colors";
 
-export type CanvasRailDocRowProps = {
+type CanvasRailDocRowProps = {
   doc: DocItem;
   query: string;
   active: boolean;

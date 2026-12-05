@@ -7,7 +7,7 @@ const PRESS_MS = 350;
 /** Finger travel allowed during the hold before it counts as a scroll. */
 const PRESS_SLOP = 8;
 
-export type PointerDragHandlers = {
+type PointerDragHandlers = {
   /** Called once the threshold is crossed; return false to cancel. */
   onStart?: () => boolean | void;
   onMove: (x: number, y: number) => void;

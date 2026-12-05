@@ -8,7 +8,7 @@ type CanvasPerfMetric = {
 const isBrowser = typeof window !== "undefined";
 
 /** Accumulates timings on `window.__canvasPerf` for console inspection. */
-export function trackCanvasPerf(name: string, duration: number) {
+function trackCanvasPerf(name: string, duration: number) {
   if (!isBrowser || !Number.isFinite(duration)) return;
   const metricsHost = window as Window & {
     __canvasPerf?: Record<string, CanvasPerfMetric>;

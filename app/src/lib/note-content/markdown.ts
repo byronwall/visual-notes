@@ -295,7 +295,7 @@ export function assignBlockIds(doc: NoteDoc): NoteDoc {
 }
 
 /** Deterministic 53-bit string hash (cyrb53), identical on client and server. */
-export function hashString(input: string): string {
+function hashString(input: string): string {
   let h1 = 0xdeadbeef;
   let h2 = 0x41c6ce57;
   for (let i = 0; i < input.length; i++) {
@@ -314,7 +314,7 @@ export function hashString(input: string): string {
  * JSON with object keys sorted. Postgres jsonb reorders keys, so a block read
  * back from the database must hash the same as the editor's copy.
  */
-export function stableStringify(value: unknown): string {
+function stableStringify(value: unknown): string {
   if (value === null || typeof value !== "object") {
     return JSON.stringify(value) ?? "null";
   }

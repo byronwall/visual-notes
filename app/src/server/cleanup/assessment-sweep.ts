@@ -8,7 +8,7 @@ const MAX_FOLLOW_UPS = 40;
 /** What started a pass; it ends up in `LlmRequest.trigger`. */
 type SweepCause = "boot" | "timer" | "write";
 
-export type SweepStatus = {
+type SweepStatus = {
   running: boolean;
   cause: SweepCause | null;
   /** Last pass this server process finished. */

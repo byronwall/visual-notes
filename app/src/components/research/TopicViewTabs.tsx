@@ -20,13 +20,13 @@ export const topicTabClass = css({
   },
 });
 
-export const TOPIC_VIEWS = [
+const TOPIC_VIEWS = [
   { id: "map", label: "Map" },
   { id: "board", label: "Board" },
   { id: "table", label: "Options" },
   { id: "outline", label: "Outline" },
 ] as const;
-export type TopicView = (typeof TOPIC_VIEWS)[number]["id"];
+type TopicView = (typeof TOPIC_VIEWS)[number]["id"];
 
 export const parseTopicView = (value: string | undefined): TopicView =>
   TOPIC_VIEWS.find((entry) => entry.id === value)?.id ?? "map";

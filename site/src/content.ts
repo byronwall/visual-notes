@@ -2,9 +2,9 @@ export const GITHUB = "https://github.com/byronwall/visual-notes";
 export const BYRON = "https://byroni.us";
 
 /** A numbered marker on a screenshot. x and y are percentages of the image. */
-export type Callout = { x: number; y: number; text: string };
+type Callout = { x: number; y: number; text: string };
 
-export type Stop = {
+type Stop = {
   id: string;
   tab: string;
   title: string;
@@ -120,8 +120,8 @@ export const MORE: [string, string][] = [
   ["Web archive", "A browser extension saves pages into searchable notes."],
 ];
 
-export type Call = { tool: string; args: string; result: string };
-export type Step = { kind: "user" | "agent"; text: string } | { kind: "calls"; calls: Call[] };
+type Call = { tool: string; args: string; result: string };
+type Step = { kind: "user" | "agent"; text: string } | { kind: "calls"; calls: Call[] };
 
 // Written against the demo database with the real tool names and arguments.
 export const EXCHANGE: Step[] = [

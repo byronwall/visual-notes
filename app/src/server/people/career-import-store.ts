@@ -21,14 +21,14 @@ import {
 } from "~/services/collections/collections.server";
 import type { Db } from "./profile-store";
 
-export type CareerOutcome =
+type CareerOutcome =
   | "create"
   | "adopt"
   | "unchanged"
   | "conflict"
   | "invalid";
 
-export type CareerPlan = {
+type CareerPlan = {
   rowId: string;
   outcome: CareerOutcome;
   record: CareerRecord | null;

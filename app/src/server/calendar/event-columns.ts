@@ -15,7 +15,7 @@ import {
 import { prisma } from "~/server/db";
 
 const id = (key: string) => `${EVENT_PROPERTY_PREFIX}${key}`;
-export const EVENT_COLUMN_IDS = {
+const EVENT_COLUMN_IDS = {
   next: id("next"),
   place: id("place"),
   decision: id("decision"),
@@ -51,7 +51,7 @@ function showDate(show: Show) {
  * its place and decision, the show count, and the event link. Returns no
  * properties when no row is an event, so plain collections are unchanged.
  */
-export async function loadEventColumns(
+async function loadEventColumns(
   docIds: string[],
   after: CollectionProperty[],
   now = new Date(),

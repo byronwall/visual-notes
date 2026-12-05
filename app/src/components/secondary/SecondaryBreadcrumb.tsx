@@ -1,7 +1,7 @@
 import { For, Show } from "solid-js";
 import { HStack, styled } from "styled-system/jsx";
 
-export type CrumbItem = { label: string; href?: string; mono?: boolean };
+type CrumbItem = { label: string; href?: string; mono?: boolean };
 
 /** Every segment with an href is a link, so a detail page always leads back. */
 export const SecondaryBreadcrumb = (props: { items: CrumbItem[] }) => (

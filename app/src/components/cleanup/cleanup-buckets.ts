@@ -10,7 +10,7 @@ export type BucketId =
   | "revisit_link"
   | "delete";
 
-export type BucketMeta = {
+type BucketMeta = {
   label: string;
   /** Panda color token for the bucket dot (read as a CSS variable). */
   dot: string;

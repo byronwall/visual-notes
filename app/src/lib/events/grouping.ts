@@ -3,7 +3,7 @@ import { formatClock, showLocalDate } from "./format";
 import { instantToWallClock } from "./time";
 import type { OccurrenceListItem, PlaceSummary } from "./types";
 
-export type DayGroup = { date: string; shows: OccurrenceListItem[] };
+type DayGroup = { date: string; shows: OccurrenceListItem[] };
 
 /** Consecutive runs of shows on the same local day (input is date-sorted). */
 export function groupByDay(items: OccurrenceListItem[]): DayGroup[] {
@@ -41,7 +41,7 @@ export function shortStart(
   return clock.replace(":00", "").replace(" ", "").toLowerCase();
 }
 
-export type PlacePoint = {
+type PlacePoint = {
   place: PlaceSummary & { latitude: number; longitude: number };
   shows: OccurrenceListItem[];
 };

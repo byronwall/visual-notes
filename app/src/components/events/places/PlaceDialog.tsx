@@ -27,7 +27,7 @@ const form = css({
   py: "1",
 });
 /** Column span from `--span` on wider screens; one column on phones. */
-export const spanCell = css({ minW: "0", sm: { gridColumn: "var(--span)" } });
+const spanCell = css({ minW: "0", sm: { gridColumn: "var(--span)" } });
 const error = css({ fontSize: "sm", color: "red.11" });
 const kindLabel = css({ fontSize: "sm", fontWeight: "medium", mb: "1.5" });
 

@@ -38,12 +38,12 @@ import {
   type ConnectorContext,
 } from "./shared";
 
-export type AgentFilter = {
+type AgentFilter = {
   property: string;
   op: (typeof FILTER_OPERATORS)[number];
   value?: unknown;
 };
-export type AgentSort = { property: string; direction?: "asc" | "desc" };
+type AgentSort = { property: string; direction?: "asc" | "desc" };
 
 /** A collection by id or exact name; several with that name is a refusal. */
 export const resolveCollection = (ref: string) =>
@@ -121,7 +121,7 @@ type Planned = {
  * into a patch keyed by property id. Option names that don't exist yet are
  * collected in `newOptions` (the caller creates them, then plans again).
  */
-export function planValues(
+function planValues(
   properties: CollectionProperty[],
   input: Record<string, unknown>,
 ): Planned {

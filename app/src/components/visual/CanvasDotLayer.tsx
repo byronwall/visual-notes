@@ -31,7 +31,7 @@ const SPREAD = 1000;
 const DOT_STROKE = "rgba(0, 0, 0, 0.12)";
 const APPROXIMATE_ALPHA = 0.4;
 
-export type CanvasDotLayerProps = {
+type CanvasDotLayerProps = {
   docs: Accessor<DocItem[]>;
   positions: Accessor<Map<string, Point>>;
   scale: Accessor<number>;

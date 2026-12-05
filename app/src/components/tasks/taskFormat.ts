@@ -1,6 +1,6 @@
 import type { TaskItem, TaskStatus } from "~/services/tasks/tasks.service";
 
-export type DueTone = "overdue" | "today" | "soon" | "later" | "done";
+type DueTone = "overdue" | "today" | "soon" | "later" | "done";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
@@ -40,7 +40,7 @@ export const addDaysToKey = (key: string, days: number) => {
   return date.toISOString().slice(0, 10);
 };
 
-export const daysBetweenKeys = (fromKey: string, toKey: string) =>
+const daysBetweenKeys = (fromKey: string, toKey: string) =>
   Math.round((keyToUtc(toKey) - keyToUtc(fromKey)) / DAY_MS);
 
 export const weekdayOfKey = (key: string) => new Date(keyToUtc(key)).getUTCDay();

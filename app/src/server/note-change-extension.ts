@@ -119,7 +119,7 @@ export function recordNoteWrite(
   }
 }
 
-export const createNoteChangeExtension = (publish: Publish) =>
+const createNoteChangeExtension = (publish: Publish) =>
   Prisma.defineExtension({
     name: "note-change-events",
     query: {

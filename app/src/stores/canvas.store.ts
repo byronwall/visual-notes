@@ -2,8 +2,8 @@ import { batch, createMemo, createSignal } from "solid-js";
 
 const isBrowser = typeof window !== "undefined";
 
-export const CANVAS_MIN_SCALE = 0.2;
-export const CANVAS_MAX_SCALE = 12;
+const CANVAS_MIN_SCALE = 0.2;
+const CANVAS_MAX_SCALE = 12;
 
 type Point = { x: number; y: number };
 

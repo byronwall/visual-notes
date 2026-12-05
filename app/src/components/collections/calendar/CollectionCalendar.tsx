@@ -331,5 +331,3 @@ export const CollectionCalendar = (props: { view: CollectionView }) => {
     </Show>
   );
 };
-
-export { dateProperties };

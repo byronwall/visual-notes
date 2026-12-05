@@ -12,11 +12,11 @@ export const UMAP_RETRAIN_CONFIG = {
   minNewNotesForAge: 10,
 } as const;
 
-export type UmapRetrainConfig = {
+type UmapRetrainConfig = {
   [Key in keyof typeof UMAP_RETRAIN_CONFIG]: number;
 };
 
-export type RetrainDecision = {
+type RetrainDecision = {
   retrain: boolean;
   reason: "drift" | "age" | "fresh";
   newNotes: number;

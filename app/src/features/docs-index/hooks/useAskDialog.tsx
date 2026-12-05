@@ -2,7 +2,7 @@ import { Show, createSignal } from "solid-js";
 import { ConfirmDialog } from "~/components/ui/confirm-dialog";
 import { Input } from "~/components/ui/input";
 
-export type AskOptions = {
+type AskOptions = {
   title: string;
   description: string;
   confirmLabel?: string;

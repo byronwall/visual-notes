@@ -20,7 +20,7 @@ export type CareerRecord = {
   profileKey: string | null;
 };
 
-export const CAREER_ROW_SOURCE = "career-collection";
+const CAREER_ROW_SOURCE = "career-collection";
 export const LINKEDIN_SOURCE = "linkedin";
 
 /** The stable role key for a collection row. */
@@ -29,13 +29,13 @@ export const careerRowKey = (rowId: string) => `${CAREER_ROW_SOURCE}:${rowId}`;
 const blank = (v: string | undefined) => v?.trim() || null;
 
 /** The profile id from a Visual Notes People URL. */
-export function personIdFromUrl(url: string | null): string | null {
+function personIdFromUrl(url: string | null): string | null {
   const m = url && /\/people\/([a-z0-9]+)\/?(?:[?#].*)?$/i.exec(url);
   return m ? m[1] : null;
 }
 
 /** The LinkedIn profile slug from any linkedin.com/in/<slug>/... URL. */
-export function linkedinKey(url: string | null): string | null {
+function linkedinKey(url: string | null): string | null {
   const m = url && /linkedin\.com\/in\/([^/?#]+)/i.exec(url);
   return m ? decodeURIComponent(m[1]).toLowerCase() : null;
 }

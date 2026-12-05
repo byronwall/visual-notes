@@ -21,7 +21,7 @@ export type PromptRunStats = {
   lastRunAt: string | null;
 };
 
-export type RunStatusFilter = "ALL" | RunStatus;
+type RunStatusFilter = "ALL" | RunStatus;
 
 export const RUN_STATUS_FILTERS: { value: RunStatusFilter; label: string }[] = [
   { value: "ALL", label: "All" },

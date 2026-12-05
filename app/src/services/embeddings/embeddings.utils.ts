@@ -22,8 +22,6 @@ type Segment = {
   upperBoundTokens: number;
 };
 
-export { estimateTokensApprox };
-
 function validateVectors(vectors: number[][], expectedCount: number): number[][] {
   if (vectors.length !== expectedCount) {
     throw new Error(

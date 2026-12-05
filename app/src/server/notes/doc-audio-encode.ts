@@ -12,7 +12,7 @@ const execFileAsync = promisify(execFile);
 const SEGMENT_SECONDS = 3600;
 const BITRATE = "24k";
 
-export type AudioSegment = { file: string; offset: number };
+type AudioSegment = { file: string; offset: number };
 
 /**
  * Re-encodes a recording into hour-long Opus pieces in a temp dir. Pass the

@@ -2,12 +2,12 @@ import { action, query } from "@solidjs/router";
 import { prisma } from "~/server/db";
 
 type CleanupCandidate = { id: string; title: string };
-export type CleanupTitlesDryRunResult = {
+type CleanupTitlesDryRunResult = {
   dryRun: true;
   total: number;
   candidates: number;
 };
-export type CleanupTitlesResult = {
+type CleanupTitlesResult = {
   ok: true;
   updated: number;
   failed: number;

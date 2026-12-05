@@ -7,7 +7,7 @@ import { createScreenWakeLock } from "./wake-lock";
 // One recorder for the whole app, so a recording keeps going while you move
 // between notes. All state below only ever changes in the browser.
 
-export type RecorderStatus = "idle" | "starting" | "recording" | "saving";
+type RecorderStatus = "idle" | "starting" | "recording" | "saving";
 
 export type RecorderCalls = {
   start: (input: {

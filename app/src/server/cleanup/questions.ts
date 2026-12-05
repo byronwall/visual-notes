@@ -9,7 +9,7 @@
 
 export const QUESTION_SET_VERSION = "v2";
 
-export type Option = readonly [key: string, description: string];
+type Option = readonly [key: string, description: string];
 
 export type Question =
   | { id: string; type: "noul"; instructions: string }

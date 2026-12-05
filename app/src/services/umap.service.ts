@@ -4,7 +4,7 @@ import type { UmapRun } from "~/types/notes";
 import type { UmapPoint } from "~/services/umap/umap.queries";
 import { parseUmapRegionsSnapshot } from "~/services/umap/umap.regions";
 
-export type NearbyUmapDoc = {
+type NearbyUmapDoc = {
   id: string;
   title: string;
   path?: string | null;
@@ -14,7 +14,7 @@ export type NearbyUmapDoc = {
   samePath: boolean;
 };
 
-export type NearbyUmapDocsResult = {
+type NearbyUmapDocsResult = {
   runId?: string;
   points: NearbyUmapDoc[];
 };

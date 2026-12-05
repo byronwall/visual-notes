@@ -25,7 +25,7 @@ import { listOccurrences } from "./event-store";
 const DAY_MS = 24 * 60 * 60 * 1000;
 const MAX_SHOWS = 2000;
 
-export type RuleScope =
+type RuleScope =
   | { kind: "none" }
   | { kind: "any" }
   | {
@@ -40,7 +40,7 @@ type RuleFeed = Pick<
 >;
 
 /** Today in the default zone, so relative date filters are stable. */
-export const feedToday = (now: Date) =>
+const feedToday = (now: Date) =>
   instantToWallClock(now, DEFAULT_TIME_ZONE).date;
 
 export async function loadRuleScope(
@@ -73,7 +73,7 @@ export async function loadRuleScope(
 }
 
 /** Note ids the rule selects, or null for "any note". */
-export async function ruleDocIds(scope: RuleScope): Promise<string[] | null> {
+async function ruleDocIds(scope: RuleScope): Promise<string[] | null> {
   if (scope.kind === "none") return [];
   if (scope.kind === "any") return null;
   const rows = await prisma.doc.findMany({
@@ -87,7 +87,7 @@ export async function ruleDocIds(scope: RuleScope): Promise<string[] | null> {
 }
 
 /** First instant a feed keeps: `pastDays` before now. */
-export const windowStart = (feed: Pick<CalendarFeed, "pastDays">, now: Date) =>
+const windowStart = (feed: Pick<CalendarFeed, "pastDays">, now: Date) =>
   new Date(now.getTime() - feed.pastDays * DAY_MS);
 
 /** Every show the feed publishes, oldest first, cancelled shows included. */

@@ -8,9 +8,9 @@ import { Text } from "~/components/ui/text";
 import type { CalendarFeed } from "~/lib/events/types";
 import { FeedSection } from "./FeedSection";
 
-export const feedHttpUrl = (origin: string, token: string) =>
+const feedHttpUrl = (origin: string, token: string) =>
   `${origin}/cal/${token}.ics`;
-export const feedWebcalUrl = (origin: string, token: string) =>
+const feedWebcalUrl = (origin: string, token: string) =>
   feedHttpUrl(origin, token).replace(/^https?:\/\//, "webcal://");
 
 /** The secret subscribe URL in https and webcal forms, with copy buttons. */

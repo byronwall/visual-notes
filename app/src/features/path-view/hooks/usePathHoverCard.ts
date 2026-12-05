@@ -1,6 +1,6 @@
 import { createContext, createSignal, onCleanup, useContext, type JSX } from "solid-js";
 
-export type PathHoverPlacement = "bottom-start" | "right-start";
+type PathHoverPlacement = "bottom-start" | "right-start";
 
 export type PathHoverInfo = {
   path: string;
@@ -71,7 +71,7 @@ export const createPathHoverCard = () => {
   return { state, hide, keepOpen, triggerProps };
 };
 
-export type PathHoverCardApi = ReturnType<typeof createPathHoverCard>;
+type PathHoverCardApi = ReturnType<typeof createPathHoverCard>;
 
 export const PathHoverCardContext = createContext<PathHoverCardApi>();
 

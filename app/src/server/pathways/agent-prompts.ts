@@ -157,7 +157,7 @@ const mapSchema = (node: Record<string, unknown>) =>
     },
   });
 
-export const MAP_SCHEMA = mapSchema(NODE);
+const MAP_SCHEMA = mapSchema(NODE);
 
 /** "Add research to map" also says which sources each new card relies on. */
 const RESEARCH_MAP_SCHEMA = mapSchema({

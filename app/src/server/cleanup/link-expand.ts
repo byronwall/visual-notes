@@ -41,7 +41,7 @@ const TEXT_CAP = 20_000;
 /** Less readable text than this is a login wall or a script-only app. */
 const MIN_TEXT = 200;
 
-export const LINK_FOCUS = `This is the text of a web page the owner saved a link to and meant to come back to. Say what the page is and what it offers him: the main ideas, and any specifics worth remembering (names, numbers, steps, prices, versions). Title it with what the page is, not the site name alone.`;
+const LINK_FOCUS = `This is the text of a web page the owner saved a link to and meant to come back to. Say what the page is and what it offers him: the main ideas, and any specifics worth remembering (names, numbers, steps, prices, versions). Title it with what the page is, not the site name alone.`;
 
 async function linkNote(docId: string) {
   const doc = await prisma.doc.findUnique({

@@ -18,7 +18,7 @@ export const ROLE_STATUS_LABELS: Record<RoleStatus, string> = {
 
 const PARTIAL = /^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?$/;
 
-export type Precision = "year" | "month" | "day";
+type Precision = "year" | "month" | "day";
 
 /** True for YYYY, YYYY-MM, or a real YYYY-MM-DD. */
 export function isPartialDate(value: string): boolean {
@@ -30,7 +30,7 @@ export function isPartialDate(value: string): boolean {
   return lastDay(`${m[1]}-${m[2]}`) >= value && Number(m[3]) >= 1;
 }
 
-export const precisionOf = (value: string): Precision =>
+const precisionOf = (value: string): Precision =>
   value.length === 4 ? "year" : value.length === 7 ? "month" : "day";
 
 /** The first calendar day the partial date can mean. */
@@ -186,7 +186,7 @@ export function periodProblem(p: {
 
 // ------------------------------------------------------------- overlap
 
-export const OVERLAP_KINDS = ["overlap", "possible", "none", "unknown"] as const;
+const OVERLAP_KINDS = ["overlap", "possible", "none", "unknown"] as const;
 export type OverlapKind = (typeof OVERLAP_KINDS)[number];
 
 export type Overlap = {

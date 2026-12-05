@@ -27,7 +27,7 @@ import { mapPlaceSummary, PLACE_SUMMARY_SELECT } from "./place-store";
 
 const LOG_PREFIX = "[event-store]";
 
-export const OCCURRENCE_INCLUDE = {
+const OCCURRENCE_INCLUDE = {
   place: { select: PLACE_SUMMARY_SELECT },
 } satisfies Prisma.EventOccurrenceInclude;
 
@@ -35,14 +35,14 @@ type OccurrenceRecord = Prisma.EventOccurrenceGetPayload<{
   include: typeof OCCURRENCE_INCLUDE;
 }>;
 
-export const EVENT_INCLUDE = {
+const EVENT_INCLUDE = {
   place: { select: PLACE_SUMMARY_SELECT },
   occurrences: { include: OCCURRENCE_INCLUDE, orderBy: { startsAt: "asc" } },
 } satisfies Prisma.EventInclude;
 
 type EventRecord = Prisma.EventGetPayload<{ include: typeof EVENT_INCLUDE }>;
 
-export const mapOccurrence = (o: OccurrenceRecord): Occurrence => ({
+const mapOccurrence = (o: OccurrenceRecord): Occurrence => ({
   id: o.id,
   eventId: o.eventId,
   label: o.label,
@@ -62,7 +62,7 @@ export const mapOccurrence = (o: OccurrenceRecord): Occurrence => ({
   updatedAt: o.updatedAt.toISOString(),
 });
 
-export const mapNoteEvent = (e: EventRecord): NoteEvent => ({
+const mapNoteEvent = (e: EventRecord): NoteEvent => ({
   id: e.id,
   docId: e.docId,
   url: e.url,
@@ -79,7 +79,7 @@ const blankToNull = (value: string | null | undefined) =>
   value === undefined ? undefined : value?.trim() || null;
 
 /** Converts a local show to stored instants. */
-export function resolveTimes(input: {
+function resolveTimes(input: {
   date: string;
   time?: string | null;
   endDate?: string | null;
@@ -408,7 +408,7 @@ export async function listOccurrences(
   });
 }
 
-export type EventListItem = {
+type EventListItem = {
   id: string;
   docId: string;
   title: string;

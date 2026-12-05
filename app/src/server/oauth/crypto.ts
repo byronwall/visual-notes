@@ -31,7 +31,7 @@ export function verifyPkceS256(verifier: string, challenge: string): boolean {
   return expected.length === actual.length && timingSafeEqual(expected, actual);
 }
 
-export type AccessTokenClaims = {
+type AccessTokenClaims = {
   iss: string;
   aud: string;
   sub: string;

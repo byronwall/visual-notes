@@ -2,7 +2,7 @@ import { Show, type JSX } from "solid-js";
 import { css } from "styled-system/css";
 import { Button } from "~/components/ui/button";
 
-export const sectionRoot = css({
+const sectionRoot = css({
   display: "flex",
   flexDirection: "column",
   gap: "1",

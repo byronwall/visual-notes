@@ -1,9 +1,9 @@
 import { createSignal } from "solid-js";
 import { isServer } from "solid-js/web";
 
-export type ThemePreference = "system" | "light" | "dark";
+type ThemePreference = "system" | "light" | "dark";
 
-export const THEME_STORAGE_KEY = "vn-theme";
+const THEME_STORAGE_KEY = "vn-theme";
 
 /**
  * Runs inline in <head> before first paint: applies the saved preference
@@ -38,7 +38,7 @@ export const syncThemePreference = () => {
   setPreferenceSignal(readPreference());
 };
 
-export const setThemePreference = (next: ThemePreference) => {
+const setThemePreference = (next: ThemePreference) => {
   setPreferenceSignal(next);
   if (isServer) return;
   try {

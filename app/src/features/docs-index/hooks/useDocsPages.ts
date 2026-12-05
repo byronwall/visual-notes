@@ -11,7 +11,7 @@ import { fetchDocs, fetchDocsSummary } from "../data/docs.service";
 import type { DocListItem } from "../data/docs.types";
 import { createKeptAsync } from "~/utils/kept-async";
 
-export const DOCS_PAGE_SIZE = 100;
+const DOCS_PAGE_SIZE = 100;
 
 type ListArgs = Omit<Parameters<typeof fetchDocs>[0], "take" | "skip">;
 

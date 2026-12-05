@@ -14,7 +14,7 @@ export type RegionTone = {
   dot: string;
 };
 
-export function regionTone(hue: number): RegionTone {
+function regionTone(hue: number): RegionTone {
   return {
     hue,
     fill: `hsl(${hue} 70% 55%)`,

@@ -26,7 +26,7 @@ export const CANVAS_SIDE_RAIL_WIDTH_PX = 272;
 
 export type CanvasRailMode = "regions" | "region" | "matches" | "notes";
 
-export type CanvasSideRailProps = {
+type CanvasSideRailProps = {
   mode: Accessor<CanvasRailMode>;
   regions: Accessor<UmapRegionItem[]>;
   islands: Accessor<UmapIslandItem[]>;

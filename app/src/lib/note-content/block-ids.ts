@@ -3,7 +3,7 @@ import { Plugin, PluginKey } from "@tiptap/pm/state";
 import type { Node as PMNode } from "@tiptap/pm/model";
 
 /** Node types that carry a stable block id. */
-export const BLOCK_ID_TYPES = [
+const BLOCK_ID_TYPES = [
   "paragraph",
   "heading",
   "blockquote",

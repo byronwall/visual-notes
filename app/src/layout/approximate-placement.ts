@@ -3,7 +3,7 @@ import { hashString, mulberry32 } from "~/utils/hash";
 export type PlacedPoint = { x: number; y: number; approximate?: true };
 
 /** The fields of a canvas doc that hint at where an unplaced note belongs. */
-export type PlacementDoc = {
+type PlacementDoc = {
   id: string;
   title: string;
   path?: string | null;

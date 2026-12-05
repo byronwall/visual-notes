@@ -2,7 +2,7 @@ import { createSignal, onCleanup, onMount, type JSX } from "solid-js";
 import { Heading } from "~/components/ui/heading";
 import { Box, HStack } from "styled-system/jsx";
 
-export const HEADER_HEIGHT_VAR = "--docs-index-header-h";
+const HEADER_HEIGHT_VAR = "--docs-index-header-h";
 
 /**
  * Sticky page header: title + count + search on one row, then a fixed-height

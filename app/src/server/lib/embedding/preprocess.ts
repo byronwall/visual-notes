@@ -1,4 +1,4 @@
-export type CodeblockPolicy = "stub" | "keep-first-20-lines" | "full";
+type CodeblockPolicy = "stub" | "keep-first-20-lines" | "full";
 
 export type PreprocessFlags = {
   PREPROCESS_STRIP_DATA_URIS?: boolean;

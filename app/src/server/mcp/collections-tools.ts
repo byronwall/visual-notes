@@ -86,7 +86,7 @@ const countEventRows = (collectionId: string) =>
   prisma.event.count({ where: { doc: { collectionId } } });
 
 /** Warns when plain rows land in a collection of events. */
-export function plainRowNotice(eventRows: number, noteIds: string[]) {
+function plainRowNotice(eventRows: number, noteIds: string[]) {
   if (!eventRows || !noteIds.length) return null;
   const one = noteIds.length === 1;
   return `${eventRows} rows in this collection are events, but the new ${one ? "row is a plain note" : "rows are plain notes"} with no shows. If ${one ? "it happens" : "they happen"} on a date, call events_add_shows (and events_update for the url, place, and decision) with noteId ${noteIds.join(", ")}, then check with events_get.`;
@@ -94,7 +94,7 @@ export function plainRowNotice(eventRows: number, noteIds: string[]) {
 
 /** Rows whose bodies open with the same text, as when shared context is pasted into each. */
 const OPENING_CHARS = 160;
-export function sharedOpeningNotice(
+function sharedOpeningNotice(
   rows: { title: string; markdown?: string }[],
 ): string | null {
   const byOpening = new Map<string, string[]>();

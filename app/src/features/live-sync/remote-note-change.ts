@@ -39,7 +39,7 @@ export function shouldCheckRemote(
   return isNewer(change.updatedAt, localUpdatedAt);
 }
 
-export type RemoteDecision = "ignore" | "defer" | "apply" | "conflict";
+type RemoteDecision = "ignore" | "defer" | "apply" | "conflict";
 
 /**
  * Decides what to do with the latest server copy of the open note.

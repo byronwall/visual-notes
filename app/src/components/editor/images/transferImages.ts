@@ -61,7 +61,7 @@ export function pickImageFilesToUpload(dt: DataTransfer): File[] | null {
 export const currentOrigin = () =>
   typeof window === "undefined" ? undefined : window.location.origin;
 
-export type ImportableSrc = "data" | "blob" | "remote";
+type ImportableSrc = "data" | "blob" | "remote";
 
 /**
  * How an image src in the note must be brought into storage, or null when it

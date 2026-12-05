@@ -16,7 +16,7 @@ import type { CanvasView } from "./labels/settled-view";
 import { useCrossFade } from "./useCrossFade";
 import { useFrozenHoveredNoteLabel } from "./useFrozenHoveredNoteLabel";
 
-export const NOTE_LABEL_FONT_PX = 12.5;
+const NOTE_LABEL_FONT_PX = 12.5;
 
 /** A placed note label plus the zoom it was laid out at. */
 export type PlacedNoteLabel = {

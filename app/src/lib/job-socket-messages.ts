@@ -1,11 +1,11 @@
 import type { Job } from "~/lib/job-types";
 
-export type JobSocketInitMessage = {
+type JobSocketInitMessage = {
   type: "jobs:init";
   jobs: Job[];
 };
 
-export type JobSocketUpdateMessage = {
+type JobSocketUpdateMessage = {
   type: "jobs:update";
   job: Job;
 };

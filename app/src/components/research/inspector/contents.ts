@@ -2,7 +2,7 @@ import type { ResearchCard } from "~/services/research/research.types";
 import type { BoardModel } from "../board/board-model";
 
 /** One stream (or the topic's criteria) in Contents, in board order. */
-export type ContentsSection = {
+type ContentsSection = {
   key: string;
   label: string;
   cards: ResearchCard[];

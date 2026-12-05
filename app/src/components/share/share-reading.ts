@@ -4,7 +4,7 @@ export type ShareOutlineItem = {
   level: 2 | 3;
 };
 
-export type PreparedShareHtml = {
+type PreparedShareHtml = {
   html: string;
   outline: ShareOutlineItem[];
   wordCount: number;
@@ -21,7 +21,7 @@ const decodeEntities = (value: string) =>
     .replace(/&quot;/g, "\"")
     .replace(/&#39;/g, "’");
 
-export const htmlToText = (html: string) =>
+const htmlToText = (html: string) =>
   decodeEntities(html.replace(/<[^>]*>/g, " "))
     .replace(/\s+/g, " ")
     .trim();
@@ -29,7 +29,7 @@ export const htmlToText = (html: string) =>
 const normalizeForCompare = (value: string) =>
   value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
-export const slugifyHeading = (text: string) =>
+const slugifyHeading = (text: string) =>
   text
     .toLowerCase()
     .replace(/[^a-z0-9\s-]/g, "")

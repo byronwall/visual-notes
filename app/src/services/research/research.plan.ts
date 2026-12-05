@@ -7,7 +7,7 @@ import {
   type ResearchLinkKind,
 } from "./research.types";
 
-export type PlannedCard = {
+type PlannedCard = {
   id: string;
   type: ResearchCardType;
   title: string;
@@ -24,20 +24,20 @@ export type PlannedCard = {
   sortOrder: number;
 };
 
-export type PlannedLink = {
+type PlannedLink = {
   id: string;
   fromId: string;
   toId: string;
   kind: ResearchLinkKind;
 };
 
-export type PlannedSummary = {
+type PlannedSummary = {
   groupId: string;
   card: PlannedCard;
   memberIds: string[];
 };
 
-export type IngestPlan = {
+type IngestPlan = {
   /** Pre-order: every parent precedes its children. */
   cards: PlannedCard[];
   links: PlannedLink[];
@@ -48,11 +48,11 @@ export type IngestPlan = {
   warnings: string[];
 };
 
-export type PlanResult =
+type PlanResult =
   | { ok: true; plan: IngestPlan }
   | { ok: false; errors: string[] };
 
-export type PlanContext = {
+type PlanContext = {
   /** Visible card ids already in the topic. */
   existingIds: ReadonlySet<string>;
   newId: () => string;

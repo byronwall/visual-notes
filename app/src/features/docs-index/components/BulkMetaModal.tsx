@@ -13,7 +13,7 @@ import { SimpleSelect } from "~/components/ui/simple-select";
 import { Text } from "~/components/ui/text";
 import { Box, Grid, HStack, Stack } from "styled-system/jsx";
 
-export type BulkMetaAction =
+type BulkMetaAction =
   | { type: "add"; key: string; value: string | number | boolean | null }
   | { type: "update"; key: string; value: string | number | boolean | null }
   | { type: "remove"; key: string };

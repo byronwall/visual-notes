@@ -3,7 +3,7 @@
 import { addDays, instantToWallClock } from "./time";
 import { STATUS_LABELS, type OccurrenceListItem } from "./types";
 
-export type IcsFeed = { id: string; name: string; description: string | null };
+type IcsFeed = { id: string; name: string; description: string | null };
 
 export type IcsShow = Pick<
   OccurrenceListItem,
@@ -76,7 +76,7 @@ const compactDate = (date: string) => date.replace(/-/g, "");
 const cleanUri = (value: string) => value.replace(/[\r\n\s]+/g, "");
 
 /** True when the show publishes as an all-day (date-only) entry. */
-export const isDateOnly = (show: Pick<IcsShow, "allDay" | "timeConfirmed">) =>
+const isDateOnly = (show: Pick<IcsShow, "allDay" | "timeConfirmed">) =>
   show.allDay || !show.timeConfirmed;
 
 function dateLines(show: IcsShow): string[] {
@@ -100,7 +100,7 @@ function dateLines(show: IcsShow): string[] {
   ];
 }
 
-export function showSummary(show: IcsShow) {
+function showSummary(show: IcsShow) {
   let text = show.title.trim() || "Untitled event";
   if (show.label?.trim()) text += ` — ${show.label.trim()}`;
   if (!show.timeConfirmed) text += " (time TBD)";
