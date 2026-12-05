@@ -17,6 +17,7 @@ vi.mock("~/server/db", () => ({
     return db.current;
   },
 }));
+vi.mock("@solidjs/router", () => ({ query: (fn: unknown) => fn }));
 vi.mock("~/env/server", () => ({
   serverEnv: { OPENAI_API_KEY: "mock-key", EMBEDDING_MODEL: "mock-model" },
 }));
@@ -25,6 +26,7 @@ vi.mock("~/services/embeddings/embeddings.utils", () => ({
 }));
 
 const { processEmbeddingRun } = await import("./embeddings.server");
+const { fetchEmbeddingRun } = await import("./embeddings.queries");
 const { contentColumns, prepareContent } = await import(
   "~/server/notes/note-store"
 );
@@ -89,5 +91,19 @@ describe.skipIf(!enabled)("processEmbeddingRun (database)", () => {
 
     expect(result.remaining).toBe(0);
     expect(await vectorCount(runId, docId)).toBe(0);
+  });
+
+  it("reports the same remaining count on the run page as Process More", async () => {
+    const runId = await makeRun();
+    await makeDoc("");
+    await makeDoc("Some text");
+
+    for (const mode of ["missing", "changed"] as const) {
+      const result = await processEmbeddingRun({ id: runId, mode, limit: 1 });
+      const detail = await fetchEmbeddingRun({ id: runId });
+      const shown =
+        mode === "missing" ? detail?.remaining : detail?.changedEligible;
+      expect(shown).toBe(result.remaining);
+    }
   });
 });
