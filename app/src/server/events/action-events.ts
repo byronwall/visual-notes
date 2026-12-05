@@ -205,24 +205,27 @@ function eventRow(input: LogActionEventInput) {
 /**
  * Logs many events. Events that count toward a note's activity go through
  * `logActionEvent` one at a time, since each holds a transaction; the rest
- * are one insert.
+ * are one insert. If that insert fails (say one relatedDocId is gone), its
+ * events go one at a time too, so the valid ones still land.
  */
 export async function logActionEvents(
   inputs: LogActionEventInput[],
 ): Promise<void> {
+  const single = inputs.filter(docMetricOf);
   const plain = inputs.filter((input) => !docMetricOf(input));
   if (plain.length) {
     try {
       await prisma.actionEvent.createMany({ data: plain.map(eventRow) });
     } catch (error) {
-      console.error("[action-events] batch write failed", {
+      console.warn("[action-events] batch write failed, writing one by one", {
         eventTypes: [...new Set(plain.map((input) => input.eventType))],
         count: plain.length,
         error,
       });
+      single.push(...plain);
     }
   }
-  for (const input of inputs.filter(docMetricOf)) {
+  for (const input of single) {
     await logActionEvent(input);
   }
 }
