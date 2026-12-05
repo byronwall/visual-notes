@@ -105,7 +105,9 @@ map-embeddings:
     - app/src/routes/embeddings/[id].tsx
   implementation:
     - app/src/services/embeddings/embeddings.actions.ts
+    - app/src/services/embeddings/embeddings.chunks.ts
     - app/src/services/embeddings/embeddings.queries.ts
+    - app/src/services/embeddings/embeddings.select.ts
     - app/src/services/embeddings/embeddings.server.ts
     - app/src/services/embeddings/embeddings.utils.ts
   tests:
