@@ -1,6 +1,5 @@
-// Prompts and response schemas for the in-app pathway agent, ported from
-// the sandbox (sandbox/pathways/server/agent.ts) where each one was tried
-// against real maps.
+// Prompts and response schemas for the in-app pathway agent. Each one was
+// tried against real maps in the prototype this feature was ported from.
 
 export type PathwayAgentAction =
   | "start"
