@@ -61,12 +61,6 @@ export const formatDateOnly = (date: Date) => {
   return `${yyyy}-${mm}-${dd}`;
 };
 
-export const formatTime12 = (date: Date) =>
-  new Intl.DateTimeFormat("en-US", {
-    hour: "numeric",
-    minute: "2-digit",
-  }).format(date);
-
 export const formatTime24 = (date: Date) => {
   const hh = String(date.getHours()).padStart(2, "0");
   const mm = String(date.getMinutes()).padStart(2, "0");

@@ -57,30 +57,6 @@ export const fetchWeeklyTimeBlocks = query(
   "time-blocks-weekly",
 );
 
-export const fetchTimeBlockBacklinks = query(
-  async (input: {
-    noteId: string;
-    take?: number;
-  }): Promise<TimeBlockItem[]> => {
-    "use server";
-    const noteId = String(input?.noteId || "").trim();
-    if (!noteId) return [];
-    const take = Math.max(1, Math.min(100, input?.take ?? 20));
-    const rows = await prisma.timeBlock.findMany({
-      where: {
-        noteId,
-      },
-      include: {
-        note: { select: { title: true } },
-      },
-      orderBy: [{ startTime: "asc" }, { endTime: "asc" }],
-      take,
-    });
-    return rows.map(mapTimeBlock);
-  },
-  "time-block-backlinks",
-);
-
 export const fetchDateRangeTimeBlockMeta = query(
   async (input: {
     startIso: string;
