@@ -99,6 +99,7 @@ map-embeddings:
   promise: >
     Notes are turned into embeddings, vectors that capture meaning, a few seconds after an edit and by a periodic sweep.
     An embedding run page shows the model and settings, and a failed embedding call never loses the vectors a note already has.
+    Empty notes never hold up newer notes, and a note whose text is cleared loses its vectors.
   entry:
     - app/src/routes/embeddings/index.tsx
     - app/src/routes/embeddings/[id].tsx
@@ -108,6 +109,7 @@ map-embeddings:
     - app/src/services/embeddings/embeddings.server.ts
     - app/src/services/embeddings/embeddings.utils.ts
   tests:
+    - app/src/services/embeddings/embeddings.server.db.test.ts
     - app/src/services/embeddings/embeddings.server.test.ts
     - app/src/services/embeddings/embeddings.utils.test.ts
 
