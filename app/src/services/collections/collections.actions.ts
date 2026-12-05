@@ -432,15 +432,22 @@ export const deleteRows = action(
     const input = z
       .object({ collectionId: id, docIds: z.array(id).min(1).max(5000) })
       .parse(payload);
-    const result = await prisma.doc.deleteMany({
-      where: { id: { in: input.docIds }, collectionId: input.collectionId },
+    const where = { id: { in: input.docIds }, collectionId: input.collectionId };
+    const rows = await prisma.doc.findMany({
+      where,
+      select: { id: true, title: true },
     });
-    // No relatedDocId: it points at Doc, so a deleted note fails the insert.
+    const result = await prisma.doc.deleteMany({
+      where: { ...where, id: { in: rows.map((row) => row.id) } },
+    });
+    // Log only rows that were here to delete. No relatedDocId: it points at
+    // Doc, so a deleted note fails the insert; the title goes in the payload.
     await logActionEvents(
-      input.docIds.map((docId) => ({
+      rows.map((row) => ({
         eventType: "doc.delete",
         entityType: "doc",
-        entityId: docId,
+        entityId: row.id,
+        payload: { docTitle: row.title },
       })),
     );
     return quiet({ deleted: result.count });

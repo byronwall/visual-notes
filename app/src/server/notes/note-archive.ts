@@ -127,7 +127,7 @@ export async function purgeExpiredArchive(now = new Date()): Promise<number> {
       eventType: "doc.delete",
       entityType: "doc",
       entityId: doc.id,
-      payload: { reason: "archive_expired" },
+      payload: { reason: "archive_expired", docTitle: doc.title },
     });
   }
   if (expired.length) {

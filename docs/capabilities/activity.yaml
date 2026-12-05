@@ -19,4 +19,4 @@ activity:
     - app/src/services/activity/activity.actions.ts
     - app/src/services/activity/activity.queries.ts
     - app/src/services/activity/activity.types.ts
-  tests: [app/src/components/activity/activity-format.test.ts, app/src/server/mcp/activity-tools.test.ts]
+  tests: [app/src/components/activity/activity-format.test.ts, app/src/server/mcp/activity-tools.test.ts, app/src/server/events/action-events.db.test.ts]

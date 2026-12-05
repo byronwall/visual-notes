@@ -44,8 +44,6 @@ export async function listTimelineEvents(
   if (input.entityType?.trim()) where.entityType = input.entityType.trim();
   if (input.entityId?.trim()) where.entityId = input.entityId.trim();
   if (input.actorId?.trim()) where.actorId = input.actorId.trim();
-  if (input.relatedDocId?.trim())
-    where.relatedDocId = input.relatedDocId.trim();
   if (input.docPathPrefix?.trim()) {
     where.relatedDoc = {
       path: { startsWith: input.docPathPrefix.trim() },
@@ -58,6 +56,16 @@ export async function listTimelineEvents(
     };
   }
   const and: Record<string, unknown>[] = [];
+  const docId = input.relatedDocId?.trim();
+  // A delete event has no relatedDocId (the note is gone), only its entityId.
+  if (docId) {
+    and.push({
+      OR: [
+        { relatedDocId: docId },
+        { eventType: "doc.delete", entityId: docId },
+      ],
+    });
+  }
   const after = parseIsoDate(input.after?.createdAt);
   if (after && input.after) {
     and.push({

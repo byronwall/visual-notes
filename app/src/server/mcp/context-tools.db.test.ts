@@ -465,8 +465,28 @@ describe.skipIf(!enabled)("context tools (database)", () => {
       select: { id: true },
     });
     eventIds.push(noteEvent.id);
+    // A delete event keeps only the note's id and title; the note is gone.
+    const deleteEvent = await prisma().actionEvent.create({
+      data: {
+        eventType: "doc.delete",
+        entityType: "doc",
+        entityId: note,
+        actorType: "chatgpt",
+        actorId: "chatgpt:test",
+        payload: { docTitle: `Watched ${suffix}` },
+      },
+      select: { id: true },
+    });
+    eventIds.push(deleteEvent.id);
     const history = await call(client, "activity_query", { noteId: note });
     expect(history.json.events).toEqual([
+      expect.objectContaining({
+        type: "doc.delete",
+        summary: `Deleted “Watched ${suffix}”`,
+        noteId: null,
+        entityId: note,
+        appUrl: null,
+      }),
       expect.objectContaining({ type: "doc.update", noteId: note }),
     ]);
     expect(
