@@ -61,10 +61,6 @@ note-editor:
     - app/src/components/editor/toolbar/toolbarConfig.ts
     - app/src/components/editor/ui/AIPromptsMenu.tsx
     - app/src/components/editor/ui/AiPromptModal.tsx
-    - app/src/components/editor/ui/AiResultEditorModal.tsx
-    - app/src/components/editor/ui/AiResultModal.tsx
-    - app/src/components/editor/ui/PromptDesignerModal.tsx
-    - app/src/components/editor/ui/PromptsManagerModal.tsx
     - app/src/components/editor/ui/Separator.tsx
     - app/src/services/prompts/prompts.actions.ts
     - app/src/services/prompts/prompts.queries.ts
@@ -100,7 +96,6 @@ note-title:
   entry: [app/src/components/doc-header/DocTitleField.tsx]
   implementation:
     - app/src/components/InPlaceEditableText.tsx
-    - app/src/components/TitleEditPopover.tsx
     - app/src/components/doc-header/leading-heading.ts
     - app/src/components/new-note-title.ts
   tests:
@@ -134,7 +129,6 @@ note-view:
   implementation:
     - app/src/components/DocActivitySummaryPopover.tsx
     - app/src/components/DocumentSidePanel.tsx
-    - app/src/components/ReadOnlyDocumentContent.tsx
     - app/src/components/doc-header/DocActionsMenu.tsx
     - app/src/components/doc-header/DocHeaderBar.tsx
     - app/src/components/doc-header/DocPanelActions.tsx
@@ -314,7 +308,6 @@ note-content-model:
     without losing content. Notes written before blocks existed are converted in batches, with a
     report of any loss.
   implementation:
-    - app/src/lib/markdown-utils.ts
     - app/src/lib/note-content/block-ids.ts
     - app/src/lib/note-content/block-ops.ts
     - app/src/lib/note-content/convert.ts
@@ -457,7 +450,6 @@ notes-index:
     - app/src/features/docs-index/data/docs.queries.sources.ts
     - app/src/features/docs-index/data/docs.service.ts
     - app/src/features/docs-index/data/docs.types.ts
-    - app/src/features/docs-index/hooks/useAbortableFetch.ts
     - app/src/features/docs-index/hooks/useAskDialog.tsx
     - app/src/features/docs-index/hooks/useDebouncedSignal.ts
     - app/src/features/docs-index/hooks/useDocsIndexBulkActions.ts
@@ -492,7 +484,6 @@ notes-search:
   implementation:
     - app/src/features/docs-index/data/docs.queries.search.ts
     - app/src/features/docs-index/hooks/useServerSearch.ts
-    - app/src/features/docs-index/utils/fuzzy.ts
     - app/src/server/notes/embedding-refresh.ts
     - app/src/server/notes/search-text.ts
   tests:
