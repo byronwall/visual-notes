@@ -177,7 +177,7 @@ class JobsDb {
       );
       return jobs
         .filter((job): job is Job => job !== null)
-        .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+        .sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""));
     } catch (err: unknown) {
       const nodeErr = err as { code?: string };
       if (nodeErr?.code === "ENOENT") return [];
