@@ -1,5 +1,5 @@
 // Copied from Diagram Studio (Draftably): src/engines/routing-engine.js.
-// Only the parts this sandbox uses are typed.
+// Only the parts Pathways uses are typed.
 
 export type Point = { x: number; y: number };
 export type Side = "left" | "right" | "top" | "bottom";

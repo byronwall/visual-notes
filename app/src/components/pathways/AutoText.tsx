@@ -22,7 +22,7 @@ const field = css({
 });
 
 /**
- * The one text field in the sandbox: a textarea that grows with its content
+ * The one text field in Pathways: a textarea that grows with its content
  * and saves as you type. It saves 500ms after typing stops, on blur, when
  * `key` changes (another node selected), and when it unmounts, so text is
  * never lost. Esc reverts to the saved value. ⌘/Ctrl+Enter submits. With
