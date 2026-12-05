@@ -182,33 +182,62 @@ function withScopeAgent(
   return "agent" in payload ? payload : { ...payload, agent };
 }
 
+function docMetricOf(input: LogActionEventInput) {
+  if (!input.relatedDocId) return undefined;
+  return input.docMetric ?? getDocMetricFromEventType(input.eventType);
+}
+
+function eventRow(input: LogActionEventInput) {
+  const context = resolveContext(input.context);
+  return {
+    eventType: input.eventType,
+    actorId: context.actorId,
+    actorType: context.actorType,
+    entityType: input.entityType,
+    entityId: input.entityId ?? null,
+    relatedDocId: input.relatedDocId ?? null,
+    sessionId: context.sessionId,
+    requestId: context.requestId,
+    payload: withScopeAgent(input.payload) ?? undefined,
+  };
+}
+
+/**
+ * Logs many events. Events that count toward a note's activity go through
+ * `logActionEvent` one at a time, since each holds a transaction; the rest
+ * are one insert.
+ */
+export async function logActionEvents(
+  inputs: LogActionEventInput[],
+): Promise<void> {
+  const plain = inputs.filter((input) => !docMetricOf(input));
+  if (plain.length) {
+    try {
+      await prisma.actionEvent.createMany({ data: plain.map(eventRow) });
+    } catch (error) {
+      console.error("[action-events] batch write failed", {
+        eventTypes: [...new Set(plain.map((input) => input.eventType))],
+        count: plain.length,
+        error,
+      });
+    }
+  }
+  for (const input of inputs.filter(docMetricOf)) {
+    await logActionEvent(input);
+  }
+}
+
 export async function logActionEvent(
   input: LogActionEventInput,
 ): Promise<void> {
   const now = new Date();
-  const context = resolveContext(input.context);
-  const payload = withScopeAgent(input.payload);
-  const docMetric =
-    input.docMetric ?? getDocMetricFromEventType(input.eventType);
-  const shouldTrackDocMetrics = Boolean(input.relatedDocId && docMetric);
+  const docMetric = docMetricOf(input);
 
   try {
     await prisma.$transaction(async (tx) => {
-      await tx.actionEvent.create({
-        data: {
-          eventType: input.eventType,
-          actorId: context.actorId,
-          actorType: context.actorType,
-          entityType: input.entityType,
-          entityId: input.entityId ?? null,
-          relatedDocId: input.relatedDocId ?? null,
-          sessionId: context.sessionId,
-          requestId: context.requestId,
-          payload: payload ?? undefined,
-        },
-      });
+      await tx.actionEvent.create({ data: eventRow(input) });
 
-      if (!shouldTrackDocMetrics || !input.relatedDocId) return;
+      if (!docMetric || !input.relatedDocId) return;
       const date = startOfUtcDay(now);
       const increments =
         docMetric === "view"

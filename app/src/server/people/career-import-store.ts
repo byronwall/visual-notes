@@ -177,8 +177,9 @@ async function planRow(
 /** Every row's plan, with nothing written. */
 export async function previewCareerImport(collectionId: string) {
   const rows = await readRows(collectionId);
-  const plans: CareerPlan[] = [];
-  for (const row of rows) plans.push(await planRow(prisma, row.id, row.values));
+  const plans = await Promise.all(
+    rows.map((row) => planRow(prisma, row.id, row.values)),
+  );
   return summarize(plans);
 }
 

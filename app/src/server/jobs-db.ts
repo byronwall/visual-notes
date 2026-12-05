@@ -159,28 +159,11 @@ class JobsDb {
   }
 
   async listActiveJobs(): Promise<Job[]> {
-    const dir = getJobsDirPath();
-    try {
-      const entries = await readdir(dir, { withFileTypes: true });
-      const files = entries
-        .filter((e) => e.isFile() && e.name.endsWith(".json"))
-        .map((e) => e.name.slice(0, -".json".length));
-
-      const jobs: Job[] = [];
-      for (const jobId of files) {
-        const job = await this.readJobFile(jobId);
-        if (job && isActiveStage(job.stage)) {
-          jobs.push(job);
-        }
-      }
-      return jobs.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-    } catch (err: unknown) {
-      const nodeErr = err as { code?: string };
-      if (nodeErr?.code === "ENOENT") return [];
-      throw err;
-    }
+    const jobs = await this.listAllJobs();
+    return jobs.filter((job) => isActiveStage(job.stage));
   }
 
+  /** Every job on disk, newest first. The files are read in parallel. */
   async listAllJobs(): Promise<Job[]> {
     const dir = getJobsDirPath();
     try {
@@ -189,14 +172,12 @@ class JobsDb {
         .filter((e) => e.isFile() && e.name.endsWith(".json"))
         .map((e) => e.name.slice(0, -".json".length));
 
-      const jobs: Job[] = [];
-      for (const jobId of files) {
-        const job = await this.readJobFile(jobId);
-        if (job) {
-          jobs.push(job);
-        }
-      }
-      return jobs.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      const jobs = await Promise.all(
+        files.map((jobId) => this.readJobFile(jobId)),
+      );
+      return jobs
+        .filter((job): job is Job => job !== null)
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     } catch (err: unknown) {
       const nodeErr = err as { code?: string };
       if (nodeErr?.code === "ENOENT") return [];

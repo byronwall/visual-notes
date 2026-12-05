@@ -154,13 +154,15 @@ const normalizeListSortOrders = async () => {
     orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
   });
 
-  for (const [index, list] of lists.entries()) {
-    await prisma.taskList.update({
-      where: { id: list.id },
-      data: { sortOrder: index },
-      select: { id: true },
-    });
-  }
+  await prisma.$transaction(
+    lists.map((list, index) =>
+      prisma.taskList.update({
+        where: { id: list.id },
+        data: { sortOrder: index },
+        select: { id: true },
+      }),
+    ),
+  );
 };
 
 export async function createTaskList(
