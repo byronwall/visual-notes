@@ -223,13 +223,17 @@ const movedOrder = (id: string, parentId: string | null, ctx: EditContext) => {
   return lastOrder + 1 + queued;
 };
 
-/** One edit's new values. Problems go to `issues`; an accepted move updates `ctx`. */
+/**
+ * One edit's new values. Problems go to `issues`; a move updates `ctx` only
+ * when the whole edit is valid.
+ */
 const planCardEdit = (
   { id, stream, fields, kind, parentId, ...text }: CardEditInput,
   type: string,
   ctx: EditContext,
   issues: string[],
 ): CardFields => {
+  const issueCount = issues.length;
   const after = cleanFields(text);
   if (kind !== undefined) {
     const declared = kind ? ctx.kinds.get(kind) : null;
@@ -254,10 +258,8 @@ const planCardEdit = (
   if (fields !== undefined) after.fields = normalizeFields(fields ?? undefined);
   if (parentId === undefined) return after;
   const issue = moveIssue(id, parentId, ctx.parentOf);
-  if (issue) {
-    issues.push(issue);
-    return after;
-  }
+  if (issue) issues.push(issue);
+  if (issues.length > issueCount) return after;
   after.parentId = parentId;
   // Later moves in this batch check for loops against this one.
   ctx.parentOf.set(id, parentId);
@@ -303,7 +305,8 @@ export const editCards = async (
       movedTo: new Map(),
     };
     const issues: string[] = [];
-    const edits: CardEdit[] = [];
+    // One before/after pair per card; a later edit to the same card merges in.
+    const staged = new Map<string, CardEdit>();
     for (const edit of input.edits) {
       const { id } = edit;
       const card = byId.get(id);
@@ -311,18 +314,27 @@ export const editCards = async (
         issues.push(`no card "${id}" in this topic`);
         continue;
       }
+      const issueCount = issues.length;
       const after = planCardEdit(edit, card.type, ctx, issues);
+      if (issues.length > issueCount) continue;
       if (!Object.keys(after).length) {
         issues.push(`edit for "${id}" changes nothing (title cannot be empty)`);
         continue;
       }
       const current = card as unknown as Record<string, unknown>;
+      const prior = staged.get(id)?.after;
+      if (sameFields({ ...current, ...prior }, after)) continue;
+      const merged = { ...prior, ...after };
       const before = Object.fromEntries(
-        Object.keys(after).map((key) => [key, current[key] ?? null]),
+        Object.keys(merged).map((key) => [key, current[key] ?? null]),
       ) as CardFields;
-      if (!sameFields(current, after)) edits.push({ id, before, after });
+      staged.set(id, { id, before, after: merged });
     }
     if (issues.length) throw new ResearchIngestError(issues);
+    // Edits that put a card back as it was write nothing.
+    const edits = [...staged.values()].filter(
+      ({ before, after }) => !sameFields(before, after),
+    );
     if (!edits.length)
       throw new ResearchIngestError(["every edit matches the card already"]);
     for (const edit of edits) {
