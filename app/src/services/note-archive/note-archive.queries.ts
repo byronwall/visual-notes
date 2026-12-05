@@ -16,7 +16,7 @@ export type ArchivedNote = {
   into: { id: string; title: string } | null;
 };
 
-export type ArchivedNotesData = {
+type ArchivedNotesData = {
   retentionDays: number;
   notes: ArchivedNote[];
 };
@@ -54,7 +54,7 @@ export const fetchArchivedNotes = query(
   "note-archive-list",
 );
 
-export type NoteTombstone = {
+type NoteTombstone = {
   id: string;
   title: string;
   deletedAt: string;

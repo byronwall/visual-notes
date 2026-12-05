@@ -1,7 +1,7 @@
 import { createMemo, splitProps } from "solid-js";
 import { Input } from "~/components/ui/input";
 
-export type DateInputProps = {
+type DateInputProps = {
   id?: string;
   value?: string;
   onChange: (value: string | undefined) => void;

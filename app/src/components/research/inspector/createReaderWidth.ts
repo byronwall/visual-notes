@@ -5,10 +5,10 @@ import { createSignal, onMount } from "solid-js";
 // after mount because only the browser knows it.
 
 const KEY = "research-reader-width";
-export const READER_MIN = 280;
+const READER_MIN = 280;
 const viewportMax = () => Math.max(READER_MIN, Math.min(1200, Math.round(window.innerWidth * 0.7)));
 
-export const clampReaderWidth = (width: number, max: number) =>
+const clampReaderWidth = (width: number, max: number) =>
   Math.round(Math.min(Math.max(width, READER_MIN), Math.max(READER_MIN, max)));
 
 export const createReaderWidth = () => {

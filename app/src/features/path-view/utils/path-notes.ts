@@ -8,7 +8,7 @@ export type PathNote = {
   updatedAt: string;
 };
 
-export type PathNoteGroup = {
+type PathNoteGroup = {
   /** Full path of the immediate child this group rolls up to ("" = the page path itself). */
   groupPath: string;
   notes: PathNote[];

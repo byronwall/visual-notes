@@ -3,7 +3,7 @@ import { onCleanup, onMount } from "solid-js";
 const PAN_STEP_PX = 80;
 const ZOOM_STEP = 1.4;
 
-export type CanvasKeyboardActions = {
+type CanvasKeyboardActions = {
   focusSearch: () => void;
   fit: () => void;
   zoomBy: (factor: number) => void;

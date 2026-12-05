@@ -119,16 +119,16 @@ export const assignStreams = (graph: Graph): StreamAssignment => {
   return { columns, streamOf, topicCriteria };
 };
 
-export type LintOptions = {
+type LintOptions = {
   /** Only judge these cards (a write's new or edited cards); topic-wide checks still run. */
   cardIds?: ReadonlySet<string>;
   relations?: TopicRelations;
   assignment?: StreamAssignment;
 };
 
-export const TITLE_SOFT_MAX = 80;
-export const GIST_BODY_THRESHOLD = 280;
-export const FANOUT_SOFT_MAX = 8;
+const TITLE_SOFT_MAX = 80;
+const GIST_BODY_THRESHOLD = 280;
+const FANOUT_SOFT_MAX = 8;
 
 const quote = (cards: ResearchCard[], limit = 3) => {
   const names = cards

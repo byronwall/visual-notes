@@ -39,14 +39,14 @@ export type DocArchiveInfo = {
   into: { id: string; title: string } | null;
 };
 
-export type DocPreview = {
+type DocPreview = {
   id: string;
   path?: string | null;
   meta?: Record<string, unknown> | null;
   previewText: string;
 };
 
-export type PathNoteCard = {
+type PathNoteCard = {
   id: string;
   title: string;
   path?: string | null;
@@ -54,25 +54,25 @@ export type PathNoteCard = {
   updatedAt: string;
 };
 
-export type PathPageData = {
+type PathPageData = {
   path: string;
   totalCount: number;
   notes: PathNoteCard[];
   childPaths: { path: string; count: number }[];
 };
 
-export type RelatedPathNotesData = {
+type RelatedPathNotesData = {
   path: string;
   notes: PathNoteCard[];
 };
 
-export type PathDiscoveryItem = {
+type PathDiscoveryItem = {
   path: string;
   count: number;
   lastViewedAt?: string;
 };
 
-export type PathDiscoveryData = {
+type PathDiscoveryData = {
   recentlyViewed: PathDiscoveryItem[];
   highCount: PathDiscoveryItem[];
 };

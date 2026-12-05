@@ -1,5 +1,5 @@
 export const MS_PER_MINUTE = 60_000;
-export const MS_PER_HOUR = 60 * MS_PER_MINUTE;
+const MS_PER_HOUR = 60 * MS_PER_MINUTE;
 export const MS_PER_DAY = 24 * MS_PER_HOUR;
 
 export const addDays = (date: Date, days: number) => {
@@ -84,7 +84,7 @@ export const parseDateInput = (value: string) => {
   return date;
 };
 
-export const parseTimeInput = (value: string) => {
+const parseTimeInput = (value: string) => {
   const [hoursRaw, minutesRaw] = value.split(":").map(Number);
   const hours = Number.isFinite(hoursRaw) ? hoursRaw : 0;
   const minutes = Number.isFinite(minutesRaw) ? minutesRaw : 0;

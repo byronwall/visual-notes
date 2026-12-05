@@ -13,7 +13,7 @@ export type ChunkerConfig =
       CHUNK_MIN_MAX_TOKENS?: { size: number; overlap: number };
     };
 
-export type Chunk = Section & {
+type Chunk = Section & {
   orderIndex: number;
   charCount: number;
   tokenCount?: number;

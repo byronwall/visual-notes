@@ -5,7 +5,7 @@ import {
   RESEARCH_LINK_KINDS,
 } from "./research.types";
 
-export const MAX_INGEST_CARDS = 500;
+const MAX_INGEST_CARDS = 500;
 
 /**
  * A reference inside an ingest payload. Either an explicit `ref` declared on a
@@ -14,10 +14,10 @@ export const MAX_INGEST_CARDS = 500;
  */
 const refString = z.string().trim().min(1).max(200);
 
-export const GIST_MAX = 600;
+const GIST_MAX = 600;
 
 /** Field values arrive as text, numbers, or booleans and are stored as text. */
-export const fieldsSchema = z
+const fieldsSchema = z
   .record(
     z.string().trim().min(1).max(40),
     z.union([z.string().max(500), z.number(), z.boolean(), z.null()]),
@@ -56,7 +56,7 @@ const cardTypeWithoutSummary = z.enum(
   },
 );
 
-export const ingestCardSchema: z.ZodType<IngestCardInput> = z.lazy(() =>
+const ingestCardSchema: z.ZodType<IngestCardInput> = z.lazy(() =>
   z.object({
     type: cardTypeWithoutSummary.optional(),
     title: z.string().trim().min(1).max(300),
@@ -78,13 +78,13 @@ export const ingestCardSchema: z.ZodType<IngestCardInput> = z.lazy(() =>
   }),
 );
 
-export const ingestLinkSchema = z.object({
+const ingestLinkSchema = z.object({
   from: refString,
   to: refString,
   kind: z.enum(RESEARCH_LINK_KINDS).optional(),
 });
 
-export const ingestSummarySchema = z.object({
+const ingestSummarySchema = z.object({
   /** Lets a later summary cover this one (nested summary layers). */
   ref: refString
     .refine((value) => !value.startsWith("$"), {

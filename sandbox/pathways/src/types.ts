@@ -35,7 +35,7 @@ export type PNode = {
   weight?: "key" | "noise";
 };
 
-export type PEdge = { from: string; to: string };
+type PEdge = { from: string; to: string };
 
 /** Map-wide goals and vibes. Every agent prompt includes them. */
 export type MapContext = {
@@ -59,7 +59,7 @@ export type PlanTask = {
   absorbed?: boolean;
 };
 
-export type Plan = { createdAt: string; summary: string; tasks: PlanTask[] };
+type Plan = { createdAt: string; summary: string; tasks: PlanTask[] };
 
 export type PMap = {
   id: string;

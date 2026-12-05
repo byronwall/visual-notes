@@ -260,7 +260,7 @@ function ResearchSection(props: { n: PNode }) {
   );
 }
 
-export function EdgeList(props: { ids: string[]; title: (id: string) => string; onRemove: (id: string) => void }) {
+function EdgeList(props: { ids: string[]; title: (id: string) => string; onRemove: (id: string) => void }) {
   return (
     <ul class="edge-list">
       <For each={props.ids}>

@@ -5,7 +5,7 @@ import type { MapKind, MapNode, MapSide, MapTree } from "./map-model";
 // here measures the DOM. A branch sits at the middle of its own block, so
 // opening it pushes its neighbours apart evenly and never touches the other side.
 
-export const NODE_SIZE: Record<MapKind, { w: number; h: number }> = {
+const NODE_SIZE: Record<MapKind, { w: number; h: number }> = {
   root: { w: 248, h: 116 },
   stream: { w: 248, h: 72 },
   section: { w: 116, h: 28 },

@@ -6,7 +6,7 @@ import type { Node as PMNode } from "@tiptap/pm/model";
 
 type Segment = { start: number; pos: number; length: number };
 
-export type BlockText = {
+type BlockText = {
   text: string;
   /** Document position of a text offset (end offsets map past the last char). */
   posAt: (offset: number) => number;

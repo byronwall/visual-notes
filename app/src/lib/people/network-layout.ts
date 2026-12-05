@@ -4,7 +4,7 @@
 
 export type NetPerson = { id: string; displayName: string; hops: number };
 export type NetEdge = { id: string; from: string; to: string; label: string };
-export type PlacedPerson = NetPerson & { x: number; y: number };
+type PlacedPerson = NetPerson & { x: number; y: number };
 
 const RING = [0, 190, 360];
 

@@ -2,7 +2,7 @@ import { useSearchParams } from "@solidjs/router";
 import { createMemo } from "solid-js";
 import type { ActivityTimelineFilter } from "~/services/activity/activity.types";
 
-export const ADVANCED_FILTER_KEYS = [
+const ADVANCED_FILTER_KEYS = [
   "event",
   "actor",
   "doc",

@@ -1,6 +1,6 @@
 import type { PropertyConfig, PropertyKind } from "~/lib/collections/types";
 
-export type PropertyPreset = {
+type PropertyPreset = {
   key: string;
   label: string;
   kind: PropertyKind;

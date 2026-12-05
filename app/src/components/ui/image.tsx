@@ -17,7 +17,7 @@ interface ImageOptions {
   alignment?: SystemStyleObject['objectPosition'] | undefined
 }
 
-export interface ImageProps extends HTMLStyledProps<'img'>, ImageOptions {}
+interface ImageProps extends HTMLStyledProps<'img'>, ImageOptions {}
 
 const StyledImage = styled('img')
 

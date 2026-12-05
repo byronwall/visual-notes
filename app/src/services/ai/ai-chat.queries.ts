@@ -5,7 +5,7 @@ import { getMagicUserIdFromEvent } from "~/services/ai/ai-auth";
 
 export type ChatThreadStatus = $Enums.ChatThreadStatus;
 
-export type ChatMessageRole = $Enums.ChatMessageRole;
+type ChatMessageRole = $Enums.ChatMessageRole;
 
 export type ChatThreadPreview = {
   id: string;
@@ -42,7 +42,7 @@ export type ChatThreadDetail = {
   }>;
 };
 
-export type ChatThreadsQuery = { limit?: number };
+type ChatThreadsQuery = { limit?: number };
 
 export const fetchChatThreads = query(
   async (input: ChatThreadsQuery = {}): Promise<ChatThreadPreview[]> => {

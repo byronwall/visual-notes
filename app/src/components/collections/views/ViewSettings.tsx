@@ -19,7 +19,7 @@ import { fitContent } from "../popover-styles";
 import { PropertyKindIcon } from "../PropertyKindIcon";
 import { OptionChip } from "../values/OptionChip";
 
-export const settingsBtn = css({
+const settingsBtn = css({
   display: "inline-flex",
   alignItems: "center",
   gap: "1.5",
@@ -41,7 +41,7 @@ const iconBtn = css({
 });
 
 /** A toolbar button that opens a small settings popover. */
-export const SettingsPopover = (props: {
+const SettingsPopover = (props: {
   icon: JSX.Element;
   label: JSX.Element;
   children: JSX.Element;

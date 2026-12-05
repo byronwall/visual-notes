@@ -1,7 +1,7 @@
 import { query } from "@solidjs/router";
 import { prisma } from "~/server/db";
 
-export type EmbeddingRunSummary = {
+type EmbeddingRunSummary = {
   id: string;
   model: string;
   dims: number;
@@ -10,7 +10,7 @@ export type EmbeddingRunSummary = {
   count: number;
 };
 
-export type EmbeddingRunDetail = {
+type EmbeddingRunDetail = {
   id: string;
   model: string;
   dims: number;
@@ -28,7 +28,7 @@ export type EmbeddingRunDetail = {
   };
 };
 
-export type EmbeddingRunQuery = {
+type EmbeddingRunQuery = {
   id: string;
   includeDocs?: boolean;
   limit?: number;
@@ -36,7 +36,7 @@ export type EmbeddingRunQuery = {
   titleQuery?: string;
 };
 
-export type EmbeddingRunsQuery = { limit?: number };
+type EmbeddingRunsQuery = { limit?: number };
 
 export type DocSectionItem = {
   id: string;
@@ -47,7 +47,7 @@ export type DocSectionItem = {
   embedded?: boolean;
 };
 
-export type DocSectionsQuery = { docId: string; runId?: string };
+type DocSectionsQuery = { docId: string; runId?: string };
 
 export const fetchEmbeddingRuns = query(
   async (input: EmbeddingRunsQuery = {}): Promise<EmbeddingRunSummary[]> => {

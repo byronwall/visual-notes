@@ -1,6 +1,6 @@
 import type { JSONContent } from "@tiptap/core";
 
-export function parseDelimited(
+function parseDelimited(
   text: string,
   delimiterHint?: "," | "\t"
 ): string[][] {

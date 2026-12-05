@@ -25,7 +25,7 @@ type State = {
   decorations: DecorationSet;
 };
 
-export type AnnotationLayerInput = {
+type AnnotationLayerInput = {
   annotations: AnnotationView[];
   colors: Record<string, AnnotationColor>;
   activeId: string | null;

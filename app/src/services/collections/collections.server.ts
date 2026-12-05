@@ -114,7 +114,7 @@ export async function requireCollection(id: string) {
 export const newOptionId = () =>
   `opt_${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36).slice(-3)}`;
 
-export const defaultStatusOptions = (): SelectOption[] => [
+const defaultStatusOptions = (): SelectOption[] => [
   { id: newOptionId(), name: "Not started", color: "gray", group: "todo" },
   { id: newOptionId(), name: "In progress", color: "blue", group: "doing" },
   { id: newOptionId(), name: "Done", color: "green", group: "done" },

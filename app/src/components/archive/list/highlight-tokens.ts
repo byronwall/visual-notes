@@ -1,4 +1,4 @@
-export type HighlightPart = { text: string; match: boolean };
+type HighlightPart = { text: string; match: boolean };
 
 /** Splits text into matched/unmatched parts for each whitespace-separated query token (case-insensitive). */
 export function splitByTokens(text: string, query: string): HighlightPart[] {

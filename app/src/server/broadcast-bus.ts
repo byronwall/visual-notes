@@ -45,7 +45,7 @@ const entryFor = (name: string): BusEntry => {
   return entry;
 };
 
-export type BroadcastBus<T> = {
+type BroadcastBus<T> = {
   publish: (payload: T) => void;
   subscribe: (listener: Listener<T>) => () => void;
 };

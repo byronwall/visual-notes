@@ -1,6 +1,6 @@
 import type { Editor, JSONContent } from "@tiptap/core";
 
-export type RemoteApplyResult = "applied" | "unchanged" | "deferred";
+type RemoteApplyResult = "applied" | "unchanged" | "deferred";
 
 /**
  * Brings the editor to `next` by replacing only the range that differs, so

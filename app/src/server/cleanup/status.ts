@@ -9,7 +9,7 @@ import { countStalePairs } from "./regroup";
 
 const WEEK_MS = 7 * 24 * 60 * 60_000;
 
-export type SpendWindow = { calls: number; tokens: number };
+type SpendWindow = { calls: number; tokens: number };
 
 export type CleanupStatus = {
   provider: string | null;
@@ -27,7 +27,7 @@ export type CleanupStatus = {
 /** Which explicit actions on a note spend money, and on what model. */
 export type PaidActions = { draft: boolean; link: boolean; model: string };
 
-export const isPaidProvider = (provider: string | null) =>
+const isPaidProvider = (provider: string | null) =>
   provider === "jev" || provider === "openai";
 
 export function paidActions(): PaidActions {

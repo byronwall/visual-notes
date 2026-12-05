@@ -55,7 +55,7 @@ const authPathFor = (base) => {
 };
 
 /** @param {import("@playwright/test").Page} page */
-export const waitForAppReady = (page) =>
+const waitForAppReady = (page) =>
   page.waitForSelector('html[data-app-hydrated="true"]', {
     state: "attached",
     timeout: READY_TIMEOUT_MS,

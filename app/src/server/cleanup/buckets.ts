@@ -21,13 +21,13 @@ export const CLEANUP_BUCKETS = [
 
 export type CleanupBucket = (typeof CLEANUP_BUCKETS)[number];
 
-export type BucketResult = {
+type BucketResult = {
   bucket: CleanupBucket;
   /** Probability behind the bucket; the queue sorts on it, highest first. */
   confidence: number;
 };
 
-export const THRESHOLDS = {
+const THRESHOLDS = {
   problem: 0.7,
   expiredAnchor: 0.6,
   todo: 0.8,

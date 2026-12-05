@@ -52,7 +52,7 @@ export type GraphOps = {
   remove?: string[];
 };
 
-export type OpsResult = {
+type OpsResult = {
   graph: PathwayGraph;
   /** New node ids, plus merge survivors. */
   added: string[];

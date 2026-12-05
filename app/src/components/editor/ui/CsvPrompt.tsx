@@ -1,6 +1,6 @@
 import { usePasteChoicePrompt } from "./usePasteChoicePrompt";
 
-export type Choice = "table" | "text" | "cancel";
+type Choice = "table" | "text" | "cancel";
 
 export function useCsvPrompt() {
   return usePasteChoicePrompt<Choice>({

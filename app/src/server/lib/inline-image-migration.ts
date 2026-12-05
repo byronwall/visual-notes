@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
 
-export const DEFAULT_DOC_IMAGE_URL_PREFIX = "/api/doc-images";
+const DEFAULT_DOC_IMAGE_URL_PREFIX = "/api/doc-images";
 const DOC_IMAGE_NAME_REGEX = /^[a-f0-9]{64}\.[a-z0-9]+$/i;
 const execFileAsync = promisify(execFile);
 
@@ -30,7 +30,7 @@ export function isValidDocImageName(name: string): boolean {
   return DOC_IMAGE_NAME_REGEX.test(name);
 }
 
-export function contentTypeForDocImageExtension(ext: string): string {
+function contentTypeForDocImageExtension(ext: string): string {
   switch (ext.toLowerCase()) {
     case "png":
       return "image/png";

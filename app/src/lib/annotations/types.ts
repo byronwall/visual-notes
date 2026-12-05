@@ -37,7 +37,7 @@ export type AnnotationTypeView = {
 
 export type RequestStatus = "open" | "claimed" | "ready" | "closed";
 
-export type AnnotationMessageView = {
+type AnnotationMessageView = {
   id: string;
   author: string;
   body: string;

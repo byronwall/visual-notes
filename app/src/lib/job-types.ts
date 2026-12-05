@@ -29,7 +29,7 @@ export type Job = {
   resultSessionId: string | null;
 };
 
-export type EtaBand = {
+type EtaBand = {
   min: number;
   max: number;
   label: string;
@@ -44,7 +44,7 @@ export const JOB_ETA_BANDS: Record<JobType, EtaBand> = {
   umap_retrain: { min: 30000, max: 300000, label: "Usually ~30s-5min" },
 };
 
-export const STAGE_PROGRESS: Record<JobStage, number> = {
+const STAGE_PROGRESS: Record<JobStage, number> = {
   pending: 0,
   extract: 15,
   analyze: 40,

@@ -52,7 +52,7 @@ const timeClass = css({
 });
 
 /** "now", "4m", "3h", "2d": the sidebar has no room for "ago". */
-export const compactAge = (iso: string, now: number) =>
+const compactAge = (iso: string, now: number) =>
   now - new Date(iso).getTime() < 60_000
     ? "now"
     : formatRelativeTime(iso, now).replace(" ago", "");

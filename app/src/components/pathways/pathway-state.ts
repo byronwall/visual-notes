@@ -23,7 +23,7 @@ import {
 } from "~/services/pathways/pathways.actions";
 
 /** What the last agent run (or outside edit) changed. Stays until the next change or dismiss. */
-export type Change = {
+type Change = {
   label: string;
   summary: string;
   ms?: number;

@@ -88,7 +88,7 @@ export async function regenerateUmapRegions(
   return snapshot;
 }
 
-export async function loadRegionPoints(
+async function loadRegionPoints(
   runId: string
 ): Promise<RegionPointRow[]> {
   const rows = await prisma.umapPoint.findMany({

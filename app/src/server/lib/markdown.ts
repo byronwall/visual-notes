@@ -117,7 +117,7 @@ export function looksLikeMarkdown(input: string): boolean {
   return false;
 }
 
-export function getSanitizeOptions(): IOptions {
+function getSanitizeOptions(): IOptions {
   // Centralized sanitize-html options used across the app
   return {
     allowedTags: sanitizeHtml.defaults.allowedTags.concat([

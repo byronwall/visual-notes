@@ -108,7 +108,7 @@ export async function readAudioRange(
   }
 }
 
-export type ByteRange = { start: number; end: number };
+type ByteRange = { start: number; end: number };
 
 /** Parse a single `bytes=` Range header; null means serve the whole file. */
 export function parseByteRange(

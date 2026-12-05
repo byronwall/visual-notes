@@ -14,7 +14,7 @@ export type Cell<V> = {
   next: V | undefined;
 };
 
-export const cellKey = (rowId: string, field: string) => `${rowId}:${field}`;
+const cellKey = (rowId: string, field: string) => `${rowId}:${field}`;
 
 const same = (a: unknown, b: unknown) =>
   a === b || JSON.stringify(a) === JSON.stringify(b);

@@ -1,6 +1,6 @@
 type Point = { x: number; y: number };
 
-export type WorldBounds = {
+type WorldBounds = {
   minX: number;
   minY: number;
   maxX: number;

@@ -29,7 +29,7 @@ function selectionQuote(context: Record<string, unknown> | null) {
   return typeof text === "string" && text.trim() ? text.trim() : null;
 }
 
-export type ArchiveNoteItemProps = {
+type ArchiveNoteItemProps = {
   note: ArchivedPageNoteItem;
   onNoteCommit: (noteText: string) => Promise<void>;
   onDelete: () => Promise<void>;

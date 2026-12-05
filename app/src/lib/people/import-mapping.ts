@@ -16,7 +16,7 @@ export const IMPORT_FIELDS = [
   "contexts",
   "summary",
 ] as const;
-export type ImportField = (typeof IMPORT_FIELDS)[number];
+type ImportField = (typeof IMPORT_FIELDS)[number];
 
 export const IMPORT_FIELD_LABELS: Record<ImportField, string> = {
   externalKey: "Stable id",

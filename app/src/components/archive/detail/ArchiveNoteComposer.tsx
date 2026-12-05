@@ -11,7 +11,7 @@ import { Textarea } from "~/components/ui/textarea";
 export type NoteDraft = { text: string; imageUrl: string; error?: string };
 
 /** Grows the textarea with its content so the whole note stays visible. */
-export function autosize(element: HTMLTextAreaElement) {
+function autosize(element: HTMLTextAreaElement) {
   element.style.height = "auto";
   element.style.height = `${element.scrollHeight + 2}px`;
 }

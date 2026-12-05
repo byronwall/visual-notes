@@ -18,7 +18,7 @@ export type DocFileUploadResult = {
 const SRC_PATTERN = /^\/api\/doc-files\/([a-f0-9]{64})\/([^/?#]+)$/;
 
 /** Characters that would end a markdown link destination are encoded too. */
-export const encodeFileName = (name: string) =>
+const encodeFileName = (name: string) =>
   encodeURIComponent(name).replace(
     /[()'!*]/g,
     (ch) => `%${ch.charCodeAt(0).toString(16).toUpperCase()}`,

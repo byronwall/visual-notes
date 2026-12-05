@@ -1,7 +1,7 @@
 import { hashNode } from "./ids";
 import type { NoteDoc, NoteNode } from "./types";
 
-export type MergeInput = {
+type MergeInput = {
   /** Hash of each top-level block as the saving client last saw it. */
   baseHashes: Record<string, string>;
   /** The client's document being saved. */
@@ -10,7 +10,7 @@ export type MergeInput = {
   theirs: NoteDoc;
 };
 
-export type MergeResult = {
+type MergeResult = {
   doc: NoteDoc;
   /** Ids changed differently on both sides; the incoming version won. */
   conflicts: string[];

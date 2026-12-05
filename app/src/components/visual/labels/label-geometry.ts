@@ -82,10 +82,10 @@ export function computeLabelBox(args: {
   };
 }
 
-export type LabelBox = ReturnType<typeof computeLabelBox>;
+type LabelBox = ReturnType<typeof computeLabelBox>;
 
 /** Distance a box must move on each axis to sit inside `bounds`. */
-export function measureShiftIntoBounds(box: Bounds, bounds: Bounds) {
+function measureShiftIntoBounds(box: Bounds, bounds: Bounds) {
   const shiftX =
     (box.minX < bounds.minX ? bounds.minX - box.minX : 0) +
     (box.maxX > bounds.maxX ? bounds.maxX - box.maxX : 0);
@@ -95,7 +95,7 @@ export function measureShiftIntoBounds(box: Bounds, bounds: Bounds) {
   return { shiftX, shiftY };
 }
 
-export function shiftLabelBox(box: LabelBox, shiftX: number, shiftY: number) {
+function shiftLabelBox(box: LabelBox, shiftX: number, shiftY: number) {
   return {
     ...box,
     minX: box.minX + shiftX,

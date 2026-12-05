@@ -3,7 +3,7 @@ import { For, type JSX } from "solid-js";
 import { css } from "styled-system/css";
 import { HStack } from "styled-system/jsx";
 
-export const EVENTS_TABS = [
+const EVENTS_TABS = [
   { label: "Upcoming", href: "/events" },
   { label: "Calendar", href: "/events/calendar" },
   { label: "Map", href: "/events/map" },

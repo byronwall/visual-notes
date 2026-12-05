@@ -1,6 +1,6 @@
 import type { Editor } from "@tiptap/core";
 
-export type SelectionContext = {
+type SelectionContext = {
   hasSelection: boolean;
   selectionText: string;
   selectionHtml: string | null;
@@ -44,7 +44,7 @@ function htmlFromRange(editor: Editor, from: number, to: number): string {
   }
 }
 
-export function stripImagesFromHtml(html: string): string {
+function stripImagesFromHtml(html: string): string {
   // Remove <img ...> tags; keep other content intact
   return html.replace(/<img\b[^>]*>/gi, "");
 }

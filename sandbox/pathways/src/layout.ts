@@ -5,7 +5,7 @@ import type { PMap, PNode } from "./types";
 /** Noise and dropped nodes shrink to one line; important nodes grow. Nothing is hidden. */
 export const isFaint = (n: PNode) => n.weight === "noise" || n.status === "dropped";
 
-export function nodeWidth(n: PNode, far = false) {
+function nodeWidth(n: PNode, far = false) {
   if (far) return n.weight === "key" ? 440 : isFaint(n) ? 260 : 360;
   return n.weight === "key" ? 288 : isFaint(n) ? 184 : 232;
 }
@@ -14,8 +14,8 @@ export function nodeWidth(n: PNode, far = false) {
  * Far-zoom cards hold the title only, sized for about 14px on screen at
  * FAR_K zoom. Cards with badges keep room for one badge row.
  */
-export const FAR_K = 0.4;
-export function farHeight(n: PNode, paths: number) {
+const FAR_K = 0.4;
+function farHeight(n: PNode, paths: number) {
   const pad = 6;
   if (isFaint(n)) return 2 * pad + (14 / FAR_K) * 0.8 * 1.2;
   const size = (n.weight === "key" ? 16 : 14) / FAR_K;
@@ -27,7 +27,7 @@ export function farHeight(n: PNode, paths: number) {
 }
 
 /** Card height from text length. The card uses this fixed height, so layout and render agree. */
-export function nodeHeight(n: PNode) {
+function nodeHeight(n: PNode) {
   if (isFaint(n)) return 8 + 12 + 17 + 8;
   const key = n.weight === "key";
   const lineH = key ? 21 : 19;

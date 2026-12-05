@@ -46,9 +46,9 @@ import {
   updateView,
 } from "~/services/collections/collections.actions";
 
-export type ViewSaveState = "idle" | "saving" | "saved" | "error";
+type ViewSaveState = "idle" | "saving" | "saved" | "error";
 
-export type CollectionState = {
+type CollectionState = {
   collection: CollectionBundle["collection"];
   properties: CollectionProperty[];
   views: CollectionView[];

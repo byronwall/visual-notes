@@ -7,7 +7,7 @@ import type { UmapRegionItem } from "~/features/umap/region-types";
 
 const PREVIEW_NOTE_COUNT = 2;
 
-export type CanvasRegionRowProps = {
+type CanvasRegionRowProps = {
   region: UmapRegionItem;
   islandTitle: string | null;
   activityLabel: string | null;

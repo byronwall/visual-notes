@@ -14,10 +14,10 @@ export const PROPERTY_KINDS = [
 ] as const;
 export type PropertyKind = (typeof PROPERTY_KINDS)[number];
 
-export const TEXT_FORMATS = ["plain", "url", "email", "phone"] as const;
+const TEXT_FORMATS = ["plain", "url", "email", "phone"] as const;
 export type TextFormat = (typeof TEXT_FORMATS)[number];
 
-export const NUMBER_FORMATS = [
+const NUMBER_FORMATS = [
   "plain",
   "decimal",
   "percent",
@@ -163,7 +163,7 @@ export type FilterOperator = (typeof FILTER_OPERATORS)[number];
 
 export type SortRule = { propertyId: string; direction: "asc" | "desc" };
 
-export const AGGREGATIONS = [
+const AGGREGATIONS = [
   "none",
   "count",
   "count_empty",
@@ -178,7 +178,7 @@ export const AGGREGATIONS = [
 ] as const;
 export type Aggregation = (typeof AGGREGATIONS)[number];
 
-export type CoverSource = {
+type CoverSource = {
   source: "none" | "body" | "property";
   propertyId?: string;
 };

@@ -12,7 +12,7 @@ import { writeNoteContent } from "~/server/notes/note-write";
  * approve is always undoable from the archive page.
  */
 
-export type Destination =
+type Destination =
   | { kind: "new"; title: string; path: string | null }
   | { kind: "existing"; docId: string };
 
@@ -22,11 +22,7 @@ export const MONTH_DAY_YEAR: Intl.DateTimeFormatOptions = {
   year: "numeric",
 };
 
-export function sourceLine(
-  verb: string,
-  titles: string[],
-  when = new Date(),
-): string {
+function sourceLine(verb: string, titles: string[], when = new Date()): string {
   const list = titles.map((t) => `“${t}”`).join(", ");
   return `_${verb} from ${list} on ${when.toLocaleDateString("en-US", MONTH_DAY_YEAR)}._`;
 }

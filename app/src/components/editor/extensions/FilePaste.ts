@@ -17,7 +17,7 @@ import { imageFilesFromTransfer } from "../images/transferImages";
 // transfer go to ImagePaste so they show inline. CSV/TSV files alone are left
 // to CsvPaste, which offers to turn them into a table.
 
-export type FilePasteStorage = {
+type FilePasteStorage = {
   /** Uploads files at `pos` (default: cursor); pictures show inline. */
   insertFiles: (files: File[], pos?: number) => void;
   /** Opens the system file picker for any file type. */
@@ -55,7 +55,7 @@ function filesFromTransfer(dt: DataTransfer): File[] {
  * attachment (only pictures, a lone table file, or no files at all), so the
  * image, CSV, and HTML handlers run as before.
  */
-export function splitTransferFiles(
+function splitTransferFiles(
   dt: DataTransfer,
 ): { files: File[]; images: File[] } | null {
   const all = filesFromTransfer(dt);

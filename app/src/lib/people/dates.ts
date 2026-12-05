@@ -2,7 +2,7 @@
 // Byron's time zone, kept as YYYY-MM-DD strings end to end. The database
 // column is `date`; Prisma hands it back as UTC midnight.
 
-export const PEOPLE_TIME_ZONE = "America/Indiana/Indianapolis";
+const PEOPLE_TIME_ZONE = "America/Indiana/Indianapolis";
 
 const DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
 

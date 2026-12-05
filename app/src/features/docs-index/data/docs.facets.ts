@@ -20,7 +20,7 @@ export type FacetRow = {
 
 type Collection = { id: string; name: string; icon: string | null };
 
-export const UPDATED_WINDOWS = [1, 7, 30];
+const UPDATED_WINDOWS = [1, 7, 30];
 const DAY_MS = 24 * 60 * 60 * 1000;
 // Lists stay readable and the payload stays small on a note base with many
 // paths or meta values; the rail shows the top of each list.

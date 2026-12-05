@@ -27,7 +27,7 @@ export type MetaAction = z.infer<typeof metaActionSchema>;
 type MetaValue = Prisma.InputJsonValue | Prisma.NullableJsonNullValueInput;
 
 /** `add` keeps an existing key; `update` sets it; `remove` drops it. */
-export function applyMetaActions(
+function applyMetaActions(
   current: Prisma.JsonValue | null | undefined,
   actions: MetaAction[],
 ): Record<string, MetaValue> {

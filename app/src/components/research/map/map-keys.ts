@@ -1,7 +1,7 @@
 import type { MapLayout } from "./map-layout";
 import type { MapTree } from "./map-model";
 
-export type MapMove =
+type MapMove =
   | { to: string }
   | { toggle: string }
   | { activate: string }

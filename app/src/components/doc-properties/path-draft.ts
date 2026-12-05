@@ -1,4 +1,4 @@
-export type PathCount = { path: string; count: number };
+type PathCount = { path: string; count: number };
 
 export type PathDraft = {
   committed: string[];
@@ -6,7 +6,7 @@ export type PathDraft = {
 };
 
 /** Letters, digits, `-` and `_`. Any other run becomes one `-`. */
-export const normalizePathSegment = (raw: string) =>
+const normalizePathSegment = (raw: string) =>
   raw.replace(/[^\p{L}\p{N}_-]+/gu, "-").replace(/^-+|-+$/g, "");
 
 const typedSegments = (raw: string) =>

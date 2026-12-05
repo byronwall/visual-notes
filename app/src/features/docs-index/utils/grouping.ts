@@ -1,6 +1,6 @@
 import { ONE_DAY_MS, ONE_HOUR_MS, ONE_WEEK_MS } from "./time";
 
-export type UpdatedBucket = { key: string; label: string };
+type UpdatedBucket = { key: string; label: string };
 
 const ROLLING = [
   { key: "hour", label: "Last hour", maxAgeMs: ONE_HOUR_MS },
