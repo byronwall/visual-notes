@@ -9,7 +9,7 @@ import {
   toHtml,
   toMarkdown,
   toPlainText,
-} from "~/lib/note-content/convert";
+} from "~/lib/note-content/markdown";
 import { NOTE_SCHEMA_VERSION } from "~/lib/note-content/schema";
 import { stripIdTags } from "~/lib/note-content/markdown";
 import { isNoteDoc, type NoteDoc } from "~/lib/note-content/types";

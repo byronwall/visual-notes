@@ -2,7 +2,7 @@ import { EditorState } from "@tiptap/pm/state";
 import { describe, expect, it } from "vitest";
 import { blockHash } from "~/lib/annotations/block-hash";
 import type { ProposalOp } from "~/lib/annotations/types";
-import { noteSchema } from "~/lib/note-content/convert";
+import { noteSchema } from "~/lib/note-content/markdown";
 import type { NoteDoc, NoteNode } from "~/lib/note-content/types";
 import { proposalTransaction } from "./proposalTransaction";
 

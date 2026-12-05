@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { applyBlockOps, UnknownBlockError } from "./block-ops";
-import { fromMarkdown, normalizeNoteDoc, toMarkdown } from "./convert";
+import { fromMarkdown, normalizeNoteDoc, toMarkdown } from "./markdown";
 
 const doc = normalizeNoteDoc({
   type: "doc",

@@ -1,5 +1,5 @@
 import { hasBlockId } from "./block-ids";
-import { hashNode } from "./ids";
+import { hashNode } from "./markdown";
 import { nodeText } from "./markdown";
 import type { NoteDoc, NoteNode } from "./types";
 

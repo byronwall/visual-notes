@@ -1,7 +1,7 @@
 import { EditorState, TextSelection } from "@tiptap/pm/state";
 import { describe, expect, it } from "vitest";
 import type { AnnotationView } from "~/lib/annotations/types";
-import { noteSchema } from "~/lib/note-content/convert";
+import { noteSchema } from "~/lib/note-content/markdown";
 import {
   anchorChanges,
   annotationRanges,
