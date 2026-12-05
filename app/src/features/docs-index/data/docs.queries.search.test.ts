@@ -331,6 +331,20 @@ describe("searchDocs database candidates", () => {
     ).toEqual(["match"]);
   });
 
+  it("counts a plural word as found when the note has its singular", async () => {
+    findDocs
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([
+        { ...doc("singular", "<p>one camping trip</p>"), title: "Scout" },
+      ]);
+    expect(
+      (await searchDocs({ q: "scout trips" })).map((hit) => hit.id),
+    ).toEqual(["singular"]);
+    expect(findDocs.mock.calls[0]?.[0].where.OR[2].AND[1].OR).toContainEqual({
+      title: { contains: "trip", mode: "insensitive" },
+    });
+  });
+
   it("matches a word with dashes or dots against a split title", async () => {
     findDocs
       .mockResolvedValueOnce([])
