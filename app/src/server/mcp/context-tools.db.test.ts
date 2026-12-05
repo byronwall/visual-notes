@@ -545,4 +545,39 @@ describe.skipIf(!enabled)("context tools (database)", () => {
     expect(seen).toHaveLength(created.length);
     expect([...seen].sort()).toEqual([...created].sort());
   });
+
+  it("polls a batch larger than one page that shares one timestamp", async () => {
+    const client = await connect();
+    const note = await userNote(`Batch ${suffix}`);
+    // A bulk delete writes its events in one insert, so they share a time.
+    const createdAt = new Date(Date.now() - 30_000);
+    const rows = await prisma().actionEvent.createManyAndReturn({
+      data: Array.from({ length: 205 }, () => ({
+        createdAt,
+        eventType: "doc.update",
+        entityType: "doc",
+        entityId: note,
+        relatedDocId: note,
+        actorType: "chatgpt",
+        actorId: "chatgpt:test",
+      })),
+      select: { id: true },
+    });
+    const created = rows.map((row) => row.id);
+    eventIds.push(...created);
+    const seen: string[] = [];
+    let since = new Date(createdAt.getTime() - 1).toISOString();
+    for (let poll = 0; poll < 4; poll += 1) {
+      const answer = await call(client, "activity_query", {
+        noteId: note,
+        since,
+        limit: 200,
+      });
+      seen.push(...answer.json.events.map((e: Json) => e.id));
+      since = answer.json.pollSince;
+      if (!answer.json.truncated) break;
+    }
+    expect(seen).toHaveLength(created.length);
+    expect(new Set(seen)).toEqual(new Set(created));
+  });
 });

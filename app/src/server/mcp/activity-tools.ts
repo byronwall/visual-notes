@@ -41,7 +41,10 @@ export function registerActivityTools(tools: ToolRegistrar): void {
       description:
         "Activity events, newest first, as one-line summaries with ids. Defaults to the last 24 hours; filter by domain (doc = notes, time_block = time blocks, event = events and places, mcp = connector tool calls with outcome, duration, and the records each changed; left out unless asked for) or by noteId for one note's history. callId groups a tool call with the changes it made. pollSince is the since for the next poll; with since, a truncated answer holds the oldest events after it and pollSince continues from there, otherwise nextCursor pages back.",
       input: {
-        since: z.string().optional().describe("ISO date or date-time"),
+        since: z
+          .string()
+          .optional()
+          .describe("ISO date or date-time, or pollSince from the last answer"),
         until: z
           .string()
           .optional()
@@ -59,7 +62,11 @@ export function registerActivityTools(tools: ToolRegistrar): void {
       },
     },
     async ({ since, until, cursor, domain, noteId, limit }) => {
-      const from = parseSince(since, "since") ?? new Date(Date.now() - DAY_MS);
+      // A truncated poll's pollSince is "<createdAt>~<id>": the last event it
+      // returned. A plain date still works.
+      const [sinceAt, afterId] = since?.split(POLL_SEP) ?? [];
+      const from =
+        parseSince(sinceAt, "since") ?? new Date(Date.now() - DAY_MS);
       const to = parseSince(until, "until");
       const take = limit ?? 50;
       const filter = {
@@ -72,8 +79,11 @@ export function registerActivityTools(tools: ToolRegistrar): void {
       // A poll reads forward from since, so pollSince never passes events
       // that did not fit; a browse reads back from now.
       const polling = since !== undefined && !cursor && !until;
+      const after = afterId
+        ? { createdAt: from.toISOString(), id: afterId }
+        : undefined;
       const { events, truncated } = polling
-        ? await pollForward(filter, take)
+        ? await pollForward({ ...filter, after }, take)
         : await (async () => {
             const page = await listTimelineEvents({ ...filter, cursor, take });
             return { events: page, truncated: page.length === take };
@@ -105,18 +115,24 @@ export function registerActivityTools(tools: ToolRegistrar): void {
         truncated,
         nextCursor:
           truncated && !polling ? events[events.length - 1]!.id : null,
-        // Strictly after the newest event, so the next poll starts fresh.
-        pollSince: newest
-          ? new Date(new Date(newest).getTime() + 1).toISOString()
-          : (to ?? new Date()).toISOString(),
+        // A truncated poll continues after its newest event, even when more
+        // share its timestamp; otherwise strictly after the newest event.
+        pollSince:
+          truncated && polling
+            ? `${newest}${POLL_SEP}${events[0]!.id}`
+            : newest
+              ? new Date(new Date(newest).getTime() + 1).toISOString()
+              : (to ?? new Date()).toISOString(),
       };
     },
   );
 }
 
+const POLL_SEP = "~";
+
 /**
- * The oldest events after since, newest first. The page never ends part way
- * through one timestamp, so the next poll's since loses nothing.
+ * The oldest events after since, newest first. One extra row says whether
+ * more follow; the next poll resumes after the last (createdAt, id).
  */
 async function pollForward(
   filter: ActivityTimelineFilter,
@@ -127,23 +143,11 @@ async function pollForward(
     take: take + 1,
     oldestFirst: true,
   });
-  if (rows.length <= take) return { events: rows.reverse(), truncated: false };
-  let page = rows.slice(0, take);
-  const boundary = page[page.length - 1]!.createdAt;
-  if (rows[take]!.createdAt === boundary) {
-    const tied = await listTimelineEvents({
-      ...filter,
-      from: boundary,
-      to: boundary,
-      take: MAX_TIED,
-      oldestFirst: true,
-    });
-    page = [...page.filter((e) => e.createdAt !== boundary), ...tied];
-  }
-  return { events: page.reverse(), truncated: true };
+  return {
+    events: rows.slice(0, take).reverse(),
+    truncated: rows.length > take,
+  };
 }
-
-const MAX_TIED = 200;
 
 type Change = { type: string; entityId: string | null; noteId: string | null };
 
