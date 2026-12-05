@@ -23,7 +23,8 @@ const eventTypeFilterForDomain = (domain: string) =>
 export async function listTimelineEvents(
   input: ActivityTimelineFilter = {},
 ): Promise<ActionEventItem[]> {
-  const take = Math.max(1, Math.min(200, input.take ?? 50));
+  // 201: a caller asks for one row past a full page to see if more follow.
+  const take = Math.max(1, Math.min(201, input.take ?? 50));
   const from = parseIsoDate(input.from);
   const to = parseIsoDate(input.to);
   const cursor = input.cursor?.trim();
@@ -56,6 +57,17 @@ export async function listTimelineEvents(
       ...(to ? { lte: to } : {}),
     };
   }
+  const and: Record<string, unknown>[] = [];
+  const after = parseIsoDate(input.after?.createdAt);
+  if (after && input.after) {
+    and.push({
+      OR: [
+        { createdAt: { gt: after } },
+        { createdAt: after, id: { gt: input.after.id } },
+      ],
+    });
+  }
+  if (and.length) where.AND = and;
 
   const items = await prisma.actionEvent.findMany({
     where,

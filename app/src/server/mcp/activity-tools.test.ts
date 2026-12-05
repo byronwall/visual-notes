@@ -75,34 +75,37 @@ describe("activity_query", () => {
     );
   });
 
-  it("reads a truncated poll forward, so its pollSince skips nothing", async () => {
+  it("reads a truncated poll forward and resumes after its last event", async () => {
     mocks.listTimelineEvents.mockReset();
-    mocks.listTimelineEvents
-      .mockResolvedValueOnce([
-        event("e1", "2026-10-23T18:00:00.000Z"),
-        event("e2", "2026-10-23T18:10:00.000Z"),
-        event("e3", "2026-10-23T18:10:00.000Z"),
-      ])
-      .mockResolvedValueOnce([
-        event("e2", "2026-10-23T18:10:00.000Z"),
-        event("e3", "2026-10-23T18:10:00.000Z"),
-      ]);
+    mocks.listTimelineEvents.mockResolvedValueOnce([
+      event("e1", "2026-10-23T18:00:00.000Z"),
+      event("e2", "2026-10-23T18:10:00.000Z"),
+      event("e3", "2026-10-23T18:10:00.000Z"),
+    ]);
     const result = await query({ since: "2026-10-23T17:00:00Z", limit: 2 });
     expect(mocks.listTimelineEvents).toHaveBeenNthCalledWith(
       1,
       expect.objectContaining({ take: 3, oldestFirst: true }),
     );
-    // e2 and e3 share a timestamp, so both come back rather than splitting it.
     expect(result.events.map((e: { id: string }) => e.id)).toEqual([
-      "e3",
       "e2",
       "e1",
     ]);
+    // e3 shares e2's timestamp, so pollSince names e2 rather than a time.
     expect(result).toMatchObject({
       truncated: true,
       nextCursor: null,
-      pollSince: "2026-10-23T18:10:00.001Z",
+      pollSince: "2026-10-23T18:10:00.000Z~e2",
     });
+
+    mocks.listTimelineEvents.mockResolvedValueOnce([]);
+    await query({ since: result.pollSince, limit: 2 });
+    expect(mocks.listTimelineEvents).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        from: "2026-10-23T18:10:00.000Z",
+        after: { createdAt: "2026-10-23T18:10:00.000Z", id: "e2" },
+      }),
+    );
   });
 
   it("reports each MCP call's outcome, duration, and the records it changed", async () => {
