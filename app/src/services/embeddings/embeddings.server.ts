@@ -344,6 +344,10 @@ export async function processEmbeddingRun(
     content: unknown;
     audioText: string | null;
   }[] = [];
+  // Missing mode skips notes with no text: they give no chunks, never get a
+  // vector, and would hold a batch slot forever. `html` is never empty (an
+  // empty note is `<p></p>`), so it cannot tell. Changed mode keeps them, so
+  // a note whose text was cleared loses its old vectors.
   if (mode === "missing") {
     try {
       const rows = (await prisma.$queryRaw<any[]>`
@@ -355,7 +359,6 @@ export async function processEmbeddingRun(
           WHERE de."id" IS NULL
             AND (
               COALESCE(TRIM(d."markdown"), '') <> ''
-              OR COALESCE(TRIM(d."html"), '') <> ''
               OR COALESCE(TRIM(d."audioText"), '') <> ''
             )
           ORDER BY d."createdAt" ASC
@@ -374,11 +377,6 @@ export async function processEmbeddingRun(
           JOIN "Doc" d ON d."id" = de."docId"
           WHERE de."runId" = ${run.id}
             AND d."updatedAt" > de."createdAt"
-            AND (
-              COALESCE(TRIM(d."markdown"), '') <> ''
-              OR COALESCE(TRIM(d."html"), '') <> ''
-              OR COALESCE(TRIM(d."audioText"), '') <> ''
-            )
           ORDER BY d."updatedAt" ASC
           LIMIT ${batchSize};
         `) as any[];
@@ -402,7 +400,6 @@ export async function processEmbeddingRun(
             WHERE de."id" IS NULL
               AND (
                 COALESCE(TRIM(d."markdown"), '') <> ''
-                OR COALESCE(TRIM(d."html"), '') <> ''
                 OR COALESCE(TRIM(d."audioText"), '') <> ''
               );
           `) as any[];
@@ -719,7 +716,6 @@ export async function processEmbeddingRun(
           WHERE de."id" IS NULL
             AND (
               COALESCE(TRIM(d."markdown"), '') <> ''
-              OR COALESCE(TRIM(d."html"), '') <> ''
               OR COALESCE(TRIM(d."audioText"), '') <> ''
             );
         `) as any[];
