@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { NoteNode } from "~/lib/note-content/types";
 import { fileAttachmentNodes } from "~/lib/note-content/note-markdown";
-import { MAX_IMAGE_BYTES, storeImageBytes } from "~/server/lib/doc-image-store";
+import { MAX_IMAGE_BYTES } from "~/server/lib/doc-image-store";
 import {
   DOC_FILE_MAX_BYTES,
   fetchFileFromUrl,
@@ -16,7 +16,7 @@ import {
   cleanFileName,
   parseDocFileSrc,
 } from "~/services/doc-files/doc-files.shared";
-import { decodeData } from "./note-images";
+import { decodeData, storeImageBytes } from "./note-images";
 import {
   appLink,
   ConnectorError,
