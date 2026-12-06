@@ -6,8 +6,8 @@ import {
   toHtml,
   toMarkdown,
   toPlainText,
-} from "./convert";
-import { topLevelHashes } from "./ids";
+} from "./markdown";
+import { topLevelHashes } from "./markdown";
 import type { NoteNode } from "./types";
 
 const ids = (node: NoteNode): string[] => [

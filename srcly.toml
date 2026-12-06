@@ -1,0 +1,4 @@
+# Read by srcly (https://github.com/byronwall/srcly).
+[flows]
+# Each MCP tool op: the functions the register*Tools functions call.
+"MCP tools" = { called_by = ["app/src/server/mcp/*#register*Tools"] }

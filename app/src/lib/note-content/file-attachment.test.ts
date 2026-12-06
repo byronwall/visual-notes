@@ -5,7 +5,7 @@ import {
   toHtml,
   toMarkdown,
   toPlainText,
-} from "./convert";
+} from "./markdown";
 import { fileAttachmentNodes, fromNoteMarkdown } from "./note-markdown";
 import type { NoteDoc } from "./types";
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fromHtml } from "~/lib/note-content/convert";
+import { fromHtml } from "~/lib/note-content/markdown";
 import {
   appendMarkdown,
   contentFromMarkdown,

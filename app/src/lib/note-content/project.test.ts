@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizeNoteDoc, toMarkdown } from "./convert";
+import { normalizeNoteDoc, toMarkdown } from "./markdown";
 import { projectNote } from "./project";
 
 const doc = normalizeNoteDoc({

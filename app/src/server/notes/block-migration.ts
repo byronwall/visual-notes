@@ -5,7 +5,7 @@ import {
   contentFromLegacy,
   fromHtml,
   toPlainText,
-} from "~/lib/note-content/convert";
+} from "~/lib/note-content/markdown";
 import { prisma } from "~/server/db";
 import { normalizeMarkdownToHtml } from "~/server/lib/markdown";
 import { stripIdTags } from "~/lib/note-content/markdown";

@@ -1,5 +1,5 @@
 import type { ActionActorType, Prisma } from "@prisma/client";
-import { normalizeNoteDoc } from "~/lib/note-content/convert";
+import { normalizeNoteDoc } from "~/lib/note-content/markdown";
 import { mergeTopLevel } from "~/lib/note-content/merge";
 import type { NoteDoc } from "~/lib/note-content/types";
 import { rebuildNoteIndex } from "./note-index";

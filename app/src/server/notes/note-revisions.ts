@@ -1,6 +1,6 @@
 import type { ActionActorType } from "@prisma/client";
 import { prisma } from "~/server/db";
-import { contentFromLegacy } from "~/lib/note-content/convert";
+import { contentFromLegacy } from "~/lib/note-content/markdown";
 import { revisionSnapshot } from "./note-store";
 import { writeNoteContent } from "./note-write";
 

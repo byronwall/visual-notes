@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import * as convert from "~/lib/note-content/convert";
+import * as convert from "~/lib/note-content/markdown";
 import { contentColumns, noteText } from "./note-store";
 
 afterEach(() => {

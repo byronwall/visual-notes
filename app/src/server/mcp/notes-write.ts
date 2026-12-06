@@ -8,7 +8,7 @@ import {
   UnknownBlockError,
   type BlockOp,
 } from "~/lib/note-content/block-ops";
-import { toMarkdown } from "~/lib/note-content/convert";
+import { toMarkdown } from "~/lib/note-content/markdown";
 import { rebuildNoteIndex } from "~/server/notes/note-index";
 import {
   contentColumns,

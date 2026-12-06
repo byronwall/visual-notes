@@ -1,6 +1,6 @@
 import { marked } from "marked";
 import { sanitizeHtmlContent } from "~/server/lib/markdown";
-import { fromHtml } from "./convert";
+import { fromHtml } from "./markdown";
 import { stripIdTags } from "./markdown";
 import type { NoteDoc, NoteNode } from "./types";
 import { parseDocFileSrc } from "~/services/doc-files/doc-files.shared";
