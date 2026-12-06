@@ -138,6 +138,14 @@ describe("storeFiles", () => {
     expect(card!.src).toMatch(FILE_SRC);
   });
 
+  it("refuses a cut-off picture as invalid and stores nothing", async () => {
+    const cut = PNG.subarray(0, PNG.length - 20);
+    const message = await refusal(
+      storeFiles(ctx, { data: cut.toString("base64"), name: "chart.png" }),
+    );
+    expect(message).toMatch(/cut off/);
+  });
+
   it("names base64 data from its bytes when no name is given", async () => {
     const [file] = await storeFiles(ctx, {
       data: `data:application/pdf;base64,${PDF.toString("base64")}`,

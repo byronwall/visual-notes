@@ -37,7 +37,7 @@ const asConnectorError = (error: unknown): never => {
 };
 
 /** Checks the bytes are a whole raster image and stores them. */
-async function storeImageBytes(
+export async function storeImageBytes(
   buffer: Buffer,
   label: string,
 ): Promise<StoredImage> {
