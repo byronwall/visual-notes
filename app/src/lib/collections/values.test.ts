@@ -4,7 +4,9 @@ import {
   coerceValue,
   formatValueText,
   isEmptyValue,
+  isDateString,
   numberDraft,
+  parseLooseDate,
   parseLooseText,
   parseNumberDraft,
   validateValue,
@@ -52,6 +54,9 @@ describe("validateValue", () => {
     ["checkbox", "yes"],
     ["date", "2026-10-19"],
     ["date", { start: "2026-13-01" }],
+    ["date", { start: "2007-02-31" }],
+    ["date", { start: "1909-02-29" }],
+    ["date", { start: "2026-04-31T09:00" }],
     ["date", { start: "2026-10-19", end: "2026-10-01" }],
     ["created_time", { start: "2026-10-19" }],
   ] as const)("%s rejects %j", (kind, input) => {
@@ -96,6 +101,62 @@ describe("validateValue", () => {
       ok: true,
       value: null,
     });
+  });
+});
+
+describe("validateValue limits", () => {
+  it("caps text at 10,000 characters", () => {
+    expect(validateValue(prop("text"), "a".repeat(10_000)).ok).toBe(true);
+    expect(validateValue(prop("text"), "a".repeat(10_001)).ok).toBe(false);
+  });
+
+  it("accepts a rating of 0 and rejects 6, 2.5 and -1", () => {
+    const rating = prop("number", { format: "rating" });
+    expect(validateValue(rating, 0)).toEqual({ ok: true, value: 0 });
+    expect(validateValue(rating, 5).ok).toBe(true);
+    for (const bad of [6, 2.5, -1])
+      expect(validateValue(rating, bad).ok).toBe(false);
+  });
+
+  it("returns an error, not a throw, for a multi-select given a non-list", () => {
+    const multi = prop("multi_select", { options });
+    for (const bad of [3, "o1", { 0: "o1" }])
+      expect(validateValue(multi, bad).ok).toBe(false);
+  });
+});
+
+describe("dates that do not exist", () => {
+  it("accepts real days, including leap days", () => {
+    for (const ok of ["2024-02-29", "2000-02-29", "2026-12-31", "2026-04-30T23:59"])
+      expect(isDateString(ok)).toBe(true);
+  });
+
+  it("rejects days a month does not have", () => {
+    for (const bad of [
+      "2007-02-31",
+      "2026-02-30",
+      "1909-02-29",
+      "1900-02-29",
+      "2026-04-31",
+      "2007-02-31T23:21",
+      "2026-00-10",
+    ])
+      expect(isDateString(bad)).toBe(false);
+  });
+
+  it("parseLooseDate returns null for them", () => {
+    expect(parseLooseDate("2007-02-31T23:21")).toBeNull();
+    expect(parseLooseDate("1909-02-29")).toBeNull();
+    expect(parseLooseDate("2026-02-30 10:00")).toBeNull();
+    expect(parseLooseDate("2024-02-29")).toBe("2024-02-29");
+  });
+
+  it("parseLooseDate never returns a malformed date for free text", () => {
+    // A year below 1000 used to come back as "122-01-01T".
+    for (const text of ["-sİ\n0122", "Jan 1 122", "122", "year 50"]) {
+      const got = parseLooseDate(text);
+      expect(got === null || isDateString(got)).toBe(true);
+    }
   });
 });
 

@@ -201,6 +201,61 @@ describe("sorting", () => {
   });
 });
 
+describe("sorting empties, text and decimals", () => {
+  const ids = (
+    list: CollectionRow[],
+    propertyId: string,
+    direction: "asc" | "desc" = "asc",
+  ) =>
+    sortRows(list, [{ propertyId, direction }], byId).map((r) => r.id);
+
+  it("ties two empty values, so the next rule and then manual rank decide", () => {
+    const empties = [
+      row("c", "C", {}, "3"),
+      row("a", "A", {}, "1"),
+      row("d", "D", {}, "4"),
+      row("b", "B", {}, "2"),
+    ];
+    expect(ids(empties, "pages")).toEqual(["a", "b", "c", "d"]);
+    expect(ids(empties, "pages", "desc")).toEqual(["a", "b", "c", "d"]);
+    expect(
+      sortRows(
+        empties,
+        [
+          { propertyId: "pages", direction: "asc" },
+          { propertyId: "title", direction: "desc" },
+        ],
+        byId,
+      ).map((r) => r.id),
+    ).toEqual(["d", "c", "b", "a"]);
+  });
+
+  it("keeps empty text last, even after a value that sorts past 'null'", () => {
+    const e = row("e", "E", {}, "1");
+    const z = row("z", "Z", { author: "zebra" }, "2");
+    const a = row("a", "A", { author: "apple" }, "3");
+    // The sort must not depend on where the empty row starts.
+    for (const authors of [
+      [e, z, a],
+      [z, a, e],
+      [a, e, z],
+      [z, e, a],
+    ]) {
+      expect(ids(authors, "author")).toEqual(["a", "z", "e"]);
+      expect(ids(authors, "author", "desc")).toEqual(["z", "a", "e"]);
+    }
+  });
+
+  it("sorts decimals and negatives as numbers", () => {
+    const nums = [1.5, 1.25, -1, -2, 10, 9, 0].map((n, i) =>
+      row(`n${n}`, `N${i}`, { pages: n }, String(i)),
+    );
+    expect(ids(nums, "pages")).toEqual(
+      ["n-2", "n-1", "n0", "n1.25", "n1.5", "n9", "n10"],
+    );
+  });
+});
+
 describe("applyView", () => {
   it("filters, searches across property values, and sorts", () => {
     const result = applyView(rows, props, { search: "austen" }, TODAY);

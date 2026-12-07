@@ -31,8 +31,26 @@ describe("rankBetween", () => {
     }
   });
 
-  it("rejects inverted bounds", () => {
+  it("rejects inverted and equal bounds", () => {
     expect(() => rankBetween("b", "a")).toThrow();
+    expect(() => rankBetween("a", "a")).toThrow();
+  });
+
+  it("stays inside the range when the bounds share a prefix", () => {
+    const inside = (a: string | null, b: string | null) => {
+      const mid = rankBetween(a, b);
+      if (a) expect(mid > a).toBe(true);
+      if (b) expect(mid < b).toBe(true);
+      return mid;
+    };
+    inside("a1", "a5");
+    inside("a1", "a2");
+    inside("a1z", "a2");
+    inside("a1", "a1V");
+    // Repeated inserts between two neighbours that share a long prefix.
+    let lo = "ab1";
+    const hi = "ab5";
+    for (let i = 0; i < 40; i++) lo = inside(lo, hi);
   });
 });
 

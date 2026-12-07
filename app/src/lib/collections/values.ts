@@ -20,10 +20,23 @@ export const isReadOnlyProperty = (
   property: Pick<CollectionProperty, "id" | "kind">,
 ) => isComputedKind(property.kind) || isEventProperty(property.id);
 
+/** True when the `YYYY-MM-DD` part names a day that exists (not Feb 31). */
+const dayExists = (value: string) => {
+  const [y, m, d] = value.slice(0, 10).split("-").map(Number) as [
+    number,
+    number,
+    number,
+  ];
+  const date = new Date(Date.UTC(2000, m - 1, d));
+  date.setUTCFullYear(y);
+  return date.getUTCMonth() === m - 1 && date.getUTCDate() === d;
+};
+
 export const isDateString = (value: unknown): boolean =>
   typeof value === "string" &&
   (DATE_RE.test(value) || DATETIME_RE.test(value)) &&
-  !Number.isNaN(Date.parse(value.length === 10 ? `${value}T00:00` : value));
+  !Number.isNaN(Date.parse(value.length === 10 ? `${value}T00:00` : value)) &&
+  dayExists(value);
 
 export const isDateValue = (value: unknown): value is DateValue => {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
@@ -126,7 +139,7 @@ export function isoToWallClock(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
   const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(
+  return `${String(d.getFullYear()).padStart(4, "0")}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(
     d.getHours(),
   )}:${pad(d.getMinutes())}`;
 }
@@ -320,9 +333,13 @@ export function parseLooseDate(raw: string | undefined): string | null {
     const candidate = `${text.slice(0, 10)}T${text.slice(11, 16)}`;
     return isDateString(candidate) ? candidate : null;
   }
+  // Date() rolls a day that does not exist (1909-02-29) into the next month.
+  if (/^\d{4}-\d{2}-\d{2}/.test(text) && !isDateString(text.slice(0, 10)))
+    return null;
   const parsed = new Date(text);
   if (Number.isNaN(parsed.getTime())) return null;
-  return isoToWallClock(parsed.toISOString()).slice(0, 10);
+  const day = isoToWallClock(parsed.toISOString()).slice(0, 10);
+  return isDateString(day) ? day : null;
 }
 
 /** Converts a value from one property shape to another during a type change. */
