@@ -5,7 +5,7 @@ import {
   matchesDueFilter,
   summarizeTasks,
 } from "./taskFormat";
-import { parseTaskInput, parseTaskTitle } from "./taskTitle";
+import { formatTaskTitle, parseTaskInput, parseTaskTitle } from "./taskTitle";
 import type { TaskItem } from "~/services/tasks/tasks.service";
 
 // 2026-10-16 is a Friday.
@@ -70,6 +70,38 @@ describe("parseTaskInput", () => {
       ...parseTaskTitle("Fix porch #home #home"),
       dueDate: undefined,
       durationMinutes: undefined,
+    });
+  });
+});
+
+describe("formatTaskTitle", () => {
+  // Opening a task's inline edit shows formatTaskTitle; Enter saves
+  // parseTaskInput of it. That must not change a task.
+  it.each([
+    "Fix issue #12",
+    "Call @mon about it",
+    "Block ~30m of time",
+    "Mix #12 @tomorrow ~1h30m in one line",
+    "Typed \\#12 stays as typed",
+    "Two lines\n#7 on the second",
+    "@tomorrow first",
+    "Mail byron@example.com and C# code",
+  ])("round-trips the description %j", (description) => {
+    for (const tags of [[], ["home", "camp"]]) {
+      expect(parseTaskInput(formatTaskTitle(description, tags), TODAY)).toEqual({
+        description,
+        tags,
+        dueDate: undefined,
+        durationMinutes: undefined,
+      });
+    }
+  });
+
+  it("still reads a typed token after the escape is removed", () => {
+    expect(parseTaskInput("Fix issue #12", TODAY).tags).toEqual(["12"]);
+    expect(parseTaskInput("Fix issue \\#12", TODAY)).toMatchObject({
+      description: "Fix issue #12",
+      tags: [],
     });
   });
 });

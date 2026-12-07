@@ -16,6 +16,13 @@ const TITLE_TAG_PATTERN = /(^|\s)#([A-Za-z0-9][A-Za-z0-9/_-]*)/g;
 const DUE_PATTERN = /(^|\s)@([A-Za-z0-9-]+)(?=\s|$)/g;
 const DURATION_PATTERN = /(^|\s)~(\d+(?:\.\d+)?)(h|m)?(?:(\d+)m)?(?=\s|$)/gi;
 
+// A `#`, `@` or `~` that starts a word, with any backslashes before it, and
+// text after it that could make it a token. `formatTaskTitle` adds one
+// backslash to each, `parseTaskTitle` takes one off. A description keeps its
+// `#12` that way, and a typed `\#12` is a literal `#12`.
+const TOKEN_START = /(^|\s)(\\*[#@~])(?=[A-Za-z0-9-])/g;
+const ESCAPED_TOKEN_START = /(^|\s)\\(\\*[#@~])(?=[A-Za-z0-9-])/g;
+
 const WEEKDAY_NAMES: Record<string, number> = {
   sun: 0,
   sunday: 0,
@@ -61,7 +68,7 @@ const toMinutes = (amount: string, unit: string | undefined, extraMinutes?: stri
 };
 
 export const formatTaskTitle = (description: string, tags: string[]) => {
-  const trimmedDescription = description.trim();
+  const trimmedDescription = description.trim().replace(TOKEN_START, "$1\\$2");
   const normalizedTags = tags.map((tag) => tag.trim()).filter(Boolean);
 
   if (normalizedTags.length === 0) return trimmedDescription;
@@ -89,7 +96,8 @@ export const parseTaskTitle = (value: string): ParsedTaskTitle => {
     .split("\n")
     .map((line) => line.replace(/\s+/g, " ").trim())
     .filter(Boolean)
-    .join("\n");
+    .join("\n")
+    .replace(ESCAPED_TOKEN_START, "$1$2");
 
   return {
     description,
