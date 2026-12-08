@@ -11,7 +11,7 @@ import { fetchEventFeeds } from "~/services/events/feeds.queries";
 import { useFeedsRefresh } from "./feedsRefresh";
 import { keepOnFailedRead } from "~/utils/kept-async";
 
-export type EventFeedTogglesProps = { eventId: string };
+type EventFeedTogglesProps = { eventId: string };
 
 const stateLabel = (m: FeedMembership) => {
   if (m.mode === "include")

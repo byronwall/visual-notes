@@ -35,7 +35,7 @@ const startOfLocalDay = (date: string) =>
   wallClockToInstant(date, "00:00", DEFAULT_TIME_ZONE).toISOString();
 
 /** A place by id, or by name when exactly one matches. */
-export async function resolvePlaceRef(ref: string) {
+async function resolvePlaceRef(ref: string) {
   const byId = await getPlace(ref);
   if (byId) return byId;
   const exact = await findPlacesByName(ref);
@@ -78,7 +78,7 @@ export const showView = (o: Occurrence, eventDecision: EventDecision) => ({
   effectiveDecision: effectiveDecision(o.decision, eventDecision),
 });
 
-export type ListEventsInput = {
+type ListEventsInput = {
   from?: string;
   to?: string;
   collection?: string;

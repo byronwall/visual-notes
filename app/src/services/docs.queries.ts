@@ -1,6 +1,5 @@
 import { query } from "@solidjs/router";
 import { prisma } from "~/server/db";
-import type { DocItem } from "~/types/notes";
 import type { NoteDoc } from "~/lib/note-content/types";
 import { noteText, readNoteContent } from "~/server/notes/note-store";
 import { resolveNoteReferences } from "~/server/notes/note-links";
@@ -39,14 +38,14 @@ export type DocArchiveInfo = {
   into: { id: string; title: string } | null;
 };
 
-export type DocPreview = {
+type DocPreview = {
   id: string;
   path?: string | null;
   meta?: Record<string, unknown> | null;
   previewText: string;
 };
 
-export type PathNoteCard = {
+type PathNoteCard = {
   id: string;
   title: string;
   path?: string | null;
@@ -54,25 +53,25 @@ export type PathNoteCard = {
   updatedAt: string;
 };
 
-export type PathPageData = {
+type PathPageData = {
   path: string;
   totalCount: number;
   notes: PathNoteCard[];
   childPaths: { path: string; count: number }[];
 };
 
-export type RelatedPathNotesData = {
+type RelatedPathNotesData = {
   path: string;
   notes: PathNoteCard[];
 };
 
-export type PathDiscoveryItem = {
+type PathDiscoveryItem = {
   path: string;
   count: number;
   lastViewedAt?: string;
 };
 
-export type PathDiscoveryData = {
+type PathDiscoveryData = {
   recentlyViewed: PathDiscoveryItem[];
   highCount: PathDiscoveryItem[];
 };
@@ -151,51 +150,6 @@ export const fetchDoc = query(loadDocDetail, "docs-get");
 export const fetchDocLatest = async (id: string): Promise<DocDetail> =>
   loadDocDetail(id);
 
-export const fetchDocs = query(
-  async (input?: { take?: number }): Promise<DocItem[]> => {
-    "use server";
-    const startedAt = Date.now();
-    const take = Math.max(1, Math.min(8000, input?.take ?? 8000));
-    const items = await prisma.doc.findMany({
-      where: { archivedAt: null },
-      orderBy: { updatedAt: "desc" },
-      select: {
-        id: true,
-        title: true,
-        createdAt: true,
-        updatedAt: true,
-        path: true,
-        meta: true,
-        share: {
-          select: {
-            slug: true,
-            shareUrl: true,
-          },
-        },
-      },
-      take,
-    });
-    console.log("[services] fetchDocs", {
-      take,
-      count: items.length,
-      ms: Date.now() - startedAt,
-    });
-    return items.map((item) => ({
-      ...item,
-      createdAt: item.createdAt.toISOString(),
-      updatedAt: item.updatedAt.toISOString(),
-      meta: item.meta as DocItem["meta"],
-      share: item.share
-        ? {
-            slug: item.share.slug,
-            shareUrl: item.share.shareUrl,
-          }
-        : null,
-    }));
-  },
-  "docs-list",
-);
-
 const PREVIEW_INPUT_LIMIT = 20000;
 const DOC_PREVIEW_BATCH_SIZE = 120;
 
@@ -206,43 +160,6 @@ const limitPreviewInput = (value: string) =>
 
 const normalizePreviewText = (value: string) =>
   limitPreviewInput(value).replace(/\s+/g, " ").trim();
-
-const stripFencedCodeBlocks = (value: string) => {
-  if (!value.includes("```")) return value;
-  const parts = value.split("```");
-  return parts.filter((_part, index) => index % 2 === 0).join(" ");
-};
-
-export const buildDocPreviewText = (
-  markdown?: string | null,
-  html?: string | null,
-  maxLen = 240,
-) => {
-  const markdownText = limitPreviewInput(String(markdown || ""));
-  const htmlText = limitPreviewInput(String(html || ""));
-  if (htmlText) {
-    const plain = normalizePreviewText(
-      htmlText
-        .replace(/<[^>]+>/g, " ")
-        .replace(/&nbsp;/g, " ")
-        .replace(/&amp;/g, "&")
-        .replace(/&lt;/g, "<")
-        .replace(/&gt;/g, ">"),
-    );
-    return plain.length > 0 ? plain.slice(0, maxLen) : "No preview available.";
-  }
-
-  const md = normalizePreviewText(
-    stripFencedCodeBlocks(markdownText)
-      .replace(/`([^`]+)`/g, "$1")
-      .replace(/!\[[^\]]*\]\([^)]+\)/g, " ")
-      .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
-      .replace(/^#{1,6}\s+/gm, "")
-      .replace(/[*_~>-]/g, " "),
-  );
-  if (md.length > 0) return md.slice(0, maxLen);
-  return "No preview available.";
-};
 
 /** Preview text from a note's blocks. */
 export const buildNotePreviewText = (

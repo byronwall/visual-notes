@@ -1,7 +1,7 @@
 import { prisma } from "~/server/db";
 import { appendAudioChunk } from "./doc-audio-storage";
 
-export type ChunkResult =
+type ChunkResult =
   | { ok: true; chunkCount: number; duplicate: boolean }
   | { ok: false; status: number; error: string; chunkCount?: number };
 

@@ -1,4 +1,3 @@
-import { getRequestEvent } from "solid-js/web";
 // Utility to compute a robust base URL for both server and client
 // Handles common deployment providers and local dev.
 
@@ -39,32 +38,4 @@ export function getBaseUrl(): string {
 
   const port = PORT && /^\d+$/.test(PORT) ? PORT : "3000";
   return `http://localhost:${port}`;
-}
-
-export async function apiFetch(
-  input: string | URL,
-  init?: RequestInit
-): Promise<Response> {
-  let url: string;
-  if (typeof input === "string") {
-    if (/^https?:\/\//i.test(input)) {
-      url = input;
-    } else {
-      const base = getBaseUrl();
-      url = `${base}${input.startsWith("/") ? "" : "/"}${input}`;
-    }
-  } else {
-    // Resolve relative URL against base on the server
-    const base = getBaseUrl();
-    url = new URL(input as URL, base).toString();
-  }
-  const headers = new Headers(init?.headers || {});
-  if (typeof window === "undefined") {
-    // Forward client cookies on SSR so API sees the same auth state
-    const evt = getRequestEvent?.();
-    const incomingCookie = evt?.request.headers.get("cookie");
-    if (incomingCookie && !headers.has("cookie"))
-      headers.set("cookie", incomingCookie);
-  }
-  return fetch(url, { credentials: "include", ...init, headers });
 }

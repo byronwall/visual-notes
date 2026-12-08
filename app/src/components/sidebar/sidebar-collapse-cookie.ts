@@ -1,9 +1,9 @@
 import { getRequestEvent, isServer } from "solid-js/web";
 
-export const SIDEBAR_COLLAPSED_COOKIE = "vn_sidebar_collapsed";
+const SIDEBAR_COLLAPSED_COOKIE = "vn_sidebar_collapsed";
 const ONE_YEAR_SECONDS = 60 * 60 * 24 * 365;
 
-export const parseSidebarCollapsedCookie = (
+const parseSidebarCollapsedCookie = (
   cookieHeader: string | null | undefined
 ): boolean => {
   if (!cookieHeader) return false;

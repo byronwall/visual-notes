@@ -29,22 +29,7 @@ export type Job = {
   resultSessionId: string | null;
 };
 
-export type EtaBand = {
-  min: number;
-  max: number;
-  label: string;
-};
-
-export const JOB_ETA_BANDS: Record<JobType, EtaBand> = {
-  create_session: { min: 30000, max: 120000, label: "Usually ~30s-2min" },
-  submit_answers: { min: 20000, max: 90000, label: "Usually ~30s-1.5min" },
-  create_next_round: { min: 20000, max: 90000, label: "Usually ~30s-1.5min" },
-  add_more_questions: { min: 15000, max: 60000, label: "Usually ~15s-1min" },
-  umap_train: { min: 15000, max: 180000, label: "Usually ~15s-3min" },
-  umap_retrain: { min: 30000, max: 300000, label: "Usually ~30s-5min" },
-};
-
-export const STAGE_PROGRESS: Record<JobStage, number> = {
+const STAGE_PROGRESS: Record<JobStage, number> = {
   pending: 0,
   extract: 15,
   analyze: 40,
@@ -72,8 +57,6 @@ export const STAGE_LABELS: Record<JobStage, string> = {
   completed: "Completed",
   failed: "Failed",
 };
-
-export const STALL_THRESHOLD_MS = 60000;
 
 export function isActiveStage(stage: JobStage): boolean {
   return !["completed", "failed"].includes(stage);

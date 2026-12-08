@@ -1,6 +1,6 @@
 import { usePasteChoicePrompt } from "./usePasteChoicePrompt";
 
-export type MdChoice = "formatted" | "text" | "cancel";
+type MdChoice = "formatted" | "text" | "cancel";
 
 export function useMarkdownPrompt() {
   return usePasteChoicePrompt<MdChoice>({

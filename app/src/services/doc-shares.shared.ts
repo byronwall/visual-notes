@@ -5,7 +5,7 @@ export type DocShareSelection = {
   generation: number;
 };
 
-export const DEFAULT_SHARE_PREFIX = "/share";
+const DEFAULT_SHARE_PREFIX = "/share";
 
 const SHARE_SLUG_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
 

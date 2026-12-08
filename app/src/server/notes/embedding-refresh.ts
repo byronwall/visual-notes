@@ -150,9 +150,7 @@ async function projectUnplaced(deps: Deps, umapRun: UmapTarget) {
 
 type UmapTarget = { id: string; embeddingRunId: string };
 
-export async function refreshLatestRun(options?: {
-  sweep?: boolean;
-}): Promise<void> {
+async function refreshLatestRun(options?: { sweep?: boolean }): Promise<void> {
   if (refreshing) return;
   refreshing = true;
   try {

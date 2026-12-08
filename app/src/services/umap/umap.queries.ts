@@ -4,7 +4,7 @@ import { buildNotePreviewText } from "~/services/docs.queries";
 import { parseUmapRegionsSnapshot } from "~/services/umap/umap.regions";
 import type { UmapRegionsSnapshot } from "~/features/umap/region-types";
 
-export type UmapRunSummary = {
+type UmapRunSummary = {
   id: string;
   dims: number;
   params: Record<string, unknown> | null;
@@ -17,7 +17,7 @@ export type UmapRunSummary = {
 };
 
 export type UmapRunDetail = UmapRunSummary & { count: number };
-export type UmapRegionDoc = {
+type UmapRegionDoc = {
   id: string;
   title: string;
   updatedAt: string;
@@ -25,7 +25,7 @@ export type UmapRegionDoc = {
   meta?: Record<string, unknown> | null;
   previewText: string;
 };
-export type UmapRegionDetail = {
+type UmapRegionDetail = {
   run: UmapRunDetail;
   region: NonNullable<UmapRegionsSnapshot["regions"][number]>;
   island: UmapRegionsSnapshot["islands"][number] | null;
@@ -39,7 +39,7 @@ export type UmapPoint = {
   z?: number | null;
 };
 
-export type UmapRunsQuery = {
+type UmapRunsQuery = {
   embeddingRunId?: string;
   limit?: number;
 };

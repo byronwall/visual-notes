@@ -38,12 +38,12 @@ import {
   type ConnectorContext,
 } from "./shared";
 
-export type AgentFilter = {
+type AgentFilter = {
   property: string;
   op: (typeof FILTER_OPERATORS)[number];
   value?: unknown;
 };
-export type AgentSort = { property: string; direction?: "asc" | "desc" };
+type AgentSort = { property: string; direction?: "asc" | "desc" };
 
 /** A collection by id or exact name; several with that name is a refusal. */
 export const resolveCollection = (ref: string) =>
@@ -121,7 +121,7 @@ type Planned = {
  * into a patch keyed by property id. Option names that don't exist yet are
  * collected in `newOptions` (the caller creates them, then plans again).
  */
-export function planValues(
+function planValues(
   properties: CollectionProperty[],
   input: Record<string, unknown>,
 ): Planned {
@@ -182,13 +182,13 @@ export async function checkRowValues(
 }
 
 /**
- * Applies by-name values to rows, creating any missing option names first.
+ * Applies by-name values to one row, creating any missing option names first.
  * Pass the schema a batch already holds to skip reloading it; the schema
  * after any new options comes back.
  */
 export async function setRowValues(
   collectionId: string,
-  docIds: string[],
+  docId: string,
   values: Record<string, unknown>,
   loaded?: CollectionProperty[],
 ): Promise<CollectionProperty[]> {
@@ -202,7 +202,7 @@ export async function setRowValues(
   const { patch } = Object.keys(first.newOptions).length
     ? planValues(properties, values)
     : first;
-  for (const docId of docIds) await applyRowPatch(collectionId, docId, patch);
+  await applyRowPatch(collectionId, docId, patch);
   return properties;
 }
 

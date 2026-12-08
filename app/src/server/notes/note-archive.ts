@@ -1,5 +1,8 @@
 import { prisma } from "~/server/db";
-import { logActionEvent } from "~/server/events/action-events";
+import {
+  logActionEvent,
+  logActionEvents,
+} from "~/server/events/action-events";
 import {
   ARCHIVE_RETENTION_DAYS,
   DAY_MS,
@@ -49,15 +52,15 @@ export async function archiveNotes(input: {
       );
     }
   }
-  for (const id of ids) {
-    await logActionEvent({
+  await logActionEvents(
+    ids.map((id) => ({
       eventType: "doc.archive",
       entityType: "doc",
       entityId: id,
       relatedDocId: id,
       payload: { reason: input.reason, intoId: input.intoId ?? null },
-    });
-  }
+    })),
+  );
   return result.count;
 }
 
@@ -124,7 +127,7 @@ export async function purgeExpiredArchive(now = new Date()): Promise<number> {
       eventType: "doc.delete",
       entityType: "doc",
       entityId: doc.id,
-      payload: { reason: "archive_expired" },
+      payload: { reason: "archive_expired", docTitle: doc.title },
     });
   }
   if (expired.length) {

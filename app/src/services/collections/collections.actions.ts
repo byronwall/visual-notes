@@ -2,7 +2,10 @@ import { action, json } from "@solidjs/router";
 import { z } from "zod";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "~/server/db";
-import { logActionEvent } from "~/server/events/action-events";
+import {
+  logActionEvent,
+  logActionEvents,
+} from "~/server/events/action-events";
 import { contentColumns, prepareContent } from "~/server/notes/note-store";
 import { rebuildNoteIndex } from "~/server/notes/note-index";
 import {
@@ -429,17 +432,24 @@ export const deleteRows = action(
     const input = z
       .object({ collectionId: id, docIds: z.array(id).min(1).max(5000) })
       .parse(payload);
-    const result = await prisma.doc.deleteMany({
-      where: { id: { in: input.docIds }, collectionId: input.collectionId },
+    const where = { id: { in: input.docIds }, collectionId: input.collectionId };
+    const rows = await prisma.doc.findMany({
+      where,
+      select: { id: true, title: true },
     });
-    for (const docId of input.docIds) {
-      await logActionEvent({
+    const result = await prisma.doc.deleteMany({
+      where: { ...where, id: { in: rows.map((row) => row.id) } },
+    });
+    // Log only rows that were here to delete. No relatedDocId: it points at
+    // Doc, so a deleted note fails the insert; the title goes in the payload.
+    await logActionEvents(
+      rows.map((row) => ({
         eventType: "doc.delete",
         entityType: "doc",
-        entityId: docId,
-        relatedDocId: docId,
-      });
-    }
+        entityId: row.id,
+        payload: { docTitle: row.title },
+      })),
+    );
     return quiet({ deleted: result.count });
   },
   "collections-rows-delete",
@@ -538,25 +548,6 @@ export const deleteView = action(async (viewId: string) => {
   await prisma.collectionView.delete({ where: { id: view.id } });
   return quiet({ ok: true });
 }, "collections-view-delete");
-
-export const reorderViews = action(
-  async (payload: { collectionId: string; viewIds: string[] }) => {
-    "use server";
-    const input = z
-      .object({ collectionId: id, viewIds: z.array(id).max(100) })
-      .parse(payload);
-    await prisma.$transaction(
-      input.viewIds.map((viewId, position) =>
-        prisma.collectionView.updateMany({
-          where: { id: viewId, collectionId: input.collectionId },
-          data: { position },
-        }),
-      ),
-    );
-    return quiet({ ok: true });
-  },
-  "collections-view-reorder",
-);
 
 export type { CollectionProperty } from "~/lib/collections/types";
 

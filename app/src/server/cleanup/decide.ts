@@ -10,21 +10,21 @@ import type { Question } from "./questions";
 
 export type DecisionProvider = "jev" | "openai" | "heuristic";
 
-export type Answer =
+type Answer =
   | { p: number }
   | { choice: string; probs: Record<string, number> }
   | { label: string; probs: Record<string, number> };
 
 export type Answers = Record<string, Answer>;
 
-export type DecideResult = {
+type DecideResult = {
   model: string;
   answers: Answers;
   inputTokens: number | null;
   latencyMs: number;
 };
 
-export type DecideInput = {
+type DecideInput = {
   /** Context every question shares, such as the owner profile. */
   owner?: unknown;
   state: Record<string, unknown>;
@@ -38,8 +38,8 @@ export type DecideInput = {
 export type Decider = (input: DecideInput) => Promise<DecideResult>;
 
 const LOG_PREFIX = "[cleanup-decide]";
-export const JEV_MODEL = "jev-1.14.0";
-export const OPENAI_DECISIONS_MODEL = "gpt-6-luna";
+const JEV_MODEL = "jev-1.14.0";
+const OPENAI_DECISIONS_MODEL = "gpt-6-luna";
 export const HEURISTIC_MODEL = "heuristic-v1";
 const RETRIES = 3;
 

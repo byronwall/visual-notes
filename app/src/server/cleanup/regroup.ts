@@ -34,7 +34,7 @@ export type Placement = {
 };
 
 /** Paths with a few notes and live collections, as places to file a note. */
-export async function placementTargets(): Promise<PlacementTarget[]> {
+async function placementTargets(): Promise<PlacementTarget[]> {
   const [paths, collections] = await Promise.all([
     prisma.doc.groupBy({
       by: ["path"],
@@ -109,7 +109,7 @@ export async function assessPlacement(
 }
 
 /** Embedding neighbors when vectors exist, else same-path title matches. */
-export async function pairCandidates(doc: {
+async function pairCandidates(doc: {
   id: string;
   title: string;
   path: string | null;

@@ -1,8 +1,6 @@
 import type { Section } from "./preprocess";
 import { estimateTokensApprox } from "./token-budget";
 
-export type ChunkerMode = "structure" | "sliding";
-
 export type ChunkerConfig =
   | {
       CHUNKER_MODE?: "structure";
@@ -13,7 +11,7 @@ export type ChunkerConfig =
       CHUNK_MIN_MAX_TOKENS?: { size: number; overlap: number };
     };
 
-export type Chunk = Section & {
+type Chunk = Section & {
   orderIndex: number;
   charCount: number;
   tokenCount?: number;

@@ -43,8 +43,8 @@ def post(url, key, body, retries=4):
             msg = e.read().decode()[:600]
             if e.code in (429, 500, 502, 503, 529) and attempt < retries:
                 time.sleep(2 ** attempt + 1); continue
-            raise RuntimeError(f"HTTP {e.code}: {msg}")
-        except (urllib.error.URLError, TimeoutError) as e:
+            raise RuntimeError(f"HTTP {e.code}: {msg}") from e
+        except (urllib.error.URLError, TimeoutError):
             if attempt < retries:
                 time.sleep(2 ** attempt + 1); continue
             raise

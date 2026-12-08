@@ -3,7 +3,7 @@
 // blowups (#144) only showed up on these shapes at production volume, so the
 // unit corpus test and the scale seeder both draw from this list.
 
-export type CorpusSample = { name: string; markdown: string };
+type CorpusSample = { name: string; markdown: string };
 
 export const importedMarkdownSamples: CorpusSample[] = [
   {

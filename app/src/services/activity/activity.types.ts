@@ -33,18 +33,8 @@ export type ActivityTimelineFilter = {
   to?: string;
   /** Oldest first, for reading forward from `from`. */
   oldestFirst?: boolean;
-};
-
-export type DocActivitySummary = {
-  docId: string;
-  views30d: number;
-  edits30d: number;
-  searchClicks30d: number;
-  lastViewedAt?: string | null;
-  lastEditedAt?: string | null;
-  lastInteractedAt?: string | null;
-  activityClass: "READ_HEAVY" | "EDIT_HEAVY" | "BALANCED" | "COLD";
-  updatedAt: string;
+  /** Only events after this one in (createdAt, id) order; pair with oldestFirst. */
+  after?: { createdAt: string; id: string };
 };
 
 export type DocActivityHistory = {

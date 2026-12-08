@@ -9,6 +9,7 @@ import {
 } from "./research.ingest";
 import { parseKinds } from "./research.kinds";
 import { normalizeFields } from "./research.plan";
+import type { ResearchKind } from "./research.types";
 
 // Card edits and removals as undoable batches, for agents and the canvas
 // alike. A batch's `result` keeps the before/after values, so undo can put
@@ -172,6 +173,100 @@ async function createBatch(
 const plural = (count: number, one: string) =>
   `${count} ${one}${count === 1 ? "" : "s"}`;
 
+type EditContext = {
+  /** Every visible card in the topic, as stored. */
+  cards: { id: string; parentId: string | null; sortOrder: number }[];
+  /** Card id → parent id, including moves accepted earlier in this batch. */
+  parentOf: Map<string, string | null>;
+  streamByKey: Map<string, string>;
+  kinds: Map<string, ResearchKind>;
+  /** Parent id ("" for root) → cards this batch already moved there. */
+  movedTo: Map<string, number>;
+};
+
+/** Why a card cannot move under `parentId`, or null when it can. */
+const moveIssue = (
+  id: string,
+  parentId: string | null,
+  parentOf: Map<string, string | null>,
+): string | null => {
+  if (parentId === id)
+    return `edit for "${id}": a card cannot come from itself`;
+  if (parentId && !parentOf.has(parentId))
+    return `edit for "${id}": no card "${parentId}" to move under`;
+  // Moving under one of its own descendants would make a loop.
+  let cursor = parentId;
+  const seen = new Set<string>();
+  while (cursor && !seen.has(cursor) && cursor !== id) {
+    seen.add(cursor);
+    cursor = parentOf.get(cursor) ?? null;
+  }
+  return cursor === id
+    ? `edit for "${id}": "${parentId}" is below it; move that card first`
+    : null;
+};
+
+/**
+ * A moved card goes after its new siblings, so nothing already there
+ * reorders. Several cards moved under one parent in one batch keep their order.
+ */
+const movedOrder = (id: string, parentId: string | null, ctx: EditContext) => {
+  const lastOrder = ctx.cards.reduce(
+    (max, other) =>
+      other.parentId === parentId && other.id !== id
+        ? Math.max(max, other.sortOrder)
+        : max,
+    -1,
+  );
+  const queued = ctx.movedTo.get(parentId ?? "") ?? 0;
+  ctx.movedTo.set(parentId ?? "", queued + 1);
+  return lastOrder + 1 + queued;
+};
+
+/**
+ * One edit's new values. Problems go to `issues`; a move updates `ctx` only
+ * when the whole edit is valid.
+ */
+const planCardEdit = (
+  { id, stream, fields, kind, parentId, ...text }: CardEditInput,
+  type: string,
+  ctx: EditContext,
+  issues: string[],
+): CardFields => {
+  const issueCount = issues.length;
+  const after = cleanFields(text);
+  if (kind !== undefined) {
+    const declared = kind ? ctx.kinds.get(kind) : null;
+    if (kind && !declared)
+      issues.push(
+        `edit for "${id}": unknown kind "${kind}" (declared: ${[...ctx.kinds.keys()].join(", ") || "none"})`,
+      );
+    else if (declared && declared.role !== type)
+      issues.push(
+        `edit for "${id}": kind "${kind}" is a ${declared.role}, not a ${type}`,
+      );
+    else after.kind = kind || null;
+  }
+  if (stream !== undefined) {
+    const streamId = stream ? ctx.streamByKey.get(stream) : null;
+    if (stream && !streamId)
+      issues.push(
+        `edit for "${id}": unknown stream "${stream}" (declared: ${[...ctx.streamByKey.keys()].join(", ") || "none"})`,
+      );
+    else after.streamId = streamId ?? null;
+  }
+  if (fields !== undefined) after.fields = normalizeFields(fields ?? undefined);
+  if (parentId === undefined) return after;
+  const issue = moveIssue(id, parentId, ctx.parentOf);
+  if (issue) issues.push(issue);
+  if (issues.length > issueCount) return after;
+  after.parentId = parentId;
+  // Later moves in this batch check for loops against this one.
+  ctx.parentOf.set(id, parentId);
+  after.sortOrder = movedOrder(id, parentId, ctx);
+  return after;
+};
+
 /** Change card text, kind, fields, stream, or parent as one undoable batch. */
 export const editCards = async (
   topicId: string,
@@ -202,90 +297,44 @@ export const editCards = async (
       }),
     ]);
     const byId = new Map(cards.map((card) => [card.id, card]));
-    const parentOf = new Map(allCards.map((card) => [card.id, card.parentId]));
-    const streamByKey = new Map(
-      streams.map((stream) => [stream.key, stream.id]),
-    );
-    const kinds = new Map(
-      parseKinds(topic.kinds).map((kind) => [kind.key, kind]),
-    );
+    const ctx: EditContext = {
+      cards: allCards,
+      parentOf: new Map(allCards.map((card) => [card.id, card.parentId])),
+      streamByKey: new Map(streams.map((stream) => [stream.key, stream.id])),
+      kinds: new Map(parseKinds(topic.kinds).map((kind) => [kind.key, kind])),
+      movedTo: new Map(),
+    };
     const issues: string[] = [];
-    const edits: CardEdit[] = [];
-    // Several cards moved under one parent in one batch keep their order.
-    const movedTo = new Map<string, number>();
-    for (const { id, stream, fields, kind, parentId, ...text } of input.edits) {
+    // One before/after pair per card; a later edit to the same card merges in.
+    const staged = new Map<string, CardEdit>();
+    for (const edit of input.edits) {
+      const { id } = edit;
       const card = byId.get(id);
       if (!card) {
         issues.push(`no card "${id}" in this topic`);
         continue;
       }
-      const after = cleanFields(text);
-      if (kind !== undefined) {
-        const declared = kind ? kinds.get(kind) : null;
-        if (kind && !declared)
-          issues.push(
-            `edit for "${id}": unknown kind "${kind}" (declared: ${[...kinds.keys()].join(", ") || "none"})`,
-          );
-        else if (declared && declared.role !== card.type)
-          issues.push(
-            `edit for "${id}": kind "${kind}" is a ${declared.role}, not a ${card.type}`,
-          );
-        else after.kind = kind || null;
-      }
-      if (stream !== undefined) {
-        const streamId = stream ? streamByKey.get(stream) : null;
-        if (stream && !streamId)
-          issues.push(
-            `edit for "${id}": unknown stream "${stream}" (declared: ${[...streamByKey.keys()].join(", ") || "none"})`,
-          );
-        else after.streamId = streamId ?? null;
-      }
-      if (fields !== undefined)
-        after.fields = normalizeFields(fields ?? undefined);
-      if (parentId !== undefined) {
-        if (parentId === id)
-          issues.push(`edit for "${id}": a card cannot come from itself`);
-        else if (parentId && !parentOf.has(parentId))
-          issues.push(`edit for "${id}": no card "${parentId}" to move under`);
-        else {
-          // Moving under one of its own descendants would make a loop.
-          let cursor = parentId;
-          const seen = new Set<string>();
-          while (cursor && !seen.has(cursor) && cursor !== id) {
-            seen.add(cursor);
-            cursor = parentOf.get(cursor) ?? null;
-          }
-          if (cursor === id)
-            issues.push(
-              `edit for "${id}": "${parentId}" is below it; move that card first`,
-            );
-          else {
-            after.parentId = parentId;
-            // A moved card goes after its new siblings, so nothing already there reorders.
-            const lastOrder = allCards.reduce(
-              (max, other) =>
-                other.parentId === parentId && other.id !== id
-                  ? Math.max(max, other.sortOrder)
-                  : max,
-              -1,
-            );
-            const queued = movedTo.get(parentId ?? "") ?? 0;
-            movedTo.set(parentId ?? "", queued + 1);
-            after.sortOrder = lastOrder + 1 + queued;
-          }
-        }
-      }
+      const issueCount = issues.length;
+      const after = planCardEdit(edit, card.type, ctx, issues);
+      if (issues.length > issueCount) continue;
       if (!Object.keys(after).length) {
         issues.push(`edit for "${id}" changes nothing (title cannot be empty)`);
         continue;
       }
       const current = card as unknown as Record<string, unknown>;
+      const prior = staged.get(id)?.after;
+      if (sameFields({ ...current, ...prior }, after)) continue;
+      const merged = { ...prior, ...after };
       const before = Object.fromEntries(
-        Object.keys(after).map((key) => [key, current[key] ?? null]),
+        Object.keys(merged).map((key) => [key, current[key] ?? null]),
       ) as CardFields;
-      if (!sameFields(current, after)) edits.push({ id, before, after });
+      staged.set(id, { id, before, after: merged });
     }
     if (issues.length) throw new ResearchIngestError(issues);
+    // Edits that put a card back as it was write nothing.
+    const edits = [...staged.values()].filter(
+      ({ before, after }) => !sameFields(before, after),
+    );
     if (!edits.length)
       throw new ResearchIngestError(["every edit matches the card already"]);
     for (const edit of edits) {

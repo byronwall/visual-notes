@@ -1,7 +1,8 @@
 import { query } from "@solidjs/router";
 import { prisma } from "~/server/db";
+import { countRemaining } from "./embeddings.select";
 
-export type EmbeddingRunSummary = {
+type EmbeddingRunSummary = {
   id: string;
   model: string;
   dims: number;
@@ -10,7 +11,7 @@ export type EmbeddingRunSummary = {
   count: number;
 };
 
-export type EmbeddingRunDetail = {
+type EmbeddingRunDetail = {
   id: string;
   model: string;
   dims: number;
@@ -28,7 +29,7 @@ export type EmbeddingRunDetail = {
   };
 };
 
-export type EmbeddingRunQuery = {
+type EmbeddingRunQuery = {
   id: string;
   includeDocs?: boolean;
   limit?: number;
@@ -36,7 +37,7 @@ export type EmbeddingRunQuery = {
   titleQuery?: string;
 };
 
-export type EmbeddingRunsQuery = { limit?: number };
+type EmbeddingRunsQuery = { limit?: number };
 
 export type DocSectionItem = {
   id: string;
@@ -47,7 +48,7 @@ export type DocSectionItem = {
   embedded?: boolean;
 };
 
-export type DocSectionsQuery = { docId: string; runId?: string };
+type DocSectionsQuery = { docId: string; runId?: string };
 
 export const fetchEmbeddingRuns = query(
   async (input: EmbeddingRunsQuery = {}): Promise<EmbeddingRunSummary[]> => {
@@ -129,44 +130,11 @@ export const fetchEmbeddingRun = query(
     const sectionCount = await prisma.docSectionEmbedding
       .count({ where: { runId: run.id } })
       .catch(() => 0);
-    let remaining = 0;
-    try {
-      const rows = (await prisma.$queryRaw<any[]>`
-        SELECT COUNT(*)::int AS c
-        FROM "Doc" d
-        LEFT JOIN "DocEmbedding" de
-          ON de."docId" = d."id"
-         AND de."runId" = ${run.id}
-        WHERE de."id" IS NULL
-          AND (
-            COALESCE(TRIM(d."markdown"), '') <> ''
-            OR COALESCE(TRIM(d."html"), '') <> ''
-            OR COALESCE(TRIM(d."audioText"), '') <> ''
-          );
-      `) as any[];
-      remaining = Number(rows?.[0]?.c || 0);
-    } catch (e) {
-      console.warn(
-        "[embeddings.query] failed to count remaining eligible docs",
-        e,
-      );
-      remaining = 0;
-    }
-
-    let changedEligible = 0;
-    try {
-      const rows = (await prisma.$queryRaw<any[]>`
-        SELECT COUNT(*)::int AS c
-        FROM "DocEmbedding" de
-        JOIN "Doc" d ON d."id" = de."docId"
-        WHERE de."runId" = ${run.id}
-          AND d."updatedAt" > de."createdAt";
-      `) as any[];
-      changedEligible = Number(rows?.[0]?.c || 0);
-    } catch (e) {
-      console.log("[embeddings] failed to count changedEligible", e);
-      changedEligible = 0;
-    }
+    // Process More's own counts, so the page and the action never disagree.
+    const [remaining, changedEligible] = await Promise.all([
+      countRemaining(run.id, "missing"),
+      countRemaining(run.id, "changed"),
+    ]);
 
     if (!includeDocs) {
       console.info("[embeddings.query] fetchEmbeddingRun:done", {

@@ -15,7 +15,7 @@ function parseIsoDate(input?: string): Date | undefined {
 }
 
 /** Event types a domain covers: "task" also covers task_list.*, "time_block" time_block_day.*. */
-export const eventTypeFilterForDomain = (domain: string) =>
+const eventTypeFilterForDomain = (domain: string) =>
   domain === "task" || domain === "time_block"
     ? { startsWith: domain }
     : { startsWith: `${domain}.` };
@@ -23,7 +23,8 @@ export const eventTypeFilterForDomain = (domain: string) =>
 export async function listTimelineEvents(
   input: ActivityTimelineFilter = {},
 ): Promise<ActionEventItem[]> {
-  const take = Math.max(1, Math.min(200, input.take ?? 50));
+  // 201: a caller asks for one row past a full page to see if more follow.
+  const take = Math.max(1, Math.min(201, input.take ?? 50));
   const from = parseIsoDate(input.from);
   const to = parseIsoDate(input.to);
   const cursor = input.cursor?.trim();
@@ -43,8 +44,6 @@ export async function listTimelineEvents(
   if (input.entityType?.trim()) where.entityType = input.entityType.trim();
   if (input.entityId?.trim()) where.entityId = input.entityId.trim();
   if (input.actorId?.trim()) where.actorId = input.actorId.trim();
-  if (input.relatedDocId?.trim())
-    where.relatedDocId = input.relatedDocId.trim();
   if (input.docPathPrefix?.trim()) {
     where.relatedDoc = {
       path: { startsWith: input.docPathPrefix.trim() },
@@ -56,6 +55,27 @@ export async function listTimelineEvents(
       ...(to ? { lte: to } : {}),
     };
   }
+  const and: Record<string, unknown>[] = [];
+  const docId = input.relatedDocId?.trim();
+  // A delete event has no relatedDocId (the note is gone), only its entityId.
+  if (docId) {
+    and.push({
+      OR: [
+        { relatedDocId: docId },
+        { eventType: "doc.delete", entityId: docId },
+      ],
+    });
+  }
+  const after = parseIsoDate(input.after?.createdAt);
+  if (after && input.after) {
+    and.push({
+      OR: [
+        { createdAt: { gt: after } },
+        { createdAt: after, id: { gt: input.after.id } },
+      ],
+    });
+  }
+  if (and.length) where.AND = and;
 
   const items = await prisma.actionEvent.findMany({
     where,

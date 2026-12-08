@@ -9,7 +9,7 @@ import {
 } from "~/server/oauth/authorize";
 import { isLoopbackRedirectUri } from "~/server/oauth/clients";
 
-export type OAuthConsent =
+type OAuthConsent =
   | {
       kind: "ask";
       clientName: string | null;

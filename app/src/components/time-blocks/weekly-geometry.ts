@@ -1,6 +1,6 @@
 import { addDays, startOfDay } from "./date-utils";
 
-export const getGridHeightPx = (startHour: number, endHour: number, hourHeight: number) =>
+const getGridHeightPx = (startHour: number, endHour: number, hourHeight: number) =>
   Math.max(0, (endHour - startHour) * hourHeight);
 
 export const getDayIndexInRange = (date: Date, weekStart: Date, numberOfDays: number) => {

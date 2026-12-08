@@ -1,6 +1,6 @@
 type Point = { x: number; y: number };
 
-export type WorldBounds = {
+type WorldBounds = {
   minX: number;
   minY: number;
   maxX: number;
@@ -75,21 +75,6 @@ export function fitBoundsView(
     offset: {
       x: viewport.width / 2 - centerX * scale,
       y: viewport.height / 2 - centerY * scale,
-    },
-  };
-}
-
-/** Offset that keeps `world` at the same scale but moves it to the viewport center. */
-export function centerOnPointView(
-  world: Point,
-  scale: number,
-  viewport: CanvasViewport,
-) {
-  return {
-    scale,
-    offset: {
-      x: viewport.width / 2 - world.x * scale,
-      y: viewport.height / 2 - world.y * scale,
     },
   };
 }

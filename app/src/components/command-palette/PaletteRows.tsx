@@ -3,7 +3,7 @@ import { css } from "styled-system/css";
 import { Box } from "styled-system/jsx";
 import type { PaletteIcon } from "./palette-commands";
 
-export const paletteRowClass = css({
+const paletteRowClass = css({
   display: "flex",
   alignItems: "center",
   gap: "2.5",

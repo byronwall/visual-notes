@@ -28,7 +28,7 @@ type FeedRecord = Prisma.CalendarFeedGetPayload<{
   include: typeof FEED_INCLUDE;
 }>;
 
-export const mapFeed = (f: FeedRecord): CalendarFeed => ({
+const mapFeed = (f: FeedRecord): CalendarFeed => ({
   id: f.id,
   name: f.name,
   description: f.description,
@@ -43,7 +43,7 @@ export const mapFeed = (f: FeedRecord): CalendarFeed => ({
 });
 
 /** 43-char URL-safe secret (32 random bytes). */
-export const newFeedToken = () => randomBytes(32).toString("base64url");
+const newFeedToken = () => randomBytes(32).toString("base64url");
 
 const blankToNull = (value: string | null | undefined) =>
   value === undefined ? undefined : value?.trim() || null;
@@ -246,7 +246,7 @@ export async function feedsForEvent(
   );
 }
 
-export type FeedEntryDetail = {
+type FeedEntryDetail = {
   eventId: string;
   docId: string;
   title: string;

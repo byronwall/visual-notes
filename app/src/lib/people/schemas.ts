@@ -114,7 +114,7 @@ export const peopleListSchema = z.object({
 });
 export type PeopleListInput = z.infer<typeof peopleListSchema>;
 
-export const contactKindSchema = z.enum(CONTACT_KINDS);
+const contactKindSchema = z.enum(CONTACT_KINDS);
 
 export const contactInputSchema = z.object({
   kind: contactKindSchema,

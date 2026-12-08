@@ -1,5 +1,3 @@
-export const CODE_BLOCK_COLLAPSED_HEIGHT = 240;
-
 const LANGUAGE_ALIASES: Record<string, string> = {
   js: "javascript",
   mjs: "javascript",
@@ -53,13 +51,13 @@ const EXTENSION_MAP: Record<string, string> = {
   yaml: "yaml",
 };
 
-export function parseLanguageFromClassName(className: string | undefined): string {
+function parseLanguageFromClassName(className: string | undefined): string {
   if (!className) return "text";
   const match = /(?:^|\s)language-([\w-]+)(?:\s|$)/.exec(className);
   return normalizeLanguage(match?.[1] ?? "text");
 }
 
-export function normalizeLanguage(language: string | undefined): string {
+function normalizeLanguage(language: string | undefined): string {
   if (!language) return "text";
   const normalized = language.trim().toLowerCase();
   if (!normalized) return "text";

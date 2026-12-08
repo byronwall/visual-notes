@@ -11,7 +11,7 @@ import {
 
 export type AuthorizeParams = Record<string, string | undefined>;
 
-export type ValidAuthorizeRequest = {
+type ValidAuthorizeRequest = {
   clientId: string;
   clientName: string | null;
   redirectUri: string;
@@ -21,7 +21,7 @@ export type ValidAuthorizeRequest = {
   state?: string;
 };
 
-export type AuthorizeCheck =
+type AuthorizeCheck =
   | { kind: "ok"; request: ValidAuthorizeRequest }
   /** Client or redirect URI can't be trusted: show the error, never redirect. */
   | { kind: "fatal"; message: string }
@@ -32,7 +32,7 @@ function trimSlash(value: string): string {
   return value.replace(/\/+$/, "");
 }
 
-export function buildRedirect(
+function buildRedirect(
   redirectUri: string,
   issuer: string,
   params: Record<string, string | undefined>,

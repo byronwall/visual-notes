@@ -18,7 +18,7 @@ export type Prompt = {
   } | null;
 };
 
-export type PromptDetail = {
+type PromptDetail = {
   id: string;
   task: string;
   description?: string | null;

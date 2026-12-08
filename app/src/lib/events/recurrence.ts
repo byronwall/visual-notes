@@ -12,7 +12,7 @@ export type RepeatRule =
   /** `day`: same day of month; `nth-weekday`: e.g. 2nd Tuesday (5th = last). */
   | { freq: "monthly"; interval?: number; by?: "day" | "nth-weekday" };
 
-export type RepeatInput = {
+type RepeatInput = {
   /** First show's local date `YYYY-MM-DD`. */
   startDate: string;
   /** Local start `HH:mm`; omit for all-day shows. */

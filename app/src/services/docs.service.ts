@@ -5,7 +5,6 @@ export {
   fetchDocLatest,
   fetchDocPreviews,
   fetchDocPreviewsBatched,
-  fetchDocs,
   fetchMetaKeys,
   fetchMetaValues,
   fetchPathDiscovery,

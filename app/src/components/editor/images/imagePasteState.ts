@@ -24,7 +24,7 @@ export type UploadSpec = {
   aspect?: number;
 };
 
-export type ImagePasteState = {
+type ImagePasteState = {
   /** Widgets standing in for images still uploading (or failed). */
   placeholders: DecorationSet;
   /** Node decorations on images whose bytes are being replaced. */
@@ -80,7 +80,7 @@ export function findReplacing(state: EditorState, id: string): number | null {
 }
 
 /** Image srcs that need importing inside the ranges this transaction changed. */
-export function importableSrcsInChange(tr: Transaction, origin?: string) {
+function importableSrcsInChange(tr: Transaction, origin?: string) {
   const srcs = new Set<string>();
   const { maps } = tr.mapping;
   maps.forEach((map, index) => {

@@ -11,7 +11,7 @@ import { formatFileSize } from "~/services/doc-files/doc-files.shared";
 // half-uploaded file never reaches the saved note. Plain DOM: ProseMirror
 // widgets render outside Solid. Progress updates the bar in place.
 
-export type FileUploadSpec = {
+type FileUploadSpec = {
   id: string;
   name: string;
   size: number;
@@ -20,7 +20,7 @@ export type FileUploadSpec = {
   retryable?: boolean;
 };
 
-export type FilePlaceholderHandlers = {
+type FilePlaceholderHandlers = {
   retry: (id: string) => void;
   remove: (id: string) => void;
 };

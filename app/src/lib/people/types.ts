@@ -68,7 +68,7 @@ export type Fact = {
   createdAt: string;
 };
 
-export type Participant = PersonRef & { countsAsContact: boolean };
+type Participant = PersonRef & { countsAsContact: boolean };
 
 export type InteractionView = {
   id: string;
@@ -168,7 +168,7 @@ export type OrganizationSummary = {
   archivedAt: string | null;
 };
 
-export type OrganizationMember = PersonRef & {
+type OrganizationMember = PersonRef & {
   affiliationId: string;
   affiliation: Affiliation;
   archived: boolean;

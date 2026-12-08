@@ -56,7 +56,7 @@ export const toFact = (f: FactRow): Fact => ({
 export const toInteraction = (i: InteractionRow): InteractionView => ({
   id: i.id,
   occurredOn: dbToDay(i.occurredOn),
-  kind: i.kind as InteractionKind,
+  kind: i.kind,
   summary: i.summary,
   sourceLabel: i.sourceLabel,
   sourceUrl: i.sourceUrl,

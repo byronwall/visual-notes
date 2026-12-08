@@ -6,7 +6,7 @@ export const normalizeDotPath = (rawPath: string) =>
     .filter((segment) => segment.length > 0)
     .join(".");
 
-export const splitDotPath = (path: string) =>
+const splitDotPath = (path: string) =>
   normalizeDotPath(path).split(".").filter((segment) => segment.length > 0);
 
 export const buildPathAncestors = (path: string) => {

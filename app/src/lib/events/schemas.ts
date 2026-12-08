@@ -9,7 +9,7 @@ const timeZone = z.string().refine(isValidTimeZone, "Unknown time zone");
 const optionalText = (max: number) => z.string().max(max).nullable().optional();
 
 export const decisionSchema = z.enum(EVENT_DECISIONS);
-export const occurrenceStatusSchema = z.enum(OCCURRENCE_STATUSES);
+const occurrenceStatusSchema = z.enum(OCCURRENCE_STATUSES);
 export const placeKindSchema = z.enum(PLACE_KINDS);
 
 /** One show in local terms; omit `time` for an all-day show. */
@@ -43,7 +43,7 @@ export const eventPatchSchema = z.object({
 });
 export type EventPatch = z.infer<typeof eventPatchSchema>;
 
-export const repeatRuleSchema = z.discriminatedUnion("freq", [
+const repeatRuleSchema = z.discriminatedUnion("freq", [
   z.object({
     freq: z.literal("daily"),
     interval: z.number().int().min(1).max(30).optional(),

@@ -31,6 +31,20 @@ function metaValueVariants(value: string): (string | number | boolean)[] {
   return value.trim() && Number.isFinite(n) ? [value, n] : [value];
 }
 
+function validDate(value: string | undefined): Date | undefined {
+  if (!value) return undefined;
+  const d = new Date(value);
+  return isNaN(d.getTime()) ? undefined : d;
+}
+
+/** A date range on the bounds that parse, or undefined when neither does. */
+function dateRange(from: string | undefined, to: string | undefined) {
+  const gte = validDate(from);
+  const lte = validDate(to);
+  if (!gte && !lte) return undefined;
+  return { ...(gte && { gte }), ...(lte && { lte }) };
+}
+
 function buildDocsWhere(q: DocsFilters) {
   // Archived notes only show on the archive page.
   const where: Record<string, any> = { archivedAt: null };
@@ -66,34 +80,12 @@ function buildDocsWhere(q: DocsFilters) {
       mode: "insensitive",
     } as any;
   }
-  if (q.createdFrom || q.createdTo) {
-    const range: any = {};
-    if (q.createdFrom) {
-      const d = new Date(q.createdFrom);
-      if (!isNaN(d.getTime())) range.gte = d;
-    }
-    if (q.createdTo) {
-      const d = new Date(q.createdTo);
-      if (!isNaN(d.getTime())) range.lte = d;
-    }
-    if (Object.keys(range).length) where.createdAt = range;
-  }
-  if (q.updatedWithinDays) {
-    where.updatedAt = {
-      gte: new Date(Date.now() - q.updatedWithinDays * 24 * 60 * 60 * 1000),
-    };
-  } else if (q.updatedFrom || q.updatedTo) {
-    const range: any = {};
-    if (q.updatedFrom) {
-      const d = new Date(q.updatedFrom);
-      if (!isNaN(d.getTime())) range.gte = d;
-    }
-    if (q.updatedTo) {
-      const d = new Date(q.updatedTo);
-      if (!isNaN(d.getTime())) range.lte = d;
-    }
-    if (Object.keys(range).length) where.updatedAt = range;
-  }
+  const created = dateRange(q.createdFrom, q.createdTo);
+  if (created) where.createdAt = created;
+  const updated = q.updatedWithinDays
+    ? { gte: new Date(Date.now() - q.updatedWithinDays * 24 * 60 * 60 * 1000) }
+    : dateRange(q.updatedFrom, q.updatedTo);
+  if (updated) where.updatedAt = updated;
   if (q.activityClass) {
     where.activitySnapshot = { activityClass: q.activityClass };
   }

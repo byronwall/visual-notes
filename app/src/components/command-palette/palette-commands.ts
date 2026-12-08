@@ -1,7 +1,7 @@
 import type { JSX } from "solid-js";
 
 /** Minimal shape of a navigable destination (see sidebar/nav-items.ts). */
-export type PaletteDestination = {
+type PaletteDestination = {
   label: string;
   href: string;
   keywords?: string;

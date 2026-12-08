@@ -25,7 +25,7 @@ type EmojiData = { items: readonly EmojiItem[]; emoticons: RegExp | null };
 let data: EmojiData | undefined;
 let loading: Promise<readonly EmojiItem[]> | undefined;
 
-export function loadEmojis(): Promise<readonly EmojiItem[]> {
+function loadEmojis(): Promise<readonly EmojiItem[]> {
   loading ??= import("@tiptap/extension-emoji").then(
     ({ gitHubEmojis }) => {
       const emoticons = gitHubEmojis.flatMap((item) => item.emoticons ?? []);

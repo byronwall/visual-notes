@@ -42,12 +42,3 @@ export const serverScheme = z.object({
   // inbox page, and their MCP tools. Stored rows stay.
   AGENT_INBOX: z.string().optional(),
 });
-
-export const clientScheme = z.object({
-  MODE: z.enum(["development", "production", "test"]).default("development"),
-  VITE_AUTH_PATH: z.string().optional(),
-  // Optional explicit base URL for client-side absolute fetch
-  VITE_PUBLIC_BASE_URL: z.string().optional(),
-  // Back-compat alias
-  VITE_APP_URL: z.string().optional(),
-});

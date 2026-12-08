@@ -1,5 +1,5 @@
 """Write a blind, self-contained labeling page for Byron (no model answers shown)."""
-import json, os, random, html, sys
+import json, os, random, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 data = json.load(open(os.path.join(HERE, "states.json")))

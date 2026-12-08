@@ -1,7 +1,7 @@
 import { css } from "styled-system/css";
 
 /** Below this toolbar width, buttons drop their labels and search folds up. */
-export const TOOLBAR_NARROW = "@container coltoolbar (max-width: 35rem)";
+const TOOLBAR_NARROW = "@container coltoolbar (max-width: 35rem)";
 
 export const toolbarBtn = css({
   display: "inline-flex",

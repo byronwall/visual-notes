@@ -12,7 +12,7 @@ import {
 import type { OptionColor } from "~/lib/collections/types";
 
 /** `all`, `loose` (notes outside any collection), or a collection id. */
-export type CollectionFilter = string;
+type CollectionFilter = string;
 
 export type EventsFilters = {
   collection: CollectionFilter;

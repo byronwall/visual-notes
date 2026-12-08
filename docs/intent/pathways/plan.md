@@ -1,6 +1,6 @@
 # Pathways in Visual Notes: decisions and plan
 
-The prototype lives in [sandbox/pathways](../../../sandbox/pathways/README.md). Decisions come from Byron's answers on November 8, 2026.
+The prototype lived in `sandbox/pathways`. It was removed after the port; `git log -- sandbox/pathways` has its history. Decisions come from Byron's answers on November 8, 2026.
 
 ## Goals
 

@@ -19,7 +19,7 @@ import {
 // card with the new blocks plus Accept / Reject after it. Nothing here
 // changes the document; the host applies an accepted op as a transaction.
 
-export type ProposalHandlers = {
+type ProposalHandlers = {
   accept: (proposalId: string, index: number) => void;
   reject: (proposalId: string, index: number) => void;
 };

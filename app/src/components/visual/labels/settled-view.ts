@@ -13,7 +13,7 @@ const MIN_PAN_PX = 1;
  * Whether `next` differs enough from `settled` to re-plan labels. Zoom is
  * compared as a ratio, so the threshold means the same at 0.3× and at 4×.
  */
-export function isSignificantViewChange(settled: CanvasView, next: CanvasView) {
+function isSignificantViewChange(settled: CanvasView, next: CanvasView) {
   const zoomRatio = Math.abs(Math.log(next.zoom / settled.zoom));
   if (zoomRatio >= Math.log1p(MIN_RELATIVE_ZOOM_CHANGE)) return true;
   return (

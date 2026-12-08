@@ -4,7 +4,7 @@ import type { TopicData } from "../createTopicData";
 export type BoardDensity = "detailed" | "compact";
 
 /** What every card row on the board needs, so rows don't drill props through columns. */
-export type BoardContextValue = {
+type BoardContextValue = {
   data: TopicData;
   selectedId: Accessor<string | null>;
   onSelect: (id: string) => void;

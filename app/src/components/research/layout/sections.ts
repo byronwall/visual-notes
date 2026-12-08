@@ -27,7 +27,7 @@ export const TYPE_PLURAL: Record<ResearchCardType, string> = {
 /** A branch with more children than this lists them in labeled type sections. */
 export const SECTION_MIN = 6;
 
-export type TypeSection<T> = { type: ResearchCardType; items: T[] };
+type TypeSection<T> = { type: ResearchCardType; items: T[] };
 
 /** Items grouped by card type in `TYPE_ORDER`, keeping their order inside each type. */
 export const sectionByType = <T>(

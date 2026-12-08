@@ -15,7 +15,7 @@ export const fetchFeeds = query(async (_refresh = 0) => {
   return listFeeds();
 }, "feeds-list");
 
-export type FeedPreview = {
+type FeedPreview = {
   /** Next shows the feed publishes, soonest first. */
   upcoming: OccurrenceListItem[];
   upcomingCount: number;

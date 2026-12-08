@@ -166,7 +166,7 @@ const NODE_ATTRIBUTES: Record<string, string[]> = {
   span: ["class", "style", "data-task-text", "data-tag"],
 };
 
-export function noteMarkdownToHtml(markdown: string): string {
+function noteMarkdownToHtml(markdown: string): string {
   const rendered = marked.parse(preprocess(markdown), {
     breaks: true,
   }) as string;

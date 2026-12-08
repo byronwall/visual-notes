@@ -8,7 +8,7 @@ import {
 // upload progress (fetch has none), like note file attachments.
 
 /** Duration from the file's own metadata; 0 when the browser can't read it. */
-export function readAudioDurationMs(file: File): Promise<number> {
+function readAudioDurationMs(file: File): Promise<number> {
   return new Promise((resolve) => {
     const url = URL.createObjectURL(file);
     const audio = new Audio();

@@ -1,6 +1,5 @@
-// Prompts and response schemas for the in-app pathway agent, ported from
-// the sandbox (sandbox/pathways/server/agent.ts) where each one was tried
-// against real maps.
+// Prompts and response schemas for the in-app pathway agent. Each one was
+// tried against real maps in the prototype this feature was ported from.
 
 export type PathwayAgentAction =
   | "start"
@@ -157,7 +156,7 @@ const mapSchema = (node: Record<string, unknown>) =>
     },
   });
 
-export const MAP_SCHEMA = mapSchema(NODE);
+const MAP_SCHEMA = mapSchema(NODE);
 
 /** "Add research to map" also says which sources each new card relies on. */
 const RESEARCH_MAP_SCHEMA = mapSchema({

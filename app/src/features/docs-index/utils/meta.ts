@@ -1,4 +1,4 @@
-export type MetaRecord = Record<string, string | number | boolean | null>;
+type MetaRecord = Record<string, string | number | boolean | null>;
 
 export function getTopMetaEntries(meta?: MetaRecord | null): [string, string][] {
   if (!meta) return [];

@@ -16,7 +16,7 @@ import {
 import type { PlaceWithCounts } from "~/lib/events/view-types";
 
 /** `when` is a short date for the side list; `meta` the full popup line. */
-export type MapLink = {
+type MapLink = {
   href: string;
   text: string;
   when: string;

@@ -18,7 +18,7 @@ export const STATEFUL_CARD_TYPES: ReadonlySet<ResearchCardType> = new Set([
   "question",
 ]);
 
-export type ResearchSummaryStatus = "draft" | "accepted";
+type ResearchSummaryStatus = "draft" | "accepted";
 
 /** What a link says about its two ends; came-from children imply the same. */
 export const RESEARCH_LINK_KINDS = [

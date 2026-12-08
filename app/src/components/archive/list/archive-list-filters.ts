@@ -2,7 +2,7 @@ import type { ArchivedPageListItem } from "~/services/archive/archive.types";
 
 export const UNGROUPED_FILTER = "__ungrouped";
 
-export type CapturedSincePreset = "24h" | "7d" | "30d" | "90d";
+type CapturedSincePreset = "24h" | "7d" | "30d" | "90d";
 
 export const CAPTURED_SINCE_OPTIONS: Array<{ value: CapturedSincePreset | ""; label: string }> = [
   { value: "", label: "Any time" },

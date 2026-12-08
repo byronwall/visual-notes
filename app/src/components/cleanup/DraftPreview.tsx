@@ -3,7 +3,7 @@ import { Box, Stack } from "styled-system/jsx";
 import { Text } from "~/components/ui/text";
 
 /** Splits a draft's markdown into bullets and one optional code block. */
-export function parseDraft(markdown: string) {
+function parseDraft(markdown: string) {
   const code = markdown.match(/```[a-z]*\n([\s\S]*?)```/)?.[1]?.trim() ?? null;
   const bullets = markdown
     .replace(/```[\s\S]*?```/g, "")

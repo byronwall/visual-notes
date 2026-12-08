@@ -40,7 +40,7 @@ export const mapPlaceSummary = (p: PlaceSummaryRecord): PlaceSummary => ({
   longitude: p.longitude,
 });
 
-export const mapPlace = (p: PlaceRecord): Place => ({
+const mapPlace = (p: PlaceRecord): Place => ({
   ...mapPlaceSummary(p),
   street: p.street,
   city: p.city,

@@ -173,7 +173,7 @@ Embeddings are stored as `Float[]` for simplicity (no `pgvector` required). UMAP
 ### UMAP train vs project
 
 - **Train (`createUmapRun`)**: fit Python `umap-learn`, persist artifact, write initial points.
-- **Project (`projectUmapRun`)**: load artifact, transform fresh embeddings, upsert points without retraining.
+- **Project (`projectDocEmbeddingsIntoUmapRun`)**: load artifact, transform fresh embeddings, upsert points without retraining.
 - `processEmbeddingRun` now auto-projects newly embedded docs into trained UMAP runs for that embedding run, so fresh notes can appear immediately on the canvas.
 
 ### API endpoints

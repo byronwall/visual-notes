@@ -7,7 +7,7 @@ type UmapNormalization = {
   scale: number;
 };
 
-export function createUmapNormalization(
+function createUmapNormalization(
   points: UmapPoint[] | undefined,
   spread: number
 ): UmapNormalization | null {

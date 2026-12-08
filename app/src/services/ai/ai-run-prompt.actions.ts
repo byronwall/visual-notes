@@ -28,7 +28,7 @@ const runInput = z
     path: ["promptId"],
   });
 
-export type RunPromptResponse =
+type RunPromptResponse =
   | { threadId: string }
   | {
       runId: string;
@@ -57,317 +57,258 @@ export const runPrompt = action(
       context: { actorId: userId, actorType: "magic_user" },
     });
 
-    let version:
-      | (Awaited<ReturnType<typeof prisma.promptVersion.findUnique>> & {
-          Prompt: {
-            id: string;
-            defaultModel: string;
-            defaultTemp: number | null;
-            defaultTopP: number | null;
-          } | null;
-        })
-      | null = null;
-
-    if (input.promptVersionId) {
-      version = await prisma.promptVersion.findUnique({
-        where: { id: input.promptVersionId },
-        include: {
-          Prompt: {
-            select: {
-              id: true,
-              defaultModel: true,
-              defaultTemp: true,
-              defaultTopP: true,
-            },
-          },
-        },
+    const version = await loadVersion(input);
+    const vars = promptVars(input);
+    const compiledUser = await renderMustache(
+      withSelection(version.template, vars),
+      vars,
+    );
+    const call = {
+      system: version.system ?? undefined,
+      user: compiledUser,
+      model:
+        input.model ?? version.modelOverride ?? version.Prompt.defaultModel,
+      temperature: version.tempOverride ?? version.Prompt.defaultTemp ?? 0.2,
+      top_p: version.topPOverride ?? version.Prompt.defaultTopP ?? undefined,
+      noteId: input.noteId,
+    };
+    const run: RunRecord = {
+      promptVersionId: version.id,
+      model: call.model,
+      inputVars: vars as Prisma.InputJsonValue,
+      compiledPrompt: compiledUser,
+      systemUsed: call.system ?? null,
+      noteId: input.noteId ?? null,
+    };
+    const logFinished: LogFinished = (entityId, status, details) =>
+      logActionEvent({
+        eventType: "ai.prompt.run_finished",
+        entityType: "prompt_run",
+        entityId,
+        relatedDocId: input.noteId ?? null,
+        payload: { status, model: call.model, ...details },
+        context: { actorId: userId, actorType: "magic_user" },
       });
-    } else if (input.promptId) {
-      const prompt = await prisma.prompt.findUnique({
-        where: { id: input.promptId },
-        include: {
-          activeVersion: true,
-        },
-      });
-      if (!prompt?.activeVersion) {
-        throw new Error("No active version");
-      }
-      version = Object.assign({}, prompt.activeVersion, {
-        Prompt: {
-          id: prompt.id,
-          defaultModel: prompt.defaultModel,
-          defaultTemp: prompt.defaultTemp ?? null,
-          defaultTopP: prompt.defaultTopP ?? null,
-        },
-      });
-    }
-    if (!version || !version.Prompt) {
-      throw new Error("Prompt version not found");
-    }
 
-    const model =
-      input.model ??
-      version.modelOverride ??
-      version.Prompt.defaultModel ??
-      "gpt-4o-mini";
-    const temperature =
-      (typeof version.tempOverride === "number"
-        ? version.tempOverride
-        : version.Prompt.defaultTemp) ?? 0.2;
-    const top_p =
-      (typeof version.topPOverride === "number"
-        ? version.topPOverride
-        : version.Prompt.defaultTopP) ?? undefined;
-
-    const baseVars = (input.vars || {}) as Record<string, unknown>;
-    const selectionFromVars =
-      typeof baseVars.selection_text === "string" &&
-      (baseVars.selection_text as string).trim().length > 0
-        ? (baseVars.selection_text as string)
-        : undefined;
-    const selection_text = selectionFromVars ?? input.selection_text ?? "";
-    const vars = {
-      ...baseVars,
-      selection_text,
-      selection_html: input.selection_html ?? "",
-      doc_text: input.doc_text ?? "",
-      doc_html: input.doc_html ?? "",
-    } as Record<string, unknown>;
-
-    if (
-      typeof (vars as any).selection !== "string" ||
-      !((vars as any).selection as string)?.trim().length
-    ) {
-      (vars as any).selection = selection_text;
-    }
-
-    let templateToUse = version.template;
-    if (
-      ((vars as any).selection as string)?.trim().length &&
-      !templateToUse.includes("{{selection")
-    ) {
-      templateToUse = `${templateToUse}\n\n{{selection}}`;
-      console.log(
-        "[ai.runPrompt] normalized template with selection placeholder",
-      );
-    }
-
-    const compiledUser = await renderMustache(templateToUse, vars);
-    const systemUsed = version.system ?? undefined;
-
-    let threadId: string | undefined = undefined;
     if (input.noteId) {
-      let title = "Prompt run";
-      try {
-        const parentPrompt = await prisma.prompt.findFirst({
-          where: { versions: { some: { id: version.id } } },
-          select: { task: true },
-        });
-        if (parentPrompt?.task) title = `Prompt: ${parentPrompt.task}`;
-      } catch {}
-      if (title === "Prompt run") {
-        const sel = String(vars.selection_text || "").trim();
-        if (sel) {
-          title = `Selection: ${sel.slice(0, 40)}${sel.length > 40 ? "…" : ""}`;
-        } else {
-          title = "Prompt run";
-        }
-      }
-      const created = await prisma.chatThread.create({
-        data: {
-          userId,
-          noteId: input.noteId,
-          title,
-          status: "LOADING",
-          hasUnread: false,
-          lastMessageAt: new Date(),
-        },
-        select: { id: true },
-      });
-      threadId = created.id;
-      const compiledHtml = sanitizeHtmlContent(
-        looksLikeMarkdown(compiledUser)
-          ? normalizeMarkdownToHtml(compiledUser)
-          : compiledUser,
+      const title = threadTitle(
+        version.Prompt.task,
+        String(vars.selection_text),
       );
-      await prisma.chatMessage.create({
-        data: {
-          threadId: created.id,
-          role: "user",
-          contentHtml: compiledHtml,
-        },
-      });
-
-      void (async () => {
-        try {
-          const { output, raw } = await callLLM({
-            system: systemUsed,
-            user: compiledUser,
-            model,
-            temperature,
-            top_p,
-            noteId: input.noteId,
-          });
-          const outputHtml =
-            output && output.trim().length
-              ? sanitizeHtmlContent(
-                  looksLikeMarkdown(output)
-                    ? normalizeMarkdownToHtml(output)
-                    : output,
-                )
-              : "<p>(no response)</p>";
-          await prisma.chatMessage.create({
-            data: {
-              threadId: created.id,
-              role: "assistant",
-              contentHtml: outputHtml,
-            },
-          });
-          await prisma.chatThread.update({
-            where: { id: created.id },
-            data: {
-              status: "DONE",
-              hasUnread: true,
-              lastMessageAt: new Date(),
-            },
-          });
-          await prisma.promptRun.create({
-            data: {
-              promptVersionId: version!.id,
-              model,
-              inputVars: vars as any,
-              compiledPrompt: compiledUser,
-              systemUsed: systemUsed ?? null,
-              noteId: input.noteId ?? null,
-              outputHtml,
-              rawResponse: raw as any,
-              status: output ? "SUCCESS" : "ERROR",
-              error: output ? null : "empty output",
-            },
-            select: { id: true },
-          });
-          await logActionEvent({
-            eventType: "ai.prompt.run_finished",
-            entityType: "prompt_run",
-            entityId: created.id,
-            relatedDocId: input.noteId ?? null,
-            payload: {
-              status: output ? "SUCCESS" : "ERROR",
-              model,
-              outputLength: output?.length ?? 0,
-            },
-            context: { actorId: userId, actorType: "magic_user" },
-          });
-          console.log(
-            `[ai.runPrompt/bg] version=${version!.id} model=${model} ok=${!!output}`,
-          );
-        } catch (e) {
-          console.log("[ai.runPrompt/bg] error", e);
-          try {
-            await prisma.chatMessage.create({
-              data: {
-                threadId: created.id,
-                role: "assistant",
-                contentHtml:
-                  "<p>There was an error generating a response. Please try again.</p>",
-              },
-            });
-            await prisma.chatThread.update({
-              where: { id: created.id },
-              data: {
-                status: "DONE",
-                hasUnread: true,
-                lastMessageAt: new Date(),
-              },
-            });
-            await prisma.promptRun.create({
-              data: {
-                promptVersionId: version!.id,
-                model,
-                inputVars: vars as any,
-                compiledPrompt: compiledUser,
-                systemUsed: systemUsed ?? null,
-                noteId: input.noteId ?? null,
-                outputHtml: null,
-                rawResponse: Prisma.JsonNull,
-                status: "ERROR",
-                error: (e as Error)?.message || "background error",
-              },
-              select: { id: true },
-            });
-            await logActionEvent({
-              eventType: "ai.prompt.run_finished",
-              entityType: "prompt_run",
-              entityId: created.id,
-              relatedDocId: input.noteId ?? null,
-              payload: {
-                status: "ERROR",
-                model,
-                error: (e as Error)?.message || "background error",
-              },
-              context: { actorId: userId, actorType: "magic_user" },
-            });
-          } catch {}
-        }
-      })();
-
+      const threadId = await openThread(
+        userId,
+        input.noteId,
+        title,
+        compiledUser,
+      );
+      void answerInThread(threadId, call, run, logFinished);
       return { threadId };
     }
 
-    const { output, raw } = await callLLM({
-      system: systemUsed,
-      user: compiledUser,
-      model,
-      temperature,
-      top_p,
-      noteId: input.noteId,
-    });
-    const outputHtml =
-      output && output.trim().length
-        ? sanitizeHtmlContent(
-            looksLikeMarkdown(output)
-              ? normalizeMarkdownToHtml(output)
-              : output,
-          )
-        : null;
-    const run = await prisma.promptRun.create({
+    const { output, raw } = await callLLM(call);
+    const outputHtml = output?.trim() ? toHtml(output) : null;
+    const created = await prisma.promptRun.create({
       data: {
-        promptVersionId: version.id,
-        model,
-        inputVars: vars as any,
-        compiledPrompt: compiledUser,
-        systemUsed: systemUsed ?? null,
-        noteId: input.noteId ?? null,
+        ...run,
         outputHtml,
-        rawResponse: raw as any,
-        status: output ? "SUCCESS" : "ERROR",
-        error: output ? null : "empty output",
+        rawResponse: raw as Prisma.InputJsonValue,
+        ...runStatus(output),
       },
       select: { id: true },
     });
-    await logActionEvent({
-      eventType: "ai.prompt.run_finished",
-      entityType: "prompt_run",
-      entityId: run.id,
-      relatedDocId: input.noteId ?? null,
-      payload: {
-        status: output ? "SUCCESS" : "ERROR",
-        model,
-        outputLength: output?.length ?? 0,
-      },
-      context: { actorId: userId, actorType: "magic_user" },
+    await logFinished(created.id, runStatus(output).status, {
+      outputLength: output?.length ?? 0,
     });
     return {
-      runId: run.id,
+      runId: created.id,
       outputHtml,
       outputText: output ?? null,
       compiledPrompt: compiledUser,
-      systemPrompt: systemUsed || null,
+      systemPrompt: call.system || null,
       threadId: null,
     };
   },
   "ai-run-prompt",
 );
+
+type RunInput = z.infer<typeof runInput>;
+
+type RunRecord = Omit<
+  Prisma.PromptRunUncheckedCreateInput,
+  "outputHtml" | "rawResponse" | "status" | "error"
+>;
+
+type LogFinished = (
+  entityId: string,
+  status: "SUCCESS" | "ERROR",
+  details: Record<string, unknown>,
+) => Promise<void>;
+
+/** The requested version, or the prompt's active version, with its prompt. */
+async function loadVersion(input: RunInput) {
+  const prompt = {
+    id: true,
+    task: true,
+    defaultModel: true,
+    defaultTemp: true,
+    defaultTopP: true,
+  } as const;
+  if (input.promptVersionId) {
+    const version = await prisma.promptVersion.findUnique({
+      where: { id: input.promptVersionId },
+      include: { Prompt: { select: prompt } },
+    });
+    if (!version?.Prompt) throw new Error("Prompt version not found");
+    return { ...version, Prompt: version.Prompt };
+  }
+  if (!input.promptId) throw new Error("Prompt version not found");
+  const found = await prisma.prompt.findUnique({
+    where: { id: input.promptId },
+    select: { ...prompt, activeVersion: true },
+  });
+  if (!found?.activeVersion) throw new Error("No active version");
+  const { activeVersion, ...rest } = found;
+  return { ...activeVersion, Prompt: rest };
+}
+
+/**
+ * Template variables: the caller's `vars`, then the selection and document
+ * fields. A non-blank `vars.selection_text` wins over `selection_text`, and
+ * `selection` defaults to the selection text.
+ */
+function promptVars(input: RunInput): Record<string, unknown> {
+  const base: Record<string, unknown> = input.vars ?? {};
+  const selection_text =
+    nonBlank(base.selection_text) ?? input.selection_text ?? "";
+  const vars: Record<string, unknown> = {
+    ...base,
+    selection_text,
+    selection_html: input.selection_html ?? "",
+    doc_text: input.doc_text ?? "",
+    doc_html: input.doc_html ?? "",
+  };
+  if (!nonBlank(vars.selection)) vars.selection = selection_text;
+  return vars;
+}
+
+/** Appends `{{selection}}` when there is a selection the template never uses. */
+function withSelection(template: string, vars: Record<string, unknown>) {
+  if (!nonBlank(vars.selection) || template.includes("{{selection")) {
+    return template;
+  }
+  console.log("[ai.runPrompt] normalized template with selection placeholder");
+  return `${template}\n\n{{selection}}`;
+}
+
+function nonBlank(value: unknown): string | undefined {
+  return typeof value === "string" && value.trim() ? value : undefined;
+}
+
+function threadTitle(task: string, selection: string) {
+  if (task) return `Prompt: ${task}`;
+  const sel = selection.trim();
+  if (!sel) return "Prompt run";
+  return `Selection: ${sel.slice(0, 40)}${sel.length > 40 ? "…" : ""}`;
+}
+
+function toHtml(text: string) {
+  return sanitizeHtmlContent(
+    looksLikeMarkdown(text) ? normalizeMarkdownToHtml(text) : text,
+  );
+}
+
+function runStatus(output: string | undefined) {
+  return output
+    ? { status: "SUCCESS" as const, error: null }
+    : { status: "ERROR" as const, error: "empty output" };
+}
+
+/** Creates a LOADING chat thread on the note with the compiled prompt as its first message. */
+async function openThread(
+  userId: string,
+  noteId: string,
+  title: string,
+  compiledUser: string,
+) {
+  const { id } = await prisma.chatThread.create({
+    data: {
+      userId,
+      noteId,
+      title,
+      status: "LOADING",
+      hasUnread: false,
+      lastMessageAt: new Date(),
+    },
+    select: { id: true },
+  });
+  await prisma.chatMessage.create({
+    data: { threadId: id, role: "user", contentHtml: toHtml(compiledUser) },
+  });
+  return id;
+}
+
+/**
+ * Runs the prompt in the background and posts the answer to the thread. On
+ * any error it posts an error message and records an ERROR run instead.
+ */
+async function answerInThread(
+  threadId: string,
+  call: Parameters<typeof callLLM>[0],
+  run: RunRecord,
+  logFinished: LogFinished,
+) {
+  try {
+    const { output, raw } = await callLLM(call);
+    const outputHtml = output?.trim() ? toHtml(output) : "<p>(no response)</p>";
+    await postAnswer(threadId, outputHtml);
+    await prisma.promptRun.create({
+      data: {
+        ...run,
+        outputHtml,
+        rawResponse: raw as Prisma.InputJsonValue,
+        ...runStatus(output),
+      },
+      select: { id: true },
+    });
+    await logFinished(threadId, runStatus(output).status, {
+      outputLength: output?.length ?? 0,
+    });
+    console.log(
+      `[ai.runPrompt/bg] version=${run.promptVersionId} model=${run.model} ok=${!!output}`,
+    );
+  } catch (e) {
+    console.log("[ai.runPrompt/bg] error", e);
+    const error = (e as Error)?.message || "background error";
+    try {
+      await postAnswer(
+        threadId,
+        "<p>There was an error generating a response. Please try again.</p>",
+      );
+      await prisma.promptRun.create({
+        data: {
+          ...run,
+          outputHtml: null,
+          rawResponse: Prisma.JsonNull,
+          status: "ERROR",
+          error,
+        },
+        select: { id: true },
+      });
+      await logFinished(threadId, "ERROR", { error });
+    } catch {}
+  }
+}
+
+/** Adds the assistant message and marks the thread DONE and unread. */
+async function postAnswer(threadId: string, contentHtml: string) {
+  await prisma.chatMessage.create({
+    data: { threadId, role: "assistant", contentHtml },
+  });
+  await prisma.chatThread.update({
+    where: { id: threadId },
+    data: { status: "DONE", hasUnread: true, lastMessageAt: new Date() },
+  });
+}
 
 async function renderMustache(
   template: string,

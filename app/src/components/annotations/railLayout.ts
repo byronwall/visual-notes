@@ -3,7 +3,7 @@
 // would overlap are pushed apart. The active note keeps its exact spot and
 // the others make room above and below it.
 
-export type RailItem = {
+type RailItem = {
   id: string;
   /** Where the passage starts, relative to the rail's top. */
   want: number;

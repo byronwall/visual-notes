@@ -15,7 +15,7 @@ import { MovePanel } from "./MovePanel";
 import { PanelSection } from "./PanelSection";
 import { RevisitLinkPanel } from "./RevisitLinkPanel";
 
-export type DetailHandlers = {
+type DetailHandlers = {
   onDone: () => void;
   onKeep: () => void;
   onSkip: () => void;

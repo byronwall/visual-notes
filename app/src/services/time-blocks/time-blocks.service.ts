@@ -1,11 +1,5 @@
 export {
   fetchDateRangeTimeBlockMeta,
-  fetchDateRangeTimeBlockMetaSummary,
-  fetchTimeBlockBacklinks,
-  fetchTimeBlockById,
-  fetchTimeBlockCounts,
-  fetchTimeBlockDayMeta,
-  fetchTimeBlocksForRange,
   fetchWeeklyTimeBlocks,
 } from "./time-blocks.queries";
 
@@ -22,8 +16,6 @@ export {
 } from "./time-blocks.actions";
 
 export type {
-  TimeBlockCounts,
   TimeBlockDayMetadataItem,
   TimeBlockItem,
-  TimeBlockMetadataSummaryRow,
 } from "./time-blocks.types";

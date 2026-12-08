@@ -1,4 +1,4 @@
-export type PathCount = { path: string; count: number };
+type PathCount = { path: string; count: number };
 
 export type PathDraft = {
   committed: string[];
@@ -6,7 +6,7 @@ export type PathDraft = {
 };
 
 /** Letters, digits, `-` and `_`. Any other run becomes one `-`. */
-export const normalizePathSegment = (raw: string) =>
+const normalizePathSegment = (raw: string) =>
   raw.replace(/[^\p{L}\p{N}_-]+/gu, "-").replace(/^-+|-+$/g, "");
 
 const typedSegments = (raw: string) =>
@@ -14,19 +14,6 @@ const typedSegments = (raw: string) =>
     .split(".")
     .map(normalizePathSegment)
     .filter((segment) => segment.length > 0);
-
-export const parsePathDraft = (raw?: string): PathDraft => {
-  const incoming = (raw || "").trim();
-  if (!incoming) return { committed: [], current: "" };
-
-  const tokens = incoming.split(".").filter((token) => token.length > 0);
-  if (tokens.length <= 1) return { committed: [], current: tokens[0] || "" };
-
-  return {
-    committed: tokens.slice(0, -1),
-    current: tokens[tokens.length - 1] || "",
-  };
-};
 
 export const parsePersistedPathDraft = (raw?: string): PathDraft => {
   const incoming = (raw || "").trim();

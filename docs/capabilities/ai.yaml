@@ -26,7 +26,6 @@ ai-prompts:
   implementation:
     - app/src/components/ai-dashboard/PromptDialogs.tsx
     - app/src/components/ai-dashboard/PromptsTable.tsx
-    - app/src/services/ai/ai-prompt-designer.actions.ts
     - app/src/services/prompts/prompts.actions.ts
     - app/src/services/prompts/prompts.queries.ts
   tests:

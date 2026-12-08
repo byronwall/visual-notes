@@ -1,6 +1,6 @@
 import type { ResearchCard, ResearchSummaryGroup, ResearchTopicGraph } from "./research.types";
 
-export const isOpenCard = (card: Pick<ResearchCard, "state">) => card.state === "open";
+const isOpenCard = (card: Pick<ResearchCard, "state">) => card.state === "open";
 
 export const countOpen = (cards: Pick<ResearchCard, "state">[]) => cards.filter(isOpenCard).length;
 

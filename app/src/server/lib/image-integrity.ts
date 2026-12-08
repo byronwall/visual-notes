@@ -5,7 +5,7 @@
 // such as base64 an agent stopped copying early, are refused instead of being
 // stored as a half-grey picture. Dimensions come from the headers.
 
-export type ImageCheck =
+type ImageCheck =
   | { ok: true; width: number | null; height: number | null }
   | { ok: false; problem: string };
 

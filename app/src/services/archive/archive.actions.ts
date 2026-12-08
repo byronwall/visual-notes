@@ -67,12 +67,6 @@ const addArchivedPageNoteImageInput = z.object({
   imageUrl: z.string().url(),
 });
 
-const updateArchivedPageNoteImageInput = z.object({
-  noteId: z.string().min(1),
-  index: z.number().int().min(0),
-  imageUrl: z.string().url(),
-});
-
 const deleteArchivedPageNoteImageInput = z.object({
   noteId: z.string().min(1),
   index: z.number().int().min(0),
@@ -537,32 +531,6 @@ export const addArchivedPageNoteImage = action(
     return updated;
   },
   "archive-add-note-image",
-);
-
-export const updateArchivedPageNoteImage = action(
-  async (payload: z.infer<typeof updateArchivedPageNoteImageInput>) => {
-    "use server";
-    const input = updateArchivedPageNoteImageInput.parse(payload);
-    const existing = await prisma.archivedPageNote.findUnique({
-      where: { id: input.noteId },
-      select: { id: true, imageUrls: true },
-    });
-    if (!existing) throw new Error("Note not found");
-    if (input.index >= existing.imageUrls.length) {
-      throw new Error("Image not found");
-    }
-
-    const nextImageUrls = existing.imageUrls.slice();
-    nextImageUrls[input.index] = input.imageUrl.trim();
-    const updated = await prisma.archivedPageNote.update({
-      where: { id: input.noteId },
-      data: { imageUrls: nextImageUrls },
-      select: { id: true, imageUrls: true },
-    });
-
-    return updated;
-  },
-  "archive-update-note-image",
 );
 
 export const deleteArchivedPageNoteImage = action(

@@ -7,7 +7,7 @@ import {
 } from "./note-store";
 import { rebuildNoteIndex } from "./note-index";
 
-export type CreateNoteInput = ContentInput & {
+type CreateNoteInput = ContentInput & {
   title: string;
   path?: string;
   meta?: Record<string, string | number | boolean | null>;

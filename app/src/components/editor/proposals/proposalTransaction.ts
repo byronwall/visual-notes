@@ -5,7 +5,7 @@ import type { ProposalOp } from "~/lib/annotations/types";
 import { adaptForParent } from "~/lib/note-content/block-ops";
 import type { NoteNode } from "~/lib/note-content/types";
 
-export type FoundBlock = {
+type FoundBlock = {
   node: PMNode;
   pos: number;
   parent: PMNode;

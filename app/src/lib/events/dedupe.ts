@@ -88,16 +88,16 @@ export type DuplicateQuery = {
   dates?: string[];
 };
 
-export type DuplicateCandidateInput = {
+type DuplicateCandidateInput = {
   title: string;
   url: string | null;
   /** Local show dates `YYYY-MM-DD`. */
   dates: string[];
 };
 
-export type DuplicateConfidence = "high" | "medium" | "possible";
+type DuplicateConfidence = "high" | "medium" | "possible";
 
-export type DuplicateMatch = {
+type DuplicateMatch = {
   confidence: DuplicateConfidence;
   reasons: string[];
   matchingDates: string[];
@@ -105,9 +105,9 @@ export type DuplicateMatch = {
 };
 
 /** Titles at least this similar count as "similar". */
-export const SIMILAR_TITLE = 0.6;
+const SIMILAR_TITLE = 0.6;
 /** Titles at least this similar match even without a shared date. */
-export const NEAR_SAME_TITLE = 0.85;
+const NEAR_SAME_TITLE = 0.85;
 
 /** Why `candidate` looks like the event in `query`, or null when it doesn't. */
 export function matchEvent(

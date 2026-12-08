@@ -5,7 +5,7 @@ import { FileTextIcon, LockIcon } from "lucide-solid";
 import { formatClock, formatDuration } from "./date-utils";
 
 /** Below this height a block shows title and start time on a single line. */
-export const COMPACT_BLOCK_PX = 34;
+const COMPACT_BLOCK_PX = 34;
 
 // Blocks are size containers (see blockShell); narrow overlap lanes drop the
 // time and icons and reclaim padding so titles never spill out of the lane.

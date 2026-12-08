@@ -1,5 +1,5 @@
-export type Source = "paste" | "drop" | "file";
-export type MarkdownPromptFn = (
+type Source = "paste" | "drop" | "file";
+type MarkdownPromptFn = (
   text: string,
   src: Source
 ) => Promise<"formatted" | "text" | "cancel">;

@@ -21,14 +21,14 @@ import {
 } from "~/services/collections/collections.server";
 import type { Db } from "./profile-store";
 
-export type CareerOutcome =
+type CareerOutcome =
   | "create"
   | "adopt"
   | "unchanged"
   | "conflict"
   | "invalid";
 
-export type CareerPlan = {
+type CareerPlan = {
   rowId: string;
   outcome: CareerOutcome;
   record: CareerRecord | null;
@@ -177,8 +177,9 @@ async function planRow(
 /** Every row's plan, with nothing written. */
 export async function previewCareerImport(collectionId: string) {
   const rows = await readRows(collectionId);
-  const plans: CareerPlan[] = [];
-  for (const row of rows) plans.push(await planRow(prisma, row.id, row.values));
+  const plans = await Promise.all(
+    rows.map((row) => planRow(prisma, row.id, row.values)),
+  );
   return summarize(plans);
 }
 

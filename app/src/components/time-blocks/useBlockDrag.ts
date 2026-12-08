@@ -4,9 +4,9 @@ import { addDays, MS_PER_DAY, MS_PER_MINUTE, startOfDay } from "./date-utils";
 
 const DRAG_THRESHOLD_PX = 4;
 /** Length of a block created with a click (or tap) instead of a drag. */
-export const CLICK_CREATE_MINUTES = 30;
+const CLICK_CREATE_MINUTES = 30;
 
-export type DragState =
+type DragState =
   | { type: "idle" }
   | {
       type: "create";

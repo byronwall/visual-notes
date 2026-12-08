@@ -69,7 +69,7 @@ export const sidebarShortcutClass = css({
 });
 
 /** Wraps a collapsed-rail row in a right-side tooltip carrying its label. */
-export const SidebarRailTooltip = (props: {
+const SidebarRailTooltip = (props: {
   expanded: boolean;
   label: string;
   children: JSX.Element;

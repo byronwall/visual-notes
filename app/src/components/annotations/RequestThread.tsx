@@ -49,9 +49,7 @@ const STATUS: Record<
   },
 };
 
-export const statusLabel = (
-  request: Pick<AnnotationView, "status" | "claimedBy">,
-) => {
+const statusLabel = (request: Pick<AnnotationView, "status" | "claimedBy">) => {
   if (!request.status) return "";
   const base = STATUS[request.status].label;
   return request.status === "claimed" && request.claimedBy

@@ -3,7 +3,7 @@ export type UmapVectorRow = {
   vector: number[];
 };
 
-export type PreparedUmapVectorRows = {
+type PreparedUmapVectorRows = {
   rows: UmapVectorRow[];
   targetDims: number;
   droppedInvalid: number;

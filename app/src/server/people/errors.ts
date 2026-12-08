@@ -11,7 +11,7 @@ export class PeopleInputError extends Error {
   }
 }
 
-export const isUniqueViolation = (error: unknown) =>
+const isUniqueViolation = (error: unknown) =>
   error instanceof Prisma.PrismaClientKnownRequestError &&
   error.code === "P2002";
 

@@ -53,5 +53,4 @@ mcp-feedback:
     app turns that feedback into feature notes.
   implementation:
     - app/src/server/mcp/feedback-tools.ts
-    - app/src/server/features/synthesizeFromFeedback.ts
   tests: [app/src/server/mcp/feedback-tools.db.test.ts]

@@ -45,7 +45,7 @@ const minutes = (time: string) => {
   return h! * 60 + m!;
 };
 
-export function draftRule(d: RepeatDraft): RepeatRule {
+function draftRule(d: RepeatDraft): RepeatRule {
   const interval = Math.max(1, Math.floor(d.interval || 1));
   if (d.mode === "weekly") {
     return { freq: "weekly", interval, weekdays: [...d.weekdays].sort() };

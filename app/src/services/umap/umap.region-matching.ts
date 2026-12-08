@@ -3,14 +3,14 @@ import type {
   UmapRegionsSnapshot,
 } from "~/features/umap/region-types";
 
-export const REGION_MATCH_CONFIG = {
+const REGION_MATCH_CONFIG = {
   /** Least Jaccard overlap (shared notes / all notes) for a new region to inherit an old id. */
   minJaccard: 0.2,
   /** Least overlap for an inherited region to also keep its old title and summary. */
   keepTitleJaccard: 0.5,
 } as const;
 
-export type RegionMatchResult = {
+type RegionMatchResult = {
   /** The new regions with stable ids; kept titles are already copied in. */
   regions: UmapRegionItem[];
   /** Retired region id → the live region that took most of its notes. */

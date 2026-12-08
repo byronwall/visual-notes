@@ -352,7 +352,7 @@ export function sortRows(
 }
 
 /** Lowercased text a search matches: the title, then each value as shown. */
-export type SearchTexts = (
+type SearchTexts = (
   row: CollectionRow,
   properties: CollectionProperty[],
 ) => string[];
@@ -362,7 +362,7 @@ export const searchTexts: SearchTexts = (row, properties) => [
   ...properties.map((p) => formatValueText(p, readValue(row, p)).toLowerCase()),
 ];
 
-export function matchesSearch(
+function matchesSearch(
   row: CollectionRow,
   search: string | undefined,
   properties: CollectionProperty[],

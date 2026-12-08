@@ -6,7 +6,7 @@ import type {
 import { datePart, isDateValue, readValue } from "~/lib/collections/values";
 import { daysBetween, shiftMonth } from "~/lib/collections/group";
 
-export type AgendaEvent = {
+type AgendaEvent = {
   row: CollectionRow;
   start: string;
   end: string;
