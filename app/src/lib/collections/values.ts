@@ -324,7 +324,7 @@ export function parseLooseText(
   }
 }
 
-function parseLooseDate(raw: string | undefined): string | null {
+export function parseLooseDate(raw: string | undefined): string | null {
   if (!raw) return null;
   const text = raw.trim();
   if (isDateString(String(text))) return text;
