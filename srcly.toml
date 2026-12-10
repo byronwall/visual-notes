@@ -2,3 +2,53 @@
 [flows]
 # Each MCP tool op: the functions the register*Tools functions call.
 "MCP tools" = { called_by = ["app/src/server/mcp/*#register*Tools"] }
+
+# Layers, top (data) to bottom (UI). A file goes to the first layer with a matching glob,
+# so the narrow globs (file suffixes, named folders) sit above the broad folder globs.
+# Agent draft (srcly-capabilities skill, "Draft layers"): edit freely.
+[layers]
+data = [
+  "app/prisma/**",
+  "app/src/server/db.ts",
+  "app/src/server/*-db.ts",
+  "app/src/server/**/*-store.ts",
+  "app/src/server/**/*.store.ts",
+  "app/src/services/**/*.store.ts",
+  "app/src/env/**",
+  "app/src/types/**",
+]
+surface = [
+  "app/src/routes/**/*.ts",
+  "app/src/server/mcp/**",
+  "app/src/**/*.queries.ts",
+  "app/src/**/*.queries.*.ts",
+  "app/src/**/*.actions.ts",
+  "app/src/**/*.actions.*.ts",
+  "app/src/ws/**",
+  "app/src/lib/socket-client.ts",
+  "app/src/middleware.ts",
+  "app/src/server/public-server-fns.ts",
+  "app/scripts/**",
+  "extension/**",
+]
+transforms = [
+  "app/src/server/**",
+  "app/src/services/**",
+  "app/src/lib/**",
+  "app/src/spatial/**",
+  "app/src/features/*/data/**",
+]
+helpers = [
+  "app/src/utils/**",
+  "app/src/hooks/**",
+  "app/src/stores/**",
+  "app/src/theme/**",
+]
+ui = [
+  "app/src/routes/**",
+  "app/src/components/**",
+  "app/src/features/**",
+  "app/src/layout/**",
+  "app/src/*.tsx",
+  "site/**",
+]
