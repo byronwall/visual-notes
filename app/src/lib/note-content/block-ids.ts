@@ -13,6 +13,7 @@ const BLOCK_ID_TYPES = [
   "image",
   "horizontalRule",
   "taskRef",
+  "checkItem",
   "collectionView",
   "fileAttachment",
 ] as const;

@@ -33,6 +33,7 @@ focused skills listed under [Skills](#skills).
 - Write content only through `server/notes/note-write.ts` / `note-store.ts` (lint enforces this) and keep `rebuildNoteIndex` in the same transaction; `DocBlock`/`DocLink` and inline-task sources are derived from it.
 - Keyword search uses `Doc.searchText`. Keep it current through `contentColumns`; the startup backfill handles existing notes.
 - Read content through `readNoteContent` / `noteText` / `noteMarkdown` / `noteHtml` so `NOTE_CONTENT_READ=legacy` can roll every reader back.
+- A task in a note is a `taskRef` block, written `{{task:id}} text` in agent markdown; a top-level `- [ ]` line is a plain `checkItem`, never a task. Run `pnpm check:task-roundtrip` on a local copy of production before changing either form; it must report 0 changed.
 
 ## Visual Notes Agent Instructions
 

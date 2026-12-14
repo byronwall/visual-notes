@@ -28,7 +28,7 @@ import type { ToolRegistrar } from "./tool-registry";
 
 // What surrounds a note: who links to it, tags, its version history, and its
 // meta fields. Agents may restore versions only of notes they created; meta
-// can change on any note, like a task's status. Open task lines in notes are
+// can change on any note, like a task's status. Open tasks in notes are
 // tasks_query with inNotes.
 
 export const NOTE_CONTEXT_INSTRUCTIONS =

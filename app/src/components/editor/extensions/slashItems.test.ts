@@ -10,7 +10,7 @@ describe("filterSlashItems", () => {
   });
 
   it("ranks title prefixes first", () => {
-    expect(titles("he")).toEqual(["Heading 1", "Heading 2", "Heading 3"]);
+    expect(titles("he").slice(0, 3)).toEqual(["Heading 1", "Heading 2", "Heading 3"]);
   });
 
   it("matches later words and keywords", () => {

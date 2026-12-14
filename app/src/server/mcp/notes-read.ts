@@ -8,7 +8,9 @@ import { readNoteContent } from "~/server/notes/note-store";
 import {
   collectionViewIds,
   fileAttachmentNodes,
+  taskRefIds,
 } from "~/lib/note-content/note-markdown";
+import { noteTasks } from "./note-write-tasks";
 import {
   appLink,
   CHATGPT_SOURCE,
@@ -148,6 +150,8 @@ export type FullNote = NoteSummary & {
   embeds?: EmbeddedView[];
   /** Files attached to the note (`[name](/api/doc-files/…)` lines). */
   attachments?: NoteAttachment[];
+  /** Tasks in the note (`{{task:id}}` lines), with their current state. */
+  tasks?: Awaited<ReturnType<typeof noteTasks>>;
   /** Audio recordings with their transcript analysis, oldest first. */
   recordings?: NoteRecording[];
 };
@@ -250,6 +254,14 @@ export async function getNotes(
       ),
     ),
   );
+  const tasksById = new Map(
+    await Promise.all(
+      rows.map(async (row) => {
+        const ids = taskRefIds(contentById.get(row.id)?.content ?? []);
+        return [row.id, ids.length ? await noteTasks(ids) : []] as const;
+      }),
+    ),
+  );
   const notes: FullNote[] = [];
   const missing: string[] = [];
   for (const id of ids) {
@@ -266,6 +278,7 @@ export async function getNotes(
       ...(collectionText[id] ? { collection: collectionText[id] } : {}),
       ...embedsField(viewIdsById.get(id) ?? [], views),
       ...attachmentsField(ctx, contentById.get(id)!.content ?? []),
+      ...(tasksById.get(id)?.length ? { tasks: tasksById.get(id) } : {}),
       ...(recordings.has(id) ? { recordings: recordings.get(id) } : {}),
     });
   }

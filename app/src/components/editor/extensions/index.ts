@@ -17,6 +17,7 @@ import { SlashCommands } from "./SlashCommands";
 import { DeferredFocusEvents } from "./DeferredFocusEvents";
 import { NoteLinkSuggestion } from "./NoteLinkSuggestion";
 import { TaskRefEditor } from "./TaskRefView";
+import { CheckItemEditor } from "./CheckItemView";
 import { TagSuggestion } from "./TagSuggestion";
 import {
   CollectionViewNode,
@@ -48,6 +49,7 @@ export function buildExtensions(
       tableHeader: CustomTableHeader,
       tableCell: CustomTableCell,
       taskRef: TaskRefEditor,
+      checkItem: CheckItemEditor,
       fileAttachment: FileAttachmentNode,
       collectionView: CollectionViewNode.configure({
         owner: embed?.owner ?? null,

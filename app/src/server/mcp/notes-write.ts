@@ -23,6 +23,7 @@ import {
 import {
   collectionViewIds,
   noteLinkTargets,
+  taskRefIds,
 } from "~/lib/note-content/note-markdown";
 import type { NoteNode } from "~/lib/note-content/types";
 import { appendBlocks, contentFromMarkdown } from "./note-content";
@@ -41,7 +42,7 @@ import { reportNoteTasks, type NoteTaskReport } from "./note-write-tasks";
 import { scheduleEmbeddingRefresh } from "~/server/notes/embedding-refresh";
 import { publishAppChange } from "~/server/note-events";
 
-const hasTaskLines = (markdown: string) => /^[-*+] \[[ xX]\] /m.test(markdown);
+const hasTaskLines = (markdown: string) => /^\{\{task[:}]/m.test(markdown);
 
 export type WriteResult = {
   id: string;
@@ -73,8 +74,9 @@ async function isExistingPath(path: string): Promise<boolean> {
 }
 
 /**
- * Refuses new links to missing notes and new embeds of missing collection
- * views. References already in `previous` are left as they are.
+ * Refuses new links to missing notes, new embeds of missing collection
+ * views, and new `{{task:id}}` lines for missing tasks. References already
+ * in `previous` are left as they are.
  */
 async function assertReferencesExist(
   blocks: NoteNode[],
@@ -83,10 +85,12 @@ async function assertReferencesExist(
   const had = new Set([
     ...noteLinkTargets(previous),
     ...collectionViewIds(previous),
+    ...taskRefIds(previous),
   ]);
   const docIds = noteLinkTargets(blocks).filter((id) => !had.has(id));
   const viewIds = collectionViewIds(blocks).filter((id) => !had.has(id));
-  const [docs, views] = await Promise.all([
+  const taskIds = taskRefIds(blocks).filter((id) => !had.has(id));
+  const [docs, views, tasks] = await Promise.all([
     docIds.length
       ? prisma.doc.findMany({
           where: { id: { in: docIds } },
@@ -99,9 +103,16 @@ async function assertReferencesExist(
           select: { id: true },
         })
       : [],
+    taskIds.length
+      ? prisma.taskItem.findMany({
+          where: { id: { in: taskIds } },
+          select: { id: true },
+        })
+      : [],
   ]);
   const foundDocs = new Set(docs.map((d) => d.id));
   const foundViews = new Set(views.map((v) => v.id));
+  const foundTasks = new Set(tasks.map((t) => t.id));
   const problems = [
     ...docIds
       .filter((id) => !foundDocs.has(id))
@@ -109,6 +120,12 @@ async function assertReferencesExist(
     ...viewIds
       .filter((id) => !foundViews.has(id))
       .map((id) => `{{collection-view:${id}}} is not a collection view`),
+    ...taskIds
+      .filter((id) => !foundTasks.has(id))
+      .map(
+        (id) =>
+          `{{task:${id}}} names a task that does not exist; create it with tasks_create and noteId`,
+      ),
   ];
   if (problems.length) {
     throw new ConnectorError("invalid", nothingWritten(problems));
@@ -157,7 +174,7 @@ export async function createNote(
   await describeFileAttachments(parsed.content ?? []);
   let written = parsed as NoteDoc;
   const created = await prisma.$transaction(async (tx) => {
-    // Task lines become Inbox tasks; the index rebuild points them at the note.
+    // `{{task}}` lines become Inbox tasks; the index rebuild points them at the note.
     const content = await materializeTaskRefs(tx, {
       previous: null,
       next: parsed,

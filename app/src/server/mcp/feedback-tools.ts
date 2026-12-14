@@ -4,7 +4,8 @@ import type { ToolRegistrar } from "./tool-registry";
 
 // The calling agent reports a problem with the connector, or a missing
 // feature, with a proposed fix. Each report is a note at one fixed path with
-// a task line, so it shows up in the Tasks inbox for the user to triage.
+// a task block (`{{task}} …` makes a new Inbox task in the same write), so it
+// shows up in Tasks for the user to triage.
 
 export const FEEDBACK_PATH = "work.visual-notes.feedback";
 
@@ -24,7 +25,7 @@ export function feedbackMarkdown(
   agent: string,
 ): string {
   return [
-    `- [ ] Triage connector feedback: ${input.summary}`,
+    `{{task}} Triage connector feedback: ${input.summary}`,
     "",
     `**Kind:** ${input.kind}`,
     `**Tool:** ${input.tool ? `\`${input.tool}\`` : "none named"}`,

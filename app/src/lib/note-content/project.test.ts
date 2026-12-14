@@ -73,6 +73,6 @@ describe("projectNote", () => {
     expect(projectNote(withTask).tasks).toEqual([
       { blockId: "task0001", taskId: "tk1", text: "Call the plumber" },
     ]);
-    expect(toMarkdown(withTask)).toBe("- [ ] Call the plumber\n\n- [ ] pending");
+    expect(toMarkdown(withTask)).toBe("{{task:tk1}} Call the plumber\n\n{{task}} pending");
   });
 });

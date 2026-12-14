@@ -330,18 +330,43 @@ note-inline-tasks:
   parent: notes
   title: Tasks inside a note
   promise: >
-    A task written in a note shows as a checkbox row and also lives in the Inbox task list. Ticking it
-    in either place updates both, and renaming it in Tasks survives edits to other blocks.
+    A task block in a note (made with /task, or by an agent through tasks_create with noteId) shows as a
+    checkbox row and also lives in the task list. Ticking it in either place updates both, and renaming it
+    in Tasks survives edits to other blocks. Agents read and write it as a `{{task:id}} title` line, and a
+    round trip through that markdown keeps every task block, its task and its status.
   implementation:
     - app/src/components/editor/extensions/TaskRefView.tsx
     - app/src/lib/note-content/task-ref.ts
     - app/src/server/mcp/note-write-tasks.ts
     - app/src/server/notes/inline-tasks.ts
+    - app/scripts/check-task-roundtrip.ts
   tests:
     - app/src/server/mcp/note-write-tasks.test.ts
+    - app/src/server/mcp/notes-write.db.test.ts
     - path: app/src/server/mcp/notes-write.test.ts
       only:
         - keeps a task renamed in Tasks when it edits another block
+    - path: app/src/lib/note-content/note-markdown.test.ts
+      only:
+        - "reads {{task:id}} lines as task blocks, with or without text or an id"
+        - "round-trips task blocks of every shape: id, text, marks, links, tags, done, none"
+
+note-checkboxes:
+  parent: notes
+  title: Plain checkboxes in a note
+  promise: >
+    `[ ] ` in the editor, or a top-level `- [ ]` line from an agent, makes a plain checkbox that is not a
+    task and never adds one to Tasks. An agent that writes checkboxes is told how to make a real task.
+  implementation:
+    - app/src/lib/note-content/check-item.ts
+    - app/src/components/editor/extensions/CheckItemView.tsx
+  tests:
+    - path: app/src/lib/note-content/note-markdown.test.ts
+      only:
+        - "reads top-level - [ ] lines as plain checkboxes, not tasks"
+    - path: app/src/server/mcp/note-write-tasks.test.ts
+      only:
+        - tells the writer that new checkboxes are not tasks and how to make one
 
 note-collection-embed:
   parent: notes

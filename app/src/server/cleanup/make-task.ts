@@ -5,8 +5,9 @@ import { createTask } from "~/server/tasks/task-store";
 
 /**
  * Make task: a note that is really a to-do becomes Inbox tasks, and the note
- * is archived. Checkboxes already written in the note are real tasks; they
- * are detached from the note so they outlive it.
+ * is archived. Task blocks already in the note are real tasks; they are
+ * detached from the note so they outlive it. Its plain checkboxes are
+ * suggested as new tasks.
  */
 
 export type TaskPlan = {

@@ -26,8 +26,10 @@ function escapeText(text: string): string {
     text
       .replace(/([\\`*_[\]])/g, "\\$1")
       .replace(/(^|[\s(])#(?=[A-Za-z])/g, "$1\\#")
-      // A paragraph that reads like an embed placeholder stays text.
-      .replace(/^\{\{collection-view:/, "\\{{collection-view:")
+      // Text that looks like an HTML tag stays text instead of markup.
+      .replace(/<(?=[A-Za-z/!?])/g, "\\<")
+      // A paragraph that reads like an embed or task placeholder stays text.
+      .replace(/^\{\{(collection-view:|task[:}])/, "\\{{$1")
   );
 }
 
@@ -48,7 +50,14 @@ function applyMarks(text: string, marks: NoteNode["marks"]): string {
   return out;
 }
 
-export function inlineToMarkdown(nodes: NoteNode[] | undefined): string {
+/**
+ * Inline nodes as markdown. `br` is the hard break: a line break by default,
+ * `<br>` inside a one-line block (task and checkbox lines).
+ */
+export function inlineToMarkdown(
+  nodes: NoteNode[] | undefined,
+  br = "  \n",
+): string {
   if (!nodes) return "";
   return nodes
     .map((node) => {
@@ -59,7 +68,7 @@ export function inlineToMarkdown(nodes: NoteNode[] | undefined): string {
           return applyMarks(isCode ? raw : escapeText(raw), node.marks);
         }
         case "hardBreak":
-          return "  \n";
+          return br;
         case "emoji":
           return node.attrs?.name ? `:${node.attrs.name}:` : "";
         case "image":
@@ -78,16 +87,18 @@ export function inlineToMarkdown(nodes: NoteNode[] | undefined): string {
         case "tag":
           return node.attrs?.name ? `#${node.attrs.name}` : "";
         default:
-          return inlineToMarkdown(node.content);
+          return inlineToMarkdown(node.content, br);
       }
     })
     .join("");
 }
 
+// A blank line inside a quote keeps a bare `>`, so a quote of several blocks
+// reads back as one quote.
 const indent = (text: string, prefix: string) =>
   text
     .split("\n")
-    .map((line) => (line ? prefix + line : line))
+    .map((line) => (line ? prefix + line : prefix.trimEnd()))
     .join("\n");
 
 function listToMarkdown(node: NoteNode, ctx: Ctx): string {
@@ -165,7 +176,11 @@ function blockToMarkdown(node: NoteNode, ctx: Ctx, topLevel: boolean): string {
     case "codeBlock": {
       const lang = node.attrs?.language ?? "";
       const code = (node.content ?? []).map((t) => t.text ?? "").join("");
-      return `\`\`\`${lang}\n${code}\n\`\`\`${trailingIdLine}`;
+      // A fence longer than any backtick run in the code, so code that
+      // holds ``` does not end the block early.
+      const longest = Math.max(0, ...(code.match(/`+/g) ?? []).map((r) => r.length));
+      const fence = "`".repeat(Math.max(3, longest + 1));
+      return `${fence}${lang}\n${code}\n${fence}${trailingIdLine}`;
     }
     case "horizontalRule":
       return `---${tag}`;
@@ -183,10 +198,14 @@ function blockToMarkdown(node: NoteNode, ctx: Ctx, topLevel: boolean): string {
         ? `[${escapeLinkLabel(String(node.attrs.name || "file"))}](${node.attrs.src})${tag}`
         : "";
     case "taskRef": {
-      const done =
-        node.attrs?.status === "complete" || node.attrs?.status === "cancelled";
-      return `- [${done ? "x" : " "}] ${inlineToMarkdown(node.content)}${tag}`;
+      // `{{task:id}} text`; `{{task}} text` before the task exists (a block
+      // just typed in the editor). Status lives on the task, not the line.
+      const text = inlineToMarkdown(node.content, "<br>");
+      const ref = node.attrs?.taskId ? `task:${node.attrs.taskId}` : "task";
+      return `{{${ref}}}${text ? ` ${text}` : ""}${tag}`;
     }
+    case "checkItem":
+      return `- [${node.attrs?.checked ? "x" : " "}] ${inlineToMarkdown(node.content, "<br>")}${tag}`;
     default: {
       const custom = blockSerializers[node.type];
       if (custom) return custom(node, ctx);

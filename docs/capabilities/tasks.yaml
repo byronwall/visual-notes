@@ -120,7 +120,7 @@ tasks-agent-sync:
   title: Tasks through the connector
   promise: >
     An AI agent can list, create, update, move and query tasks and lists, and what it does shows up in the open Tasks page without a reload.
-    It can also update a task line inside an ordinary note. It writes a short title with notes and an importance; a title over 100 characters, or a fourth open urgent or eleventh open high task, is refused with the reason.
+    It can also update a task block inside an ordinary note, or create a task straight into a note with noteId. It writes a short title with notes and an importance; a title over 100 characters, or a fourth open urgent or eleventh open high task, is refused with the reason.
   entry: [app/src/server/mcp/tasks-tools.ts]
   tests:
     - app/tests/e2e/task-agent-sync.spec.ts

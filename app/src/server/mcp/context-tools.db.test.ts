@@ -112,7 +112,7 @@ describe.skipIf(!enabled)("context tools (database)", () => {
     docIds.push(target.id);
     const source = await createNote(ctx, {
       title: `Source ${suffix}`,
-      markdown: `See [[Target|${target.id}]] #ctx${suffix}\n\n- [ ] Follow up ${suffix}`,
+      markdown: `See [[Target|${target.id}]] #ctx${suffix}\n\n{{task}} Follow up ${suffix}`,
     });
     docIds.push(source.id);
 
@@ -390,7 +390,7 @@ describe.skipIf(!enabled)("context tools (database)", () => {
     topicIds.push(topic.id);
     const note = await createNote(ctx, {
       title: `Task note ${suffix}`,
-      markdown: `- [ ] Feed the ${word}`,
+      markdown: `{{task}} Feed the ${word}`,
     });
     docIds.push(note.id);
     const page = await prisma().archivedPage.create({

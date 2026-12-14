@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { toMarkdown } from "./markdown";
+import { normalizeNoteDoc, toMarkdown } from "./markdown";
 import {
   collectionViewIds,
   fromNoteMarkdown,
   noteLinkTargets,
+  taskRefIds,
 } from "./note-markdown";
 import type { NoteDoc, NoteNode } from "./types";
 
@@ -15,21 +16,118 @@ const strip = (doc: NoteDoc): unknown =>
   );
 
 describe("fromNoteMarkdown", () => {
-  it("reads top-level task lines as task refs with their checkbox state", () => {
+  it("reads top-level - [ ] lines as plain checkboxes, not tasks", () => {
     const doc = fromNoteMarkdown(
       "Intro\n- [ ] buy **milk**\n- [x] call Sam\n\n- plain item",
     );
     expect(types(doc)).toEqual([
       "paragraph",
-      "taskRef",
-      "taskRef",
+      "checkItem",
+      "checkItem",
       "bulletList",
     ]);
     const [, open, done] = doc.content!;
-    expect(open.attrs).toMatchObject({ status: "waiting", taskId: null });
+    expect(open.attrs).toMatchObject({ checked: false });
     expect(inline(open).map((n) => n.text)).toEqual(["buy ", "milk"]);
     expect(inline(open)[1].marks?.[0].type).toBe("bold");
-    expect(done.attrs?.status).toBe("complete");
+    expect(done.attrs?.checked).toBe(true);
+    expect(toMarkdown(doc)).toBe(
+      "Intro\n\n- [ ] buy **milk**\n\n- [x] call Sam\n\n- plain item",
+    );
+  });
+
+  it("reads {{task:id}} lines as task blocks, with or without text or an id", () => {
+    const doc = fromNoteMarkdown(
+      "{{task:ck1abc}} Call **Will** about #budget [[Plan|doc1]] ^blk12345\n{{task:ck2def}}\n{{task}} Just typed",
+    );
+    expect(types(doc)).toEqual(["taskRef", "taskRef", "taskRef"]);
+    const [rich, bare, fresh] = doc.content!;
+    expect(rich.attrs).toMatchObject({ taskId: "ck1abc", status: "waiting" });
+    expect(inline(rich).map((n) => n.type)).toEqual([
+      "text",
+      "text",
+      "text",
+      "tag",
+      "text",
+      "noteLink",
+    ]);
+    expect(bare.attrs?.taskId).toBe("ck2def");
+    expect(bare.content ?? []).toEqual([]);
+    expect(fresh.attrs?.taskId).toBeNull();
+    expect(taskRefIds(doc.content!)).toEqual(["ck1abc", "ck2def"]);
+  });
+
+  it("round-trips task blocks of every shape: id, text, marks, links, tags, done, none", () => {
+    const task = (
+      id: string,
+      taskId: string | null,
+      content: NoteNode[] = [],
+    ): NoteNode => ({
+      type: "taskRef",
+      attrs: { id, taskId, status: "waiting" },
+      ...(content.length ? { content } : {}),
+    });
+    const source: NoteDoc = {
+      type: "doc",
+      content: [
+        { type: "heading", attrs: { id: "h1aaaaaa", level: 2 }, content: [{ type: "text", text: "Today" }] },
+        task("t1aaaaaa", "task1", [{ type: "text", text: "Plain" }]),
+        task("t2aaaaaa", "task2", [
+          { type: "text", text: "Bold", marks: [{ type: "bold" }] },
+          { type: "text", text: " see " },
+          { type: "noteLink", attrs: { docId: "doc1", blockId: "b1", label: "Spec", missing: false } },
+          { type: "text", text: " " },
+          { type: "tag", attrs: { name: "work" } },
+          { type: "text", text: " `x` [y] #notatag {{task:zz}}" },
+        ]),
+        task("t3aaaaaa", "task3"),
+        task("t8aaaaaa", "task6", [{ type: "text", text: "Line\u2028separator" }]),
+        task("t9aaaaaa", "task7", [{ type: "text", text: "</head> a <div id=\"x\">tag</div> 1 < 2" }]),
+        task("t7aaaaaa", "task5", [
+          { type: "text", text: "Two" },
+          { type: "hardBreak" },
+          { type: "text", text: "===" },
+        ]),
+        task("t4aaaaaa", null, [{ type: "text", text: "Not created yet" }]),
+        task("t5aaaaaa", null),
+        { type: "checkItem", attrs: { id: "c1aaaaaa", checked: true }, content: [{ type: "text", text: "Packed" }, { type: "hardBreak" }, { type: "text", text: "bags" }] },
+        { type: "codeBlock", attrs: { id: "k1aaaaaa", language: null, spellcheck: false }, content: [{ type: "text", text: "Hide code:\n```{r, echo=FALSE}\n1 + 1\n```\nmore\n" }] },
+        { type: "paragraph", attrs: { id: "p1aaaaaa" }, content: [{ type: "text", text: "{{task:literal}} stays text" }] },
+        task("t6aaaaaa", "task4", [{ type: "text", text: "Last" }]),
+      ],
+    };
+    const markdown = toMarkdown(source, { withIds: true });
+    expect(markdown).toContain("{{task:task1}} Plain ^t1aaaaaa");
+    expect(markdown).toContain("{{task:task3}} ^t3aaaaaa");
+    expect(markdown).toContain("{{task}} Not created yet ^t4aaaaaa");
+    const parsed = fromNoteMarkdown(markdown);
+    expect(strip(parsed)).toEqual(strip(source));
+  });
+
+  it("round-trips task blocks inside list items and quotes", () => {
+    const task = (taskId: string, text: string): NoteNode => ({
+      type: "taskRef",
+      attrs: { taskId, status: "waiting" },
+      content: [{ type: "text", text }],
+    });
+    const para = (text: string): NoteNode => ({
+      type: "paragraph",
+      content: [{ type: "text", text }],
+    });
+    const item = (...content: NoteNode[]): NoteNode => ({ type: "listItem", content });
+    const source = normalizeNoteDoc({
+      type: "doc",
+      content: [
+        { type: "bulletList", content: [item(para("Parent"), task("t1", "Nested"), para("after")), item(para("Next"))] },
+        { type: "blockquote", content: [para("Quoted"), task("t2", "In a quote")] },
+        {
+          type: "orderedList",
+          attrs: { start: 1 },
+          content: [item(para("One"), { type: "bulletList", content: [item(para("deep"), task("t3", "Deep"))] })],
+        },
+      ],
+    });
+    expect(strip(fromNoteMarkdown(toMarkdown(source, { withIds: true })))).toEqual(strip(source));
   });
 
   it("reads [[label|id]] and [[label|id#block]] as note links", () => {

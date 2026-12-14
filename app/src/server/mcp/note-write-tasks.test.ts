@@ -34,4 +34,14 @@ describe("reportNoteTasks", () => {
     expect(report.tasks).toHaveLength(9);
     expect(report.notice).toMatch(/added 9 tasks.*numbered list/);
   });
+
+  it("tells the writer that new checkboxes are not tasks and how to make one", async () => {
+    const box = (id: string) => ({ type: "checkItem", attrs: { id, checked: false } });
+    const before: NoteDoc = { type: "doc", content: [box("old1")] };
+    const after: NoteDoc = { type: "doc", content: [box("old1"), box("new1"), box("new2")] };
+    const report = await reportNoteTasks(before, after);
+    expect(report.tasks).toBeUndefined();
+    expect(report.notice).toMatch(/2 new checkbox lines.*not a task.*tasks_create with noteId/);
+    expect(await reportNoteTasks(after, after)).toEqual({});
+  });
 });
