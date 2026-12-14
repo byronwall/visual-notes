@@ -28,6 +28,8 @@ task-lists:
     - path: app/tests/e2e/task-lists.spec.ts
       only: ["task lists"]
     - app/src/server/mcp/tasks-tools.db.test.ts
+    - app/tests/e2e/task-closures.spec.ts
+    - app/src/components/tasks/taskFormat.test.ts
 
 tasks-now-view:
   parent: tasks

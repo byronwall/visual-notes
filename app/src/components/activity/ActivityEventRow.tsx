@@ -39,6 +39,10 @@ const domainIcon: Record<ActivityDomain, typeof ActivityIcon> = {
   other: ActivityIcon,
 };
 
+// Tasks reopened from this page. The list refetches and remounts its rows, so
+// the state lives here and not in each row.
+const [reopened, setReopened] = createSignal<Set<string>>(new Set());
+
 type ActivityEventRowProps = {
   event: ActionEventItem;
   count: number;
@@ -51,16 +55,26 @@ export const ActivityEventRow = (props: ActivityEventRowProps) => {
   const isDanger = () => description().tone === "danger";
   const closure = () => closureOf(props.event);
   const runUpdate = useAction(updateTask);
-  const [reopen, setReopen] = createSignal<"idle" | "saving" | "done" | "error">(
-    "idle",
-  );
+  const [saving, setSaving] = createSignal(false);
+  const [failed, setFailed] = createSignal(false);
+  const reopen = () =>
+    reopened().has(closure()?.taskId ?? "")
+      ? "done"
+      : saving()
+        ? "saving"
+        : failed()
+          ? "error"
+          : "idle";
   const reopenTask = async (taskId: string) => {
-    setReopen("saving");
+    setSaving(true);
+    setFailed(false);
     try {
       await runUpdate({ id: taskId, status: "waiting" });
-      setReopen("done");
+      setReopened((set) => new Set(set).add(taskId));
     } catch {
-      setReopen("error");
+      setFailed(true);
+    } finally {
+      setSaving(false);
     }
   };
 
