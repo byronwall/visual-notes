@@ -162,6 +162,21 @@ export const createTaskData = () => {
     return rows.map((task) => task.id);
   });
 
+  const filteredRootIds = createMemo(
+    () =>
+      new Set(
+        dueFilter() || tagFilter() ? [...rootIds(), ...doneRootIds()] : [],
+      ),
+  );
+  /**
+   * Subtasks the tree nests under a row. A task that a filter already lists at
+   * the top level does not show again below its parent.
+   */
+  const treeChildIds = (parentTaskId: string) => {
+    const flat = filteredRootIds();
+    return visibleChildIds(parentTaskId).filter((id) => !flat.has(id));
+  };
+
   const hiddenDoneCount = createMemo(
     () =>
       taskItems().filter((task) => matchesTag(task) && isHiddenDone(task))
@@ -250,6 +265,7 @@ export const createTaskData = () => {
     tagCount,
     rootIds,
     visibleChildIds,
+    treeChildIds,
     doneRootIds,
     hiddenDoneCount,
     progress,

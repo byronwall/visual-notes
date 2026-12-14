@@ -26,6 +26,8 @@ export type TaskTreeContextValue = {
   task: (taskId: string) => TaskItem | undefined;
   /** Visible child ids for a parent (null = roots), already filtered for done. */
   childIds: (parentTaskId: string | null) => string[];
+  /** `childIds` without the rows a filter already lists at the top level. */
+  treeChildIds: (parentTaskId: string) => string[];
   /** Count of all descendants and finished descendants, ignoring filters. */
   progress: (taskId: string) => { done: number; total: number };
   expandedIds: () => Set<string>;

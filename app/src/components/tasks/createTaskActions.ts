@@ -147,7 +147,7 @@ export const createTaskActions = (
     const walk = (ids: string[]) => {
       for (const id of ids) {
         ordered.push(id);
-        if (expandedIds().has(id)) walk(data.visibleChildIds(id));
+        if (expandedIds().has(id)) walk(data.treeChildIds(id));
       }
     };
     walk(data.rootIds());
@@ -575,7 +575,7 @@ export const createTaskActions = (
   const navigateTree = (taskId: string, direction: "left" | "right") => {
     const task = data.tasksById().get(taskId);
     if (!task) return;
-    const childIds = data.visibleChildIds(task.id);
+    const childIds = data.treeChildIds(task.id);
     if (direction === "right") {
       if (!childIds.length) return;
       if (!expandedIds().has(task.id)) return expand(task.id);
@@ -604,6 +604,7 @@ export const createTaskActions = (
     todayKey,
     task: (taskId) => data.tasksById().get(taskId),
     childIds: data.visibleChildIds,
+    treeChildIds: data.treeChildIds,
     progress: (taskId) => data.progress().get(taskId) ?? { done: 0, total: 0 },
     expandedIds,
     activeTaskId,

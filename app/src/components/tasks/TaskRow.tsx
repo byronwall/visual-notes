@@ -233,7 +233,10 @@ export const TaskRow = (props: Props) => {
           // Links and the title field keep the browser's menu, and touch
           // screens keep their long press.
           if (usesTaskSheet()) return;
-          if ((event.target as Element).closest("a, textarea")) return;
+          // Events from the portalled menu and hover card bubble here too.
+          const target = event.target as Element;
+          if (!event.currentTarget.contains(target)) return;
+          if (target.closest("a, textarea")) return;
           event.preventDefault();
           ctx.activate(props.task.id);
           menu?.openAt(event.clientX, event.clientY);

@@ -24,6 +24,7 @@ const chipClass = css({
   fontVariantNumeric: "tabular-nums",
   whiteSpace: "nowrap",
   cursor: "pointer",
+  _hover: { bg: "bg.hover" },
   _focusVisible: {
     outline: "2px solid token(colors.border.focus)",
     outlineOffset: "-2px",
