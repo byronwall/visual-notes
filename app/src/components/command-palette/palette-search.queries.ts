@@ -6,7 +6,7 @@ import { isDoneStatus } from "~/components/tasks/taskFormat";
 import type { TaskStatus } from "~/services/tasks/tasks.types";
 
 export type PaletteGroups = {
-  tasks: { id: string; description: string; listId: string; listName: string; status: TaskStatus }[];
+  tasks: { id: string; title: string; listId: string; listName: string; status: TaskStatus }[];
   topics: { id: string; slug: string; title: string }[];
   pages: { id: string; title: string; hostname: string | null }[];
 };
@@ -58,7 +58,7 @@ export const searchPaletteGroups = query(
       tasks: tasks
         .map((task) => ({
           id: task.id,
-          description: task.description,
+          title: task.title,
           listId: task.listId,
           listName: task.list.name,
           status: task.status,

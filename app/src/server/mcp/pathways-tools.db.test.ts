@@ -76,7 +76,7 @@ describe.skipIf(!enabled)("pathway tools (database)", () => {
     });
     listId = list.id;
     const task = await prisma().taskItem.create({
-      data: { listId, description: "Decide where Pathways should live" },
+      data: { listId, title: "Decide where Pathways should live" },
     });
     const client = await connect();
 

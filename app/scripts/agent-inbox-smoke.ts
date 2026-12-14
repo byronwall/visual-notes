@@ -138,9 +138,9 @@ async function inboxStep() {
   const taskRequests = (inbox.structuredContent?.requests ?? []).filter((r: any) => taskId && r.taskId === taskId);
   for (const request of taskRequests) {
     await agent("inbox_claim", { id: request.id });
-    for (const description of ["Get three installer quotes", "Ask each for a Manual J"]) {
-      const sub = await agent("tasks_create", { description, parentTaskId: taskId });
-      check(!sub.isError, `added subtask "${description}"`);
+    for (const title of ["Get three installer quotes", "Ask each for a Manual J"]) {
+      const sub = await agent("tasks_create", { title, parentTaskId: taskId });
+      check(!sub.isError, `added subtask "${title}"`);
     }
     await agent("inbox_reply", { id: request.id, message: "Broke it into two subtasks.", ready: true });
   }

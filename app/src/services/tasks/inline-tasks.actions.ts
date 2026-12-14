@@ -8,12 +8,12 @@ import { publishAppChange } from "~/server/note-events";
 
 /** Creates the TaskItem behind a new checkbox line in a note (Inbox list). */
 export async function createInlineTask(input: {
-  description: string;
+  title: string;
   docId?: string | null;
 }) {
   "use server";
   const parsed = z
-    .object({ description: z.string().max(2000), docId: z.string().nullish() })
+    .object({ title: z.string().max(2000), docId: z.string().nullish() })
     .parse(input);
   const listId = await ensureInboxList();
   const count = await prisma.taskItem.count({ where: { listId, parentTaskId: null } });
@@ -23,7 +23,7 @@ export async function createInlineTask(input: {
   const task = await prisma.taskItem.create({
     data: {
       listId,
-      description: parsed.description.trim() || "Untitled task",
+      title: parsed.title.trim() || "Untitled task",
       status: "waiting",
       sortOrder: count,
       sourceDocId: docExists ? parsed.docId : null,

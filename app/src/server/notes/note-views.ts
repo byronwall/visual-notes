@@ -94,7 +94,7 @@ type NoteTask = {
   docId: string;
   taskId: string;
   blockId: string | null;
-  description: string;
+  title: string;
   status: string;
   dueDate: string | null;
 };
@@ -109,7 +109,7 @@ export async function listOpenNoteTasks(): Promise<NoteGroup<NoteTask>[]> {
     orderBy: [{ createdAt: "asc" }],
     select: {
       id: true,
-      description: true,
+      title: true,
       status: true,
       dueDate: true,
       sourceDocId: true,
@@ -126,7 +126,7 @@ export async function listOpenNoteTasks(): Promise<NoteGroup<NoteTask>[]> {
       docId: t.sourceDocId!,
       taskId: t.id,
       blockId: t.sourceBlockId,
-      description: t.description,
+      title: t.title,
       status: t.status,
       dueDate: t.dueDate ? t.dueDate.toISOString().slice(0, 10) : null,
     })),

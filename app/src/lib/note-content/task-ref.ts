@@ -12,7 +12,7 @@ export const DONE_STATUSES = new Set(["complete", "cancelled"]);
 
 /**
  * A checkbox line that is a real TaskItem. The text is the task's
- * description (edited in place); the checkbox reflects and changes the
+ * title (edited in place); the checkbox reflects and changes the
  * task's status. The TaskItem is the source of truth for status.
  */
 export const TaskRef = Node.create({

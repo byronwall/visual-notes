@@ -3,6 +3,10 @@ import { prisma } from "~/server/db";
 import { logActionEvent } from "~/server/events/action-events";
 import { ensureInboxList, INBOX_LIST_NAME } from "~/server/notes/inline-tasks";
 import * as store from "~/server/tasks/task-store";
+import {
+  TASK_IMPORTANCES,
+  type TaskImportance,
+} from "~/services/tasks/rank-now";
 import { TASK_STATUSES } from "~/services/tasks/tasks.types";
 import {
   agentContext,
@@ -23,7 +27,55 @@ import type { ToolRegistrar } from "./tool-registry";
 // user; agents mark work cancelled instead.
 
 export const TASK_INSTRUCTIONS =
-  "Tasks live in lists; Inbox also holds the task lines written in notes. tasks_query finds work (open tasks by default; inNotes for note task lines), tasks_create adds it, tasks_update changes status, dates, and tags (cancel instead of deleting), and tasks_move re-parents or files a task in another list. dueDate is a day with no time and no reminder: tell the user 'due October 23', never a time of day.";
+  "Tasks live in lists; Inbox also holds the task lines written in notes. tasks_query finds work (open tasks by default; inNotes for note task lines; sort \"now\" gives the order the user sees), tasks_create adds it, tasks_update changes status, title, notes, importance, dates, and tags (cancel instead of deleting), and tasks_move re-parents or files a task in another list. A task has a short title (at most 100 characters, aim for 60, read on a phone in two lines) and optional notes for context, steps, and links. importance is normal unless the user would act on it today: high for this week's must-dos, urgent only for today; at most 3 open urgent and 10 open high tasks. dueDate is a day with no time and no reminder: tell the user 'due October 23', never a time of day.";
+
+/** Longest title an agent may write; the rest belongs in notes. */
+export const TITLE_MAX = 100;
+/** Most open tasks at each raised importance that agents may set. Provisional. */
+export const IMPORTANCE_CAPS = { urgent: 3, high: 10 } as const;
+
+const TITLE_EXAMPLE = JSON.stringify({
+  title: "Check with Anne before paying the Epworth invoice",
+  notes:
+    "If neither of us has paid, agree who pays, confirm the balance, and check that ACH will not also draft it.",
+});
+
+const titleProblem = (title: string | undefined, label: string) =>
+  title !== undefined && title.trim().length > TITLE_MAX
+    ? `${label}title is ${title.trim().length} characters; the limit is ${TITLE_MAX}. Keep the title short and put the rest in notes, for example ${TITLE_EXAMPLE}`
+    : null;
+
+/**
+ * Refuses a write that would leave more open urgent or high tasks than the
+ * caps allow. Counts every open task at that importance, then adds the
+ * tasks this write raises (an id already at that level is not counted twice).
+ */
+async function importanceCapProblems(
+  changes: { id?: string; importance?: TaskImportance; open: boolean }[],
+): Promise<string[]> {
+  const problems: string[] = [];
+  for (const level of ["urgent", "high"] as const) {
+    const raised = changes.filter((c) => c.importance === level && c.open);
+    if (!raised.length) continue;
+    const ids = raised.flatMap((c) => (c.id ? [c.id] : []));
+    const others = await prisma.taskItem.findMany({
+      where: {
+        importance: level,
+        status: { in: [...store.OPEN_STATUSES] },
+        ...(ids.length ? { id: { notIn: ids } } : {}),
+      },
+      select: { id: true, title: true },
+      orderBy: { createdAt: "asc" },
+    });
+    const cap = IMPORTANCE_CAPS[level];
+    if (others.length + raised.length <= cap) continue;
+    const named = others.map((t) => `"${t.title}" (${t.id})`).join(", ");
+    problems.push(
+      `at most ${cap} open ${level} tasks are allowed, and ${others.length} are open: ${named}. Lower one of them with tasks_update, or use a lower importance.`,
+    );
+  }
+  return problems;
+}
 
 const statusArg = z.enum(TASK_STATUSES);
 const listArg = z
@@ -32,12 +84,30 @@ const listArg = z
   .describe("List id or exact name (case-insensitive)");
 const metaArg = z.record(z.string().max(128), z.string().max(4000));
 const durationArg = z.number().int().min(1).max(43_200);
+const titleArg = z
+  .string()
+  .min(1)
+  .max(4000)
+  .describe(
+    `Short title, at most ${TITLE_MAX} characters (aim for 60); longer text goes in notes`,
+  );
+const notesArg = z
+  .string()
+  .max(20_000)
+  .describe("Context, steps, and links, shown off the row");
+const importanceArg = z
+  .enum(TASK_IMPORTANCES)
+  .describe(
+    "normal (default); high = must do this week (at most 10 open); urgent = today (at most 3 open)",
+  );
 
 const taskView = (ctx: ConnectorContext, task: store.TaskRow) => ({
   id: task.id,
   listId: task.listId,
   list: task.list.name,
-  description: task.description,
+  title: task.title,
+  notes: task.notes,
+  importance: task.importance,
   status: task.status,
   dueDate: task.dueDate ? task.dueDate.toISOString().slice(0, 10) : null,
   durationMinutes: task.durationMinutes,
@@ -109,7 +179,7 @@ export function registerTaskTools(tools: ToolRegistrar): void {
     {
       title: "Query tasks",
       description:
-        "Tasks across lists, filtered. Defaults to open tasks (waiting/started/deferred); pass status to see others. Each task names the note it was written in, if any.",
+        'Tasks across lists, filtered. Defaults to open tasks (waiting/started/deferred); pass status to see others. sort "now" returns the order of the Tasks page: urgent, overdue, due today, high, due in 7 days, then the rest by due date and age (closed tasks last). Each task names the note it was written in, if any.',
       input: {
         list: listArg.optional(),
         status: z.array(statusArg).optional(),
@@ -124,8 +194,12 @@ export function registerTaskTools(tools: ToolRegistrar): void {
           .boolean()
           .optional()
           .describe("Only tasks written as lines in any note"),
-        text: z.string().optional().describe("Words in the description"),
+        text: z.string().optional().describe("Words in the title or notes"),
         topLevelOnly: z.boolean().optional(),
+        sort: z
+          .enum(["list", "now"])
+          .optional()
+          .describe("list (default): by list and position; now: the Now order"),
         limit: limitArg(500, 100),
       },
     },
@@ -143,6 +217,7 @@ export function registerTaskTools(tools: ToolRegistrar): void {
         text: args.text,
         parentTaskId: args.topLevelOnly ? null : undefined,
         limit: args.limit,
+        sort: args.sort,
       });
       return { tasks: rows.map(view) };
     },
@@ -153,24 +228,40 @@ export function registerTaskTools(tools: ToolRegistrar): void {
     {
       title: "Create task",
       description:
-        "Add a task to a list (Inbox when list is omitted), optionally under a parent task. For a task that belongs in a note, write a `- [ ] …` line in the note instead.",
+        "Add a task to a list (Inbox when list is omitted), optionally under a parent task. Give a short title and put detail in notes; a title over 100 characters is refused. For a task that belongs in a note, write a `- [ ] …` line in the note instead.",
       input: {
-        description: z.string().min(1).max(4000),
+        title: titleArg,
+        notes: notesArg.optional(),
+        importance: importanceArg.optional(),
         list: listArg.optional(),
         parentTaskId: z.string().optional(),
         status: statusArg.optional(),
-        dueDate: dayArg.optional().describe("Day it is due; tasks store no time"),
+        dueDate: dayArg
+          .optional()
+          .describe("Day it is due; tasks store no time"),
         durationMinutes: durationArg.optional(),
         tags: z.array(z.string().max(80)).optional(),
         meta: metaArg.optional(),
       },
     },
     async ({ list, ...input }) => {
+      const problems = [
+        titleProblem(input.title, ""),
+        ...(await importanceCapProblems([
+          {
+            importance: input.importance,
+            open: !["complete", "cancelled"].includes(input.status ?? ""),
+          },
+        ])),
+      ].filter((p): p is string => !!p);
+      if (problems.length)
+        throw new ConnectorError("invalid", nothingWritten(problems));
       const target = await resolveList(list);
       const created = await store.createTask({ ...input, listId: target.id });
       await log("task.created", created.id, {
-        description: input.description,
+        title: input.title,
         list: target.name,
+        ...(input.importance ? { importance: input.importance } : {}),
       });
       return reload(created.id);
     },
@@ -181,14 +272,16 @@ export function registerTaskTools(tools: ToolRegistrar): void {
     {
       title: "Update tasks",
       description:
-        "Change status, description, due date, duration, tags, or meta on up to 50 tasks. Fields you leave out stay as they are; pass null to clear dueDate, durationMinutes, or meta.",
+        "Change status, title, notes, importance, due date, duration, tags, or meta on up to 50 tasks. Fields you leave out stay as they are; pass null to clear notes, dueDate, durationMinutes, or meta.",
       input: {
         updates: z
           .array(
             z.object({
               id: z.string().min(1),
               status: statusArg.optional(),
-              description: z.string().min(1).max(4000).optional(),
+              title: titleArg.optional(),
+              notes: notesArg.nullable().optional(),
+              importance: importanceArg.optional(),
               dueDate: dayArg
                 .nullable()
                 .optional()
@@ -212,13 +305,28 @@ export function registerTaskTools(tools: ToolRegistrar): void {
       for (const update of updates) {
         const row = rows.get(update.id);
         if (!row) problems.push(`no task "${update.id}"`);
+        const long = titleProblem(update.title, `task "${update.id}": `);
+        if (long) problems.push(long);
+      }
+      if (!problems.length) {
+        problems.push(
+          ...(await importanceCapProblems(
+            updates.map((u) => ({
+              id: u.id,
+              importance: u.importance,
+              open: !["complete", "cancelled"].includes(
+                u.status ?? rows.get(u.id)!.status,
+              ),
+            })),
+          )),
+        );
       }
       if (problems.length)
         throw new ConnectorError("invalid", nothingWritten(problems));
       for (const update of updates) {
         await store.updateTask(update);
         await log("task.updated", update.id, {
-          description: update.description ?? rows.get(update.id)!.description,
+          title: update.title ?? rows.get(update.id)!.title,
           fieldsChanged: Object.keys(update).filter((key) => key !== "id"),
           ...(update.status ? { status: update.status } : {}),
         });
@@ -252,7 +360,7 @@ export function registerTaskTools(tools: ToolRegistrar): void {
       if (target && target.id !== row.listId) {
         await store.moveTaskToList({ taskId: id, listId: target.id });
         await log("task.moved", id, {
-          description: row.description,
+          title: row.title,
           list: target.name,
         });
       }
@@ -273,7 +381,7 @@ export function registerTaskTools(tools: ToolRegistrar): void {
         });
         if (!target)
           await log("task.moved", id, {
-            description: row.description,
+            title: row.title,
             list: row.list.name,
           });
       }

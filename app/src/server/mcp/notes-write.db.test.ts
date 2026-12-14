@@ -47,7 +47,7 @@ describe.skipIf(!enabled)("connector note writes (database)", () => {
       orderBy: { sortOrder: "asc" },
       include: { list: true },
     });
-    expect(tasks.map((t) => [t.description, t.status, t.list.name])).toEqual([
+    expect(tasks.map((t) => [t.title, t.status, t.list.name])).toEqual([
       ["Draft the brief", "waiting", "Inbox"],
       ["Book the room", "complete", "Inbox"],
     ]);
@@ -69,7 +69,7 @@ describe.skipIf(!enabled)("connector note writes (database)", () => {
     await editNote(ctx, { id: note.id, edits: [{ op: "replace", blockId, markdown: "- [x] Ship it today" }] });
     const after = await prisma().taskItem.findMany({ where: { sourceDocId: note.id } });
     expect(after).toHaveLength(1);
-    expect(after[0]).toMatchObject({ id: task.id, status: "complete", description: "Ship it today" });
+    expect(after[0]).toMatchObject({ id: task.id, status: "complete", title: "Ship it today" });
 
     // A full rewrite matches the line by text.
     await updateNote(ctx, { id: note.id, markdown: "Intro\n\n- [ ] Ship it today" });

@@ -89,7 +89,7 @@ describe.skipIf(!enabled)("feedback_submit (database)", () => {
       where: { sourceDocId: saved.id },
     });
     expect(tasks).toHaveLength(1);
-    expect(tasks[0].description).toContain(summary);
+    expect(tasks[0].title).toContain(summary);
     expect(tasks[0].status).toBe("waiting");
   });
 });

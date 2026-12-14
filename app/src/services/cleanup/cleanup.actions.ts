@@ -196,7 +196,7 @@ export const undoArchiveOnlyAction = action(async (id: string) => {
 
 const makeTaskInput = z.object({
   docId,
-  descriptions: z.array(z.string().max(4000)).max(50),
+  titles: z.array(z.string().max(4000)).max(50),
 });
 
 export const makeTaskAction = action(

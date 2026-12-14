@@ -110,7 +110,7 @@ export async function remindLink(docId: string) {
   const note = await linkNote(docId);
   await createTask({
     listId: await ensureInboxList(),
-    description: `Check out ${note.title.trim() || note.url}: ${note.url}`,
+    title: `Check out ${note.title.trim() || note.url}: ${note.url}`,
     meta: { cleanupFrom: note.title, url: note.url, noteId: docId },
   });
   await snoozeNote(docId);

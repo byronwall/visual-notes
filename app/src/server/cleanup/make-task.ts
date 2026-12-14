@@ -11,8 +11,8 @@ import { createTask } from "~/server/tasks/task-store";
 
 export type TaskPlan = {
   /** Open inline tasks that already live in the note. */
-  existing: { id: string; description: string }[];
-  /** Suggested new task descriptions (unchecked lines, or the title). */
+  existing: { id: string; title: string }[];
+  /** Suggested new task titles (unchecked lines, or the title). */
   suggested: string[];
 };
 
@@ -40,10 +40,10 @@ export async function taskPlan(
       sourceDocId: docId,
       status: { in: ["waiting", "started", "deferred"] },
     },
-    select: { id: true, description: true },
+    select: { id: true, title: true },
     orderBy: { sortOrder: "asc" },
   });
-  const known = new Set(existing.map((t) => t.description.trim()));
+  const known = new Set(existing.map((t) => t.title.trim()));
   const lines = taskLines(markdown).filter((l) => !known.has(l.trim()));
   return {
     existing,
@@ -53,7 +53,7 @@ export async function taskPlan(
 
 export async function applyMakeTask(input: {
   docId: string;
-  descriptions: string[];
+  titles: string[];
 }): Promise<{ created: number; kept: number }> {
   const doc = await prisma.doc.findUnique({
     where: { id: input.docId },
@@ -62,12 +62,10 @@ export async function applyMakeTask(input: {
   if (!doc) throw new Error("Not found");
   const listId = await ensureInboxList();
   let created = 0;
-  for (const description of input.descriptions
-    .map((d) => d.trim())
-    .filter(Boolean)) {
+  for (const title of input.titles.map((d) => d.trim()).filter(Boolean)) {
     await createTask({
       listId,
-      description,
+      title,
       meta: { cleanupFrom: doc.title },
     });
     created += 1;

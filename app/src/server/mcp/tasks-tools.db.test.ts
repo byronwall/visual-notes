@@ -29,6 +29,7 @@ vi.mock("./semantic", () => ({
 }));
 
 const { createNotesMcpServer } = await import("./tools");
+const { serverTodayKey } = await import("~/server/tasks/task-store");
 const { createNote } = await import("./notes-write");
 const { contentColumns, prepareContent } = await import(
   "~/server/notes/note-store"
@@ -90,7 +91,7 @@ describe.skipIf(!enabled)("task tools (database)", () => {
 
     const parent = await call(client, "tasks_create", {
       list: `work ${suffix}`,
-      description: "Ship the parity stack",
+      title: "Ship the parity stack",
       dueDate: "2026-10-30",
       tags: ["mcp"],
     });
@@ -101,14 +102,14 @@ describe.skipIf(!enabled)("task tools (database)", () => {
     const child = await call(client, "tasks_create", {
       list: work.json.id,
       parentTaskId: parent.json.id,
-      description: "Write the docs",
+      title: "Write the docs",
     });
 
     const due = await call(client, "tasks_query", {
       list: work.json.id,
       dueBefore: "2026-10-31",
     });
-    expect(due.json.tasks.map((t: Json) => t.description)).toEqual([
+    expect(due.json.tasks.map((t: Json) => t.title)).toEqual([
       "Ship the parity stack",
     ]);
     const tagged = await call(client, "tasks_query", {
@@ -157,7 +158,7 @@ describe.skipIf(!enabled)("task tools (database)", () => {
     const userTask = await prisma().taskItem.create({
       data: {
         listId: list.id,
-        description: "Call the vet",
+        title: "Call the vet",
         sourceDocId: userDoc.id,
       },
       select: { id: true },
@@ -165,12 +166,12 @@ describe.skipIf(!enabled)("task tools (database)", () => {
 
     const done = await call(client, "tasks_update", {
       updates: [
-        { id: userTask.id, status: "complete", description: "Call the dentist" },
+        { id: userTask.id, status: "complete", title: "Call the dentist" },
       ],
     });
     expect(done.json.tasks[0]).toMatchObject({
       status: "complete",
-      description: "Call the dentist",
+      title: "Call the dentist",
       note: { id: userDoc.id },
     });
   });
@@ -185,15 +186,158 @@ describe.skipIf(!enabled)("task tools (database)", () => {
     const found = await call(client, "tasks_query", { noteId: note.id });
     expect(found.json.tasks).toEqual([
       expect.objectContaining({
-        description: "Agent line task",
+        title: "Agent line task",
         list: "Inbox",
       }),
     ]);
     const renamed = await call(client, "tasks_update", {
       updates: [
-        { id: found.json.tasks[0].id, description: "Agent line task, edited" },
+        { id: found.json.tasks[0].id, title: "Agent line task, edited" },
       ],
     });
     expect(renamed.error).toBe(false);
   });
+
+  it("returns the Now order for sort now, before the limit", async () => {
+    const client = await connect();
+    const list = await call(client, "tasks_create_list", {
+      name: `Now ${suffix}`,
+    });
+    listIds.push(list.json.id);
+    const day = (offset: number) => {
+      const date = new Date(`${serverTodayKey()}T00:00:00.000Z`);
+      date.setUTCDate(date.getUTCDate() + offset);
+      return date.toISOString().slice(0, 10);
+    };
+    // Created in this order, so the created order is the age order.
+    const make = (title: string, fields: Json = {}) =>
+      call(client, "tasks_create", { list: list.json.id, title, ...fields });
+    await make("Later, no date");
+    await make("Due in 10 days", { dueDate: day(10) });
+    await make("Due in 3 days", { dueDate: day(3) });
+    await make("High", { importance: "high" });
+    await make("Due today", { dueDate: day(0) });
+    await make("Overdue", { dueDate: day(-1) });
+    await make("Urgent", { importance: "urgent" });
+
+    const sorted = await call(client, "tasks_query", {
+      list: list.json.id,
+      sort: "now",
+    });
+    // Written from the rule: urgent; overdue; due today; high; due in the
+    // next 7 days; the rest by due date, then age.
+    expect(sorted.json.tasks.map((t: Json) => t.title)).toEqual([
+      "Urgent",
+      "Overdue",
+      "Due today",
+      "High",
+      "Due in 3 days",
+      "Due in 10 days",
+      "Later, no date",
+    ]);
+    const top = await call(client, "tasks_query", {
+      list: list.json.id,
+      sort: "now",
+      limit: 2,
+    });
+    expect(top.json.tasks.map((t: Json) => t.title)).toEqual([
+      "Urgent",
+      "Overdue",
+    ]);
+  });
+
+  it("refuses a title over 100 characters with a title-and-notes example", async () => {
+    const client = await connect();
+    const list = await call(client, "tasks_create_list", {
+      name: `Titles ${suffix}`,
+    });
+    listIds.push(list.json.id);
+    const long = "Check with Anne before paying the Epworth invoice ".repeat(3);
+    const refused = await call(client, "tasks_create", {
+      list: list.json.id,
+      title: long,
+    });
+    expect(refused.error).toBe(true);
+    expect(refused.text).toContain("the limit is 100");
+    expect(refused.text).toContain('"notes"');
+    expect(
+      await prisma().taskItem.count({ where: { listId: list.json.id } }),
+    ).toBe(0);
+
+    const made = await call(client, "tasks_create", {
+      list: list.json.id,
+      title: "Check with Anne before paying the Epworth invoice",
+      notes: long,
+    });
+    expect(made.json).toMatchObject({
+      notes: long.trim(),
+      importance: "normal",
+    });
+    const renamed = await call(client, "tasks_update", {
+      updates: [{ id: made.json.id, title: long }],
+    });
+    expect(renamed.error).toBe(true);
+    expect(renamed.text).toContain("the limit is 100");
+  });
+
+  // Runs last: it fills the app-wide caps.
+  it.each([
+    ["urgent", 3],
+    ["high", 10],
+  ] as const)(
+    "refuses a %s task over the cap of %i and names the open ones",
+    async (level, cap) => {
+      const client = await connect();
+      const list = await call(client, "tasks_create_list", {
+        name: `Caps ${level} ${suffix}`,
+      });
+      listIds.push(list.json.id);
+      const open = await prisma().taskItem.count({
+        where: {
+          importance: level,
+          status: { in: ["waiting", "started", "deferred"] },
+        },
+      });
+      const filled: string[] = [];
+      for (let i = open; i < cap; i += 1) {
+        const made = await call(client, "tasks_create", {
+          list: list.json.id,
+          title: `${level} ${i} ${suffix}`,
+          importance: level,
+        });
+        expect(made.error).toBe(false);
+        filled.push(made.json.id);
+      }
+
+      const over = await call(client, "tasks_create", {
+        list: list.json.id,
+        title: `One ${level} too many ${suffix}`,
+        importance: level,
+      });
+      expect(over.error).toBe(true);
+      expect(over.text).toContain(`at most ${cap} open ${level} tasks`);
+      if (filled.length) expect(over.text).toContain(filled[0]);
+
+      // A task already at the level is not counted twice.
+      if (filled.length) {
+        const again = await call(client, "tasks_update", {
+          updates: [{ id: filled[0], importance: level, title: "Still here" }],
+        });
+        expect(again.error).toBe(false);
+      }
+
+      // A closed task does not hold a slot.
+      if (filled.length) {
+        await call(client, "tasks_update", {
+          updates: [{ id: filled[0], status: "cancelled" }],
+        });
+        const room = await call(client, "tasks_create", {
+          list: list.json.id,
+          title: `Room for one more ${level} ${suffix}`,
+          importance: level,
+        });
+        expect(room.error).toBe(false);
+      }
+    },
+  );
 });

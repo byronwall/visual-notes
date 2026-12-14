@@ -54,7 +54,7 @@ export const MakeTaskPanel: VoidComponent<{
     setBusy(true);
     setError(null);
     try {
-      await makeTasks({ docId: props.item.docId, descriptions: toCreate() });
+      await makeTasks({ docId: props.item.docId, titles: toCreate() });
       props.onDone();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -74,7 +74,7 @@ export const MakeTaskPanel: VoidComponent<{
                   <Box color="fg.muted" display="flex">
                     <CircleCheckIcon size={14} />
                   </Box>
-                  <Text as="span">{task.description}</Text>
+                  <Text as="span">{task.title}</Text>
                 </HStack>
               )}
             </For>

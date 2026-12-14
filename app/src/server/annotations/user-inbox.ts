@@ -24,14 +24,14 @@ const include = {
   type: true,
   messages: { orderBy: { createdAt: "asc" as const } },
   doc: { select: { id: true, title: true } },
-  task: { select: { id: true, description: true, listId: true } },
+  task: { select: { id: true, title: true, listId: true } },
 };
 
 type Row = Prisma.AnnotationGetPayload<{ include: typeof include }>;
 
 const placeOf = (row: Row): InboxPlace =>
   row.task
-    ? { kind: "task", taskId: row.task.id, listId: row.task.listId, title: row.task.description }
+    ? { kind: "task", taskId: row.task.id, listId: row.task.listId, title: row.task.title }
     : { kind: "note", docId: row.doc!.id, title: row.doc!.title, blockId: row.blockId };
 
 const seenBefore = (seenAt: Date | null, at: Date | null) => Boolean(at && (!seenAt || at > seenAt));

@@ -97,7 +97,7 @@ export async function exportPlanTasks(
       const created = await tx.taskItem.create({
         data: {
           listId: target,
-          description: t.title.trim(),
+          title: t.title.trim(),
           durationMinutes: t.minutes,
           meta: {
             "pathway.why": t.why.trim().slice(0, 4000),

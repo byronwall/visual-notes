@@ -134,10 +134,10 @@ async function loadTarget(input: { docId?: string | null; taskId?: string | null
   if (input.taskId) {
     const task = await prisma.taskItem.findUnique({
       where: { id: input.taskId },
-      select: { id: true, description: true },
+      select: { id: true, title: true },
     });
     if (!task) throw new AnnotationError(`No task with id ${input.taskId}`);
-    return { docId: null, taskId: task.id, title: task.description };
+    return { docId: null, taskId: task.id, title: task.title };
   }
   if (!input.docId) throw new AnnotationError("An annotation needs a note or a task");
   const doc = await prisma.doc.findUnique({
