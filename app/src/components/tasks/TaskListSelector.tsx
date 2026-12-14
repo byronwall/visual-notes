@@ -13,7 +13,7 @@ type Props = {
   selectedListId: string | null;
   /** Open-task count for the selected list, which is known client-side. */
   selectedOpenCount: number | null;
-  onSelect: (id: string) => void;
+  onSelect: (id: string | null) => void;
   onCreate: (name: string) => Promise<void>;
   onRename: (list: TaskListItem, nextName: string) => void;
   onDelete: (list: TaskListItem) => Promise<void>;
@@ -126,7 +126,7 @@ export const TaskListSelector = (props: Props) => {
                 <span class={triggerNameClass}>
                   {selectedList()
                     ? getDisplayName(selectedList()!)
-                    : "Task lists"}
+                    : "All tasks"}
                 </span>
                 <span
                   class={triggerCountClass}

@@ -7,6 +7,7 @@ import {
   type TaskItem,
   type TaskListItem,
 } from "~/services/tasks/tasks.service";
+import { isNow, sortNow } from "~/services/tasks/rank-now";
 import {
   isDoneStatus,
   matchesDueFilter,
@@ -17,10 +18,12 @@ import { buildOpenIndex, groupChildren } from "./taskTreeOps";
 
 /**
  * Lists, the selected list (persisted as `?list=`), its tasks, and the
- * derived display tree. Done tasks without open descendants are hidden unless
- * `?done=1`; tasks finished during this visit stay put until the list changes.
- * `?due=overdue` or `?due=today` narrows the list to those open tasks, and
- * `?tag=` to the tasks with that tag.
+ * derived display tree. Without `?list=` the page shows every open task across
+ * lists in the Now order (sortNow), split into Now and Later; a list narrows
+ * it to that list's own tree. Done tasks without open descendants are hidden
+ * unless `?done=1`; tasks finished during this visit stay put until the list
+ * changes. `?due=overdue` or `?due=today` narrows the view to those open
+ * tasks, and `?tag=` to the tasks with that tag.
  */
 export const createTaskData = () => {
   const [searchParams, setSearchParams] = useSearchParams<{
@@ -36,20 +39,25 @@ export const createTaskData = () => {
 
   const [lists, { mutate: mutateLists }] = createResource(
     () => listsNonce(),
-    (refresh) => fetchTaskLists({ refresh })
+    (refresh) => fetchTaskLists({ refresh }),
   );
 
   const mergedLists = createMemo<TaskListItem[]>(() => lists.latest ?? []);
 
+  /** The list the view is narrowed to; null shows every list. */
   const selectedListId = createMemo(() => {
-    const items = mergedLists();
     const requested = searchParams.list;
-    if (requested && items.some((list) => list.id === requested)) return requested;
-    return items[0]?.id ?? null;
+    if (!requested) return null;
+    // Until the lists load, trust the URL so the first fetch is the right one.
+    if (!lists.latest) return requested;
+    return mergedLists().some((list) => list.id === requested)
+      ? requested
+      : null;
   });
+  const allLists = () => !selectedListId();
 
   const selectedList = createMemo(
-    () => mergedLists().find((list) => list.id === selectedListId()) ?? null
+    () => mergedLists().find((list) => list.id === selectedListId()) ?? null,
   );
 
   // Optimistic edits made while a fetch is in flight would be overwritten by
@@ -57,36 +65,49 @@ export const createTaskData = () => {
   // is followed by a refresh once its write lands, which reconciles them.
   let localEdits = 0;
   let editedListId: string | null = null;
-  const [tasks, { mutate }] = createResource<TaskItem[], { listId: string; refresh: number }>(
-    () => {
-      const listId = selectedListId();
-      return listId ? { listId, refresh: tasksNonce() } : false;
-    },
+  const [tasks, { mutate }] = createResource<
+    TaskItem[],
+    { listId: string | null; refresh: number }
+  >(
+    () => ({ listId: selectedListId(), refresh: tasksNonce() }),
     async (source, info) => {
       const editsAtStart = localEdits;
       const rows = await fetchTaskTree(source);
-      const editedMeanwhile = localEdits !== editsAtStart && editedListId === source.listId;
+      const editedMeanwhile =
+        localEdits !== editsAtStart && editedListId === source.listId;
       if (editedMeanwhile && info.value) {
         console.debug("[tasks] kept local rows over a stale fetch");
         return info.value;
       }
+      // The all-lists fetch leaves out closed tasks, so a task finished during
+      // this visit keeps its local row instead of dropping out under the user.
+      if (!source.listId && info.value) {
+        const fetched = new Set(rows.map((row) => row.id));
+        const kept = info.value.filter(
+          (task) => recentlyDone().has(task.id) && !fetched.has(task.id),
+        );
+        if (kept.length) return [...rows, ...kept];
+      }
       return rows;
-    }
+    },
   );
-  const mutateTasks = (update: (current: TaskItem[] | undefined) => TaskItem[] | undefined) => {
+  const mutateTasks = (
+    update: (current: TaskItem[] | undefined) => TaskItem[] | undefined,
+  ) => {
     localEdits += 1;
     editedListId = selectedListId();
     mutate(update);
   };
 
-  const taskItems = createMemo<TaskItem[]>(() =>
-    selectedListId() ? (tasks.latest ?? []) : []
+  const taskItems = createMemo<TaskItem[]>(() => tasks.latest ?? []);
+  const tasksById = createMemo(
+    () => new Map(taskItems().map((task) => [task.id, task])),
   );
-  const tasksById = createMemo(() => new Map(taskItems().map((task) => [task.id, task])));
   const children = createMemo(() => groupChildren(taskItems()));
   const hasOpen = createMemo(() => buildOpenIndex(children()));
 
-  const showDone = () => searchParams.done === "1";
+  // The all-lists view holds only open tasks, so it has no done section.
+  const showDone = () => !allLists() && searchParams.done === "1";
   const setShowDone = (value: boolean) => {
     setRecentlyDone(new Set<string>());
     setSearchParams({ done: value ? "1" : undefined }, { replace: true });
@@ -115,14 +136,18 @@ export const createTaskData = () => {
     !tagFilter() || task.tags.some(isFilterTag);
 
   const isVisibleInActive = (task: TaskItem) =>
-    !isDoneStatus(task.status) || recentlyDone().has(task.id) || hasOpen()(task);
+    !isDoneStatus(task.status) ||
+    recentlyDone().has(task.id) ||
+    hasOpen()(task);
 
   const visibleChildIds = (parentTaskId: string | null) => {
     const rows = children().get(parentTaskId) ?? [];
     if (parentTaskId === null) {
       return rows.filter(isVisibleInActive).map((task) => task.id);
     }
-    return rows.filter((task) => showDone() || isVisibleInActive(task)).map((task) => task.id);
+    return rows
+      .filter((task) => showDone() || isVisibleInActive(task))
+      .map((task) => task.id);
   };
 
   /** Every task of the list, parents before their subtasks. */
@@ -141,8 +166,41 @@ export const createTaskData = () => {
   const isHiddenDone = (task: TaskItem) =>
     isDoneStatus(task.status) && !recentlyDone().has(task.id);
 
+  /**
+   * Every list: open tasks, subtasks included, flat in the Now order. A task
+   * finished during this visit keeps its place until the view changes.
+   */
+  const ranked = createMemo(() => {
+    if (!allLists()) return null;
+    const due = dueFilter();
+    const today = todayKey();
+    const rows = taskItems()
+      .filter(
+        (task) =>
+          (!isDoneStatus(task.status) || recentlyDone().has(task.id)) &&
+          matchesTag(task) &&
+          (!due || matchesDueFilter(task, due, today)),
+      )
+      .map((task) =>
+        recentlyDone().has(task.id)
+          ? { ...task, status: "waiting" as const }
+          : task,
+      );
+    const sorted = sortNow(rows, today);
+    return {
+      now: sorted.filter((task) => isNow(task, today)).map((task) => task.id),
+      later: sorted
+        .filter((task) => !isNow(task, today))
+        .map((task) => task.id),
+    };
+  });
+  const nowIds = createMemo(() => ranked()?.now ?? []);
+  const laterIds = createMemo(() => ranked()?.later ?? []);
+
   /** Top-level rows of the active tree. A filter makes it a flat list. */
   const rootIds = createMemo(() => {
+    const flat = ranked();
+    if (flat) return [...flat.now, ...flat.later];
     const due = dueFilter();
     if (!due && !tagFilter()) return visibleChildIds(null);
     const rows = inTreeOrder().filter(
@@ -156,6 +214,7 @@ export const createTaskData = () => {
   });
 
   const doneRootIds = createMemo(() => {
+    if (allLists()) return [];
     const rows = tagFilter()
       ? inTreeOrder().filter((task) => matchesTag(task) && isHiddenDone(task))
       : (children().get(null) ?? []).filter((task) => !isVisibleInActive(task));
@@ -165,7 +224,9 @@ export const createTaskData = () => {
   const filteredRootIds = createMemo(
     () =>
       new Set(
-        dueFilter() || tagFilter() ? [...rootIds(), ...doneRootIds()] : [],
+        allLists() || dueFilter() || tagFilter()
+          ? [...rootIds(), ...doneRootIds()]
+          : [],
       ),
   );
   /**
@@ -177,10 +238,11 @@ export const createTaskData = () => {
     return visibleChildIds(parentTaskId).filter((id) => !flat.has(id));
   };
 
-  const hiddenDoneCount = createMemo(
-    () =>
-      taskItems().filter((task) => matchesTag(task) && isHiddenDone(task))
-        .length,
+  const hiddenDoneCount = createMemo(() =>
+    allLists()
+      ? 0
+      : taskItems().filter((task) => matchesTag(task) && isHiddenDone(task))
+          .length,
   );
   const tagCount = createMemo(
     () =>
@@ -207,10 +269,11 @@ export const createTaskData = () => {
     return result;
   });
 
-  const selectList = (listId: string) => {
+  /** Narrows the view to one list, or shows every list for null. */
+  const selectList = (listId: string | null) => {
     setRecentlyDone(new Set<string>());
     setSearchParams(
-      { list: listId, due: undefined, tag: undefined },
+      { list: listId ?? undefined, due: undefined, tag: undefined },
       { replace: true },
     );
   };
@@ -249,6 +312,9 @@ export const createTaskData = () => {
     mutateLists,
     selectedListId,
     selectedList,
+    allLists,
+    nowIds,
+    laterIds,
     tasks,
     taskItems,
     tasksById,

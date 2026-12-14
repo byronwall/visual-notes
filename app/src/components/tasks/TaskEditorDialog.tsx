@@ -11,13 +11,19 @@ import { SimpleDialog } from "~/components/ui/simple-dialog";
 import { Textarea } from "~/components/ui/textarea";
 import { STATUS_META } from "./TaskStatusIcon";
 import {
+  TASK_IMPORTANCES,
+  type TaskImportance,
+} from "~/services/tasks/rank-now";
+import {
   TASK_STATUSES,
   type TaskItem,
   type TaskStatus,
 } from "~/services/tasks/tasks.service";
 
 type TaskEditorSubmit = {
-  description: string;
+  title: string;
+  notes: string | null;
+  importance: TaskImportance;
   status: TaskStatus;
   dueDate: string | null;
   durationMinutes: number | null;
@@ -74,7 +80,9 @@ const formatMeta = (meta: Record<string, string> | null) => {
 };
 
 export const TaskEditorDialog = (props: Props) => {
-  const [description, setDescription] = createSignal("");
+  const [title, setTitle] = createSignal("");
+  const [notes, setNotes] = createSignal("");
+  const [importance, setImportance] = createSignal<TaskImportance>("normal");
   const [status, setStatus] = createSignal<TaskStatus>("waiting");
   const [dueDate, setDueDate] = createSignal("");
   const [durationMinutes, setDurationMinutes] = createSignal("");
@@ -85,7 +93,7 @@ export const TaskEditorDialog = (props: Props) => {
   const [deleting, setDeleting] = createSignal(false);
   const [error, setError] = createSignal<string | null>(null);
   const [showAdvanced, setShowAdvanced] = createSignal(false);
-  let descriptionRef: HTMLTextAreaElement | undefined;
+  let titleRef: HTMLTextAreaElement | undefined;
 
   const dialogTitle = createMemo(() =>
     props.mode === "create" ? "New task" : "Edit task",
@@ -93,7 +101,9 @@ export const TaskEditorDialog = (props: Props) => {
 
   createEffect(() => {
     if (!props.open) return;
-    setDescription(props.task?.description || "");
+    setTitle(props.task?.title || "");
+    setNotes(props.task?.notes || "");
+    setImportance(props.task?.importance || "normal");
     setStatus(props.task?.status || "waiting");
     setDueDate(props.task?.dueDate || "");
     setDurationMinutes(props.task?.durationMinutes?.toString() || "");
@@ -113,6 +123,11 @@ export const TaskEditorDialog = (props: Props) => {
     })),
   );
 
+  const importanceItems = TASK_IMPORTANCES.map((value) => ({
+    label: value[0].toUpperCase() + value.slice(1),
+    value,
+  }));
+
   const parentItems = createMemo(() => [
     { label: "No parent", value: "" },
     ...props.parentOptions.map((option) => ({
@@ -122,8 +137,8 @@ export const TaskEditorDialog = (props: Props) => {
   ]);
 
   const handleSave = async () => {
-    if (!description().trim()) {
-      setError("Description is required");
+    if (!title().trim()) {
+      setError("Title is required");
       return;
     }
 
@@ -139,7 +154,9 @@ export const TaskEditorDialog = (props: Props) => {
 
     try {
       await props.onSubmit({
-        description: description().trim(),
+        title: title().trim(),
+        notes: notes().trim() || null,
+        importance: importance(),
         status: status(),
         dueDate: dueDate().trim() || null,
         durationMinutes: duration,
@@ -179,7 +196,7 @@ export const TaskEditorDialog = (props: Props) => {
         if (!open) props.onClose();
       }}
       onClose={props.onClose}
-      initialFocusEl={() => descriptionRef ?? null}
+      initialFocusEl={() => titleRef ?? null}
       title={dialogTitle()}
       footer={
         <HStack justifyContent="space-between" gap="2">
@@ -216,12 +233,12 @@ export const TaskEditorDialog = (props: Props) => {
       <Stack gap="3" data-testid="task-edit-dialog">
         <Field.Root invalid={!!error()}>
           <Stack gap="1.5">
-            <Field.Label for="task-description">Task description</Field.Label>
+            <Field.Label for="task-title">Task title</Field.Label>
             <Textarea
-              id="task-description"
-              ref={descriptionRef}
-              value={description()}
-              onInput={(event) => setDescription(event.currentTarget.value)}
+              id="task-title"
+              ref={titleRef}
+              value={title()}
+              onInput={(event) => setTitle(event.currentTarget.value)}
               placeholder="What needs to get done?"
               rows={2}
               autoresize
@@ -229,11 +246,26 @@ export const TaskEditorDialog = (props: Props) => {
           </Stack>
         </Field.Root>
 
+        <Field.Root>
+          <Stack gap="1.5">
+            <Field.Label for="task-notes">Notes</Field.Label>
+            <Textarea
+              id="task-notes"
+              value={notes()}
+              onInput={(event) => setNotes(event.currentTarget.value)}
+              placeholder="Context, steps, links"
+              rows={3}
+              autoresize
+              data-testid="task-notes-input"
+            />
+          </Stack>
+        </Field.Root>
+
         <Grid
           gap="3"
           gridTemplateColumns={{
-            base: "1fr",
-            md: "repeat(3, minmax(0, 1fr))",
+            base: "1fr 1fr",
+            md: "repeat(4, minmax(0, 1fr))",
           }}
           alignItems="start"
         >
@@ -244,6 +276,19 @@ export const TaskEditorDialog = (props: Props) => {
                 items={statusItems()}
                 value={status()}
                 onChange={(value) => setStatus(value as TaskStatus)}
+                sameWidth
+              />
+            </Stack>
+          </Field.Root>
+
+          <Field.Root>
+            <Stack gap="1.5">
+              <Field.Label>Importance</Field.Label>
+              <SimpleSelect
+                items={importanceItems}
+                value={importance()}
+                onChange={(value) => setImportance(value as TaskImportance)}
+                triggerId="task-importance"
                 sameWidth
               />
             </Stack>

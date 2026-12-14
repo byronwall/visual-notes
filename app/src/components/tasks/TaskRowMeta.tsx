@@ -1,4 +1,5 @@
 import { A } from "@solidjs/router";
+import { TextIcon } from "lucide-solid";
 import { For, Show } from "solid-js";
 import { css } from "styled-system/css";
 import type { TaskItem } from "~/services/tasks/tasks.service";
@@ -79,6 +80,18 @@ const dueClass = css({
 
 const durationClass = css({ whiteSpace: "nowrap", color: "fg.subtle" });
 
+const importanceClass = css({
+  whiteSpace: "nowrap",
+  fontWeight: "semibold",
+  color: "fg.default",
+  "&[data-importance=urgent]": { color: "red.11" },
+});
+
+const notesMarkClass = css({
+  display: "inline-flex",
+  color: "fg.subtle",
+});
+
 const errorClass = css({ fontSize: "xs", color: "red.11" });
 
 export const TaskRowMeta = (props: Props) => {
@@ -96,6 +109,9 @@ export const TaskRowMeta = (props: Props) => {
     <>
       <Show
         when={
+          props.task.importance !== "normal" ||
+          ctx.listChip(props.task) ||
+          props.task.notes ||
           due() ||
           props.task.durationMinutes ||
           props.childProgress.total > 0 ||
@@ -106,6 +122,15 @@ export const TaskRowMeta = (props: Props) => {
         }
       >
         <span class={lineClass} data-part="meta">
+          <Show when={props.task.importance !== "normal"}>
+            <span
+              class={importanceClass}
+              data-importance={props.task.importance}
+              data-testid={`task-importance-${props.task.id}`}
+            >
+              {props.task.importance}
+            </span>
+          </Show>
           <Show when={due()}>
             {(info) => (
               <span
@@ -125,6 +150,23 @@ export const TaskRowMeta = (props: Props) => {
             >
               {props.childProgress.done}/{props.childProgress.total}
             </span>
+          </Show>
+          <Show when={ctx.listChip(props.task)}>
+            {(list) => (
+              <button
+                type="button"
+                class={tagClass}
+                title={`Show only ${list().name}`}
+                data-testid={`task-list-chip-${props.task.id}`}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  ctx.filterList(list().id);
+                }}
+                onKeyDown={keepKeys}
+              >
+                {list().name}
+              </button>
+            )}
           </Show>
           <For each={props.task.tags}>
             {(tag) => (
@@ -192,6 +234,16 @@ export const TaskRowMeta = (props: Props) => {
                 ↗ {source().title}
               </A>
             )}
+          </Show>
+          <Show when={props.task.notes}>
+            <span
+              class={notesMarkClass}
+              title="Has notes: hover the title, or tap it on a phone"
+              aria-label="Has notes"
+              role="img"
+            >
+              <TextIcon size={12} />
+            </span>
           </Show>
         </span>
       </Show>

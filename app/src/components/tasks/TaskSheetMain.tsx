@@ -21,6 +21,7 @@ import {
 } from "./TaskStatusIcon";
 import { resolveDueToken } from "./taskTitle";
 import { useTaskTree } from "./TaskTreeContext";
+import { TASK_IMPORTANCES } from "~/services/tasks/rank-now";
 
 const gridClass = css({
   display: "grid",
@@ -99,6 +100,29 @@ export const TaskSheetMain = (props: Props) => {
                   <TaskStatusIcon status={status} size={18} />
                 </span>
               </TaskSheetAction>
+            )}
+          </For>
+        </div>
+      </div>
+
+      <div class={sectionClass}>
+        <div class={labelClass}>Importance</div>
+        <div
+          class={css({
+            display: "grid",
+            gap: "1",
+            gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
+          })}
+        >
+          <For each={TASK_IMPORTANCES}>
+            {(level) => (
+              <TaskSheetChoice
+                label={level[0].toUpperCase() + level.slice(1)}
+                pressed={props.task.importance === level}
+                onClick={() =>
+                  ctx.updateFields(props.task, { importance: level })
+                }
+              />
             )}
           </For>
         </div>
@@ -199,7 +223,7 @@ export const TaskSheetMain = (props: Props) => {
         </TaskSheetAction>
         <TaskSheetAction
           label="Move"
-          disabled={ctx.otherLists().length === 0}
+          disabled={ctx.otherLists(props.task).length === 0}
           onClick={props.onShowLists}
         >
           <ArrowRightLeftIcon size={18} />

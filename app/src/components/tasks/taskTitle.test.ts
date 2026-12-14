@@ -28,7 +28,7 @@ describe("matchesDueFilter", () => {
 describe("parseTaskInput", () => {
   it("pulls tags, due, and duration tokens out of the title", () => {
     expect(parseTaskInput("Buy firewood #camp @tomorrow ~30m", TODAY)).toEqual({
-      description: "Buy firewood",
+      title: "Buy firewood",
       tags: ["camp"],
       dueDate: "2026-10-17",
       durationMinutes: 30,
@@ -39,7 +39,7 @@ describe("parseTaskInput", () => {
     expect(
       parseTaskInput("Fix gate #home\n\n  ask about hinges  @tomorrow\n", TODAY),
     ).toEqual({
-      description: "Fix gate\nask about hinges",
+      title: "Fix gate\nask about hinges",
       tags: ["home"],
       dueDate: "2026-10-17",
       durationMinutes: undefined,
@@ -61,7 +61,7 @@ describe("parseTaskInput", () => {
 
   it("leaves unknown @words and inline emails alone", () => {
     const parsed = parseTaskInput("Email byron@example.com @someone", TODAY);
-    expect(parsed.description).toBe("Email byron@example.com @someone");
+    expect(parsed.title).toBe("Email byron@example.com @someone");
     expect(parsed.dueDate).toBeUndefined();
     expect(parsed.durationMinutes).toBeUndefined();
   });
@@ -87,10 +87,10 @@ describe("formatTaskTitle", () => {
     "Two lines\n#7 on the second",
     "@tomorrow first",
     "Mail byron@example.com and C# code",
-  ])("round-trips the description %j", (description) => {
+  ])("round-trips the title %j", (title) => {
     for (const tags of [[], ["home", "camp"]]) {
-      expect(parseTaskInput(formatTaskTitle(description, tags), TODAY)).toEqual({
-        description,
+      expect(parseTaskInput(formatTaskTitle(title, tags), TODAY)).toEqual({
+        title,
         tags,
         dueDate: undefined,
         durationMinutes: undefined,
@@ -101,7 +101,7 @@ describe("formatTaskTitle", () => {
   it("still reads a typed token after the escape is removed", () => {
     expect(parseTaskInput("Fix issue #12", TODAY).tags).toEqual(["12"]);
     expect(parseTaskInput("Fix issue \\#12", TODAY)).toMatchObject({
-      description: "Fix issue #12",
+      title: "Fix issue #12",
       tags: [],
     });
   });
@@ -152,7 +152,9 @@ describe("summarizeTasks", () => {
   const task = (overrides: Partial<TaskItem>): TaskItem => ({
     id: "t",
     listId: "l",
-    description: "x",
+    title: "x",
+    notes: null,
+    importance: "normal",
     status: "waiting",
     dueDate: null,
     durationMinutes: null,

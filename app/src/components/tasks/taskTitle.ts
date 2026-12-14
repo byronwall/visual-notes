@@ -1,7 +1,7 @@
 import { addDaysToKey, weekdayOfKey } from "./taskFormat";
 
 type ParsedTaskTitle = {
-  description: string;
+  title: string;
   tags: string[];
 };
 
@@ -18,7 +18,7 @@ const DURATION_PATTERN = /(^|\s)~(\d+(?:\.\d+)?)(h|m)?(?:(\d+)m)?(?=\s|$)/gi;
 
 // A `#`, `@` or `~` that starts a word, with any backslashes before it, and
 // text after it that could make it a token. `formatTaskTitle` adds one
-// backslash to each, `parseTaskTitle` takes one off. A description keeps its
+// backslash to each, `parseTaskTitle` takes one off. A title keeps its
 // `#12` that way, and a typed `\#12` is a literal `#12`.
 const TOKEN_START = /(^|\s)(\\*[#@~])(?=[A-Za-z0-9-])/g;
 const ESCAPED_TOKEN_START = /(^|\s)\\(\\*[#@~])(?=[A-Za-z0-9-])/g;
@@ -67,23 +67,23 @@ const toMinutes = (amount: string, unit: string | undefined, extraMinutes?: stri
   return rounded >= 1 ? rounded : null;
 };
 
-export const formatTaskTitle = (description: string, tags: string[]) => {
-  const trimmedDescription = description.trim().replace(TOKEN_START, "$1\\$2");
+export const formatTaskTitle = (title: string, tags: string[]) => {
+  const trimmedTitle = title.trim().replace(TOKEN_START, "$1\\$2");
   const normalizedTags = tags.map((tag) => tag.trim()).filter(Boolean);
 
-  if (normalizedTags.length === 0) return trimmedDescription;
-  if (!trimmedDescription) {
+  if (normalizedTags.length === 0) return trimmedTitle;
+  if (!trimmedTitle) {
     return normalizedTags.map((tag) => `#${tag}`).join(" ");
   }
 
-  return `${trimmedDescription} ${normalizedTags.map((tag) => `#${tag}`).join(" ")}`;
+  return `${trimmedTitle} ${normalizedTags.map((tag) => `#${tag}`).join(" ")}`;
 };
 
 export const parseTaskTitle = (value: string): ParsedTaskTitle => {
   const tags: string[] = [];
   const seen = new Set<string>();
 
-  const description = value
+  const title = value
     .replace(TITLE_TAG_PATTERN, (_match, prefix: string, rawTag: string) => {
       const normalizedTag = rawTag.trim();
       const dedupeKey = normalizedTag.toLowerCase();
@@ -100,7 +100,7 @@ export const parseTaskTitle = (value: string): ParsedTaskTitle => {
     .replace(ESCAPED_TOKEN_START, "$1$2");
 
   return {
-    description,
+    title,
     tags,
   };
 };
@@ -108,7 +108,7 @@ export const parseTaskTitle = (value: string): ParsedTaskTitle => {
 /**
  * Parses a quick-add line: `#tags`, an `@due` token (today, tomorrow, a
  * weekday, next-week, or YYYY-MM-DD) and a `~duration` token (30m, 1h, 1h30m).
- * Unrecognized `@words` stay in the description.
+ * Unrecognized `@words` stay in the title.
  */
 export const parseTaskInput = (value: string, todayKey: string): ParsedTaskInput => {
   let dueDate: string | undefined;
