@@ -231,11 +231,8 @@ describe.skipIf(!enabled)("task tools (database)", () => {
   it("stores a closing note with closedAt, logs it, and clears both on reopen", async () => {
     const { logActionEvent } = await import("~/server/events/action-events");
     const client = await connect();
-    const list = await call(client, "tasks_create_list", { name: `Close ${suffix}` });
-    listIds.push(list.json.id);
     const made = await call(client, "tasks_create", {
-      title: "Renew the permit",
-      list: list.json.id,
+      title: `Renew the permit ${suffix}`,
     });
     const id = made.json.id;
     const closed = await call(client, "tasks_update", {

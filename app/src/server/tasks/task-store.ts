@@ -201,6 +201,10 @@ export async function createTask(
       select: { id: true },
     });
 
+    // An append needs no renumbering. Inbox holds every agent and quick-add
+    // task, so renumbering it on each create was slow and raced deletes.
+    if (targetIndex === siblings.length) return createdTask;
+
     const orderedIds = siblings.map((item) => item.id);
     orderedIds.splice(targetIndex, 0, createdTask.id);
 

@@ -9,8 +9,10 @@ import {
 } from "~/test/database";
 
 // The task_labels migration seeds the label list from lists and tags. This
-// runs its seed statements on rows of its own inside a transaction that it
-// rolls back, so the shared test database keeps its state.
+// runs its seed statements on empty temporary copies of the tables, which
+// shadow the real ones by name, inside a transaction that it rolls back. The
+// seed rewrites every row it sees, so on the shared tables it would lock and
+// deadlock against other test files.
 
 const migrations = join(process.cwd(), "prisma/migrations");
 const folder = readdirSync(migrations).find((name) =>
@@ -44,50 +46,50 @@ describe.skipIf(!enabled)("task_labels migration seed (database)", () => {
     await prisma
       .$transaction(
         async (tx) => {
-          const bills = await tx.taskList.create({
-            data: { name: `Bills ${suffix} tasks` },
-          });
-          const inbox = await tx.taskList.create({ data: { name: "inbox" } });
-          const paid = await tx.taskItem.create({
-            data: {
-              listId: bills.id,
-              title: "Pay the water bill",
-              tags: [`Quick Win ${suffix}`, `quick-win-${suffix}`, "  ", "!"],
-            },
-          });
-          const loose = await tx.taskItem.create({
-            data: { listId: inbox.id, title: "Loose end" },
-          });
-          await tx.actionEvent.create({
-            data: {
-              eventType: "task.created",
-              entityType: "task",
-              entityId: loose.id,
-            },
-          });
+          for (const table of [
+            "TaskList",
+            "TaskItem",
+            "TaskLabel",
+            "ActionEvent",
+          ])
+            await tx.$executeRawUnsafe(
+              `CREATE TEMP TABLE "${table}" (LIKE public."${table}" INCLUDING ALL) ON COMMIT DROP`,
+            );
+          const run = (text: string) => tx.$executeRawUnsafe(text);
+          await run(`INSERT INTO "TaskList" ("id", "name", "updatedAt") VALUES
+            ('bills', 'Bills ${suffix} tasks', now()), ('inbox', 'inbox', now())`);
+          await run(`INSERT INTO "TaskItem" ("id", "listId", "description", "tags", "updatedAt") VALUES
+            ('paid', 'bills', 'Pay the water bill', ARRAY['Quick Win ${suffix}', 'quick-win-${suffix}', '  ', '!'], now()),
+            ('loose', 'inbox', 'Loose end', ARRAY[]::text[], now())`);
+          await run(`INSERT INTO "ActionEvent" ("id", "eventType", "entityType", "entityId") VALUES
+            ('made', 'task.created', 'task', 'loose')`);
 
           // Twice: the seed can run again without changing anything.
-          for (const statement of [...seed, ...seed])
-            await tx.$executeRawUnsafe(statement);
+          for (const statement of [...seed, ...seed]) await run(statement);
 
           const billsLabel = `bills-${suffix}`;
           const quickWin = `quick-win-${suffix}`;
           expect(
-            await tx.taskItem.findUniqueOrThrow({ where: { id: paid.id } }),
-          ).toMatchObject({ tags: [quickWin, billsLabel], createdVia: null });
-          expect(
-            await tx.taskItem.findUniqueOrThrow({ where: { id: loose.id } }),
-          ).toMatchObject({ tags: [], createdVia: "mcp" });
+            await tx.$queryRawUnsafe(
+              `SELECT "id", "tags", "createdVia"::text AS "createdVia" FROM "TaskItem" ORDER BY "id"`,
+            ),
+          ).toEqual([
+            { id: "loose", tags: [], createdVia: "mcp" },
+            { id: "paid", tags: [quickWin, billsLabel], createdVia: null },
+          ]);
 
-          const labels = await tx.taskLabel.findMany({
-            where: { name: { in: [billsLabel, quickWin, "inbox"] } },
-            orderBy: { sortOrder: "asc" },
-          });
           // Lists come first, Inbox is not a label, and each name is unique.
-          expect(labels.map((l) => l.name)).toEqual([billsLabel, quickWin]);
-          expect(labels[0].meaning).toBe(
-            `Tasks that were in the "Bills ${suffix} tasks" list.`,
-          );
+          expect(
+            await tx.$queryRawUnsafe(
+              `SELECT "name", "meaning" FROM "TaskLabel" ORDER BY "sortOrder"`,
+            ),
+          ).toEqual([
+            {
+              name: billsLabel,
+              meaning: `Tasks that were in the "Bills ${suffix} tasks" list.`,
+            },
+            { name: quickWin, meaning: "" },
+          ]);
 
           // The page's rule and the migration's rule agree.
           const inputs = [
