@@ -165,7 +165,13 @@ export async function materializeTaskRefs(
         // A `{{task}}` line carries no status, so it keeps the task's.
         const status = !checkbox || isDone(row.status) === done ? row.status : want;
         if (status !== row.status) {
-          await tx.taskItem.update({ where: { id: reused }, data: { status } });
+          // Same closing fields as ticking the box in the editor.
+          await tx.taskItem.update({
+            where: { id: reused },
+            data: isDone(status)
+              ? { status, closedAt: new Date() }
+              : { status, closedAt: null, closingNote: null },
+          });
         }
         assigned.set(node, { taskId: reused, status });
         continue;

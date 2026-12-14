@@ -174,7 +174,11 @@ function blockToMarkdown(node: NoteNode, ctx: Ctx, topLevel: boolean): string {
     case "codeBlock": {
       const lang = node.attrs?.language ?? "";
       const code = (node.content ?? []).map((t) => t.text ?? "").join("");
-      return `\`\`\`${lang}\n${code}\n\`\`\`${trailingIdLine}`;
+      // A fence longer than any backtick run in the code, so code that
+      // holds ``` does not end the block early.
+      const longest = Math.max(0, ...(code.match(/`+/g) ?? []).map((r) => r.length));
+      const fence = "`".repeat(Math.max(3, longest + 1));
+      return `${fence}${lang}\n${code}\n${fence}${trailingIdLine}`;
     }
     case "horizontalRule":
       return `---${tag}`;

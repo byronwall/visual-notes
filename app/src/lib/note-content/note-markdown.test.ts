@@ -89,6 +89,7 @@ describe("fromNoteMarkdown", () => {
         task("t4aaaaaa", null, [{ type: "text", text: "Not created yet" }]),
         task("t5aaaaaa", null),
         { type: "checkItem", attrs: { id: "c1aaaaaa", checked: true }, content: [{ type: "text", text: "Packed" }, { type: "hardBreak" }, { type: "text", text: "bags" }] },
+        { type: "codeBlock", attrs: { id: "k1aaaaaa", language: null, spellcheck: false }, content: [{ type: "text", text: "Hide code:\n```{r, echo=FALSE}\n1 + 1\n```\nmore\n" }] },
         { type: "paragraph", attrs: { id: "p1aaaaaa" }, content: [{ type: "text", text: "{{task:literal}} stays text" }] },
         task("t6aaaaaa", "task4", [{ type: "text", text: "Last" }]),
       ],
