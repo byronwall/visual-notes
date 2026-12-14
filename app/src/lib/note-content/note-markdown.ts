@@ -16,11 +16,12 @@ import { parseDocFileSrc } from "~/services/doc-files/doc-files.shared";
 //   [name](/api/doc-files/…) on its own line           -> fileAttachment
 // Write `\#`, `\[` to keep a literal character.
 
-const CHECK_LINE = /^[-*+] \[( |x|X)\] (.*)$/;
+// `[^\n]` rather than `.`, which stops at \r and U+2028 inside text.
+const CHECK_LINE = /^[-*+] \[( |x|X)\] ([^\n]*)$/;
 // A task block may sit inside a list item or quote, so its line may be
 // indented or quoted; the prefix is kept around the block.
 const TASK_LINE =
-  /^((?:[ \t]*>[ \t]?)*[ \t]*)\{\{task(?::([A-Za-z0-9_-]{1,64}))?\}\}(?:[ \t]+(.*))?$/;
+  /^((?:[ \t]*>[ \t]?)*[ \t]*)\{\{task(?::([A-Za-z0-9_-]{1,64}))?\}\}(?:[ \t]+([^\n]*))?$/;
 const VIEW_LINE = /^\{\{collection-view:([A-Za-z0-9_-]{1,64})\}\}\s*$/;
 const LINK_LINE = /^\[((?:\\.|[^\]\\])+)\]\((\S+?)\)\s*$/;
 const FENCE = /^\s{0,3}(`{3,}|~{3,})/;
