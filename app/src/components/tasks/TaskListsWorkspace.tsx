@@ -20,7 +20,8 @@ import { TaskTree } from "./TaskTree";
 import { TaskTreeProvider } from "./TaskTreeContext";
 import { TaskDueFilters } from "./TaskDueFilters";
 import { TaskSheet } from "./TaskSheet";
-import { matchesDueFilter, summarizeTasks } from "./taskFormat";
+import { TaskTagFilter } from "./TaskTagFilter";
+import { summarizeTasks } from "./taskFormat";
 import { handleRowKeyDown } from "./taskRowKeys";
 import { isDescendantOf } from "./taskTreeOps";
 
@@ -65,17 +66,6 @@ export const TaskListsWorkspace = () => {
   const summary = createMemo(() =>
     summarizeTasks(data.taskItems(), actions.context.todayKey()),
   );
-  const activeRootIds = createMemo(() => {
-    const filter = data.dueFilter();
-    if (!filter) return data.visibleChildIds(null);
-    return data
-      .taskItems()
-      .filter((task) =>
-        matchesDueFilter(task, filter, actions.context.todayKey()),
-      )
-      .sort((a, b) => (a.dueDate ?? "").localeCompare(b.dueDate ?? ""))
-      .map((task) => task.id);
-  });
   const topTags = createMemo(() => {
     const counts = new Map<string, number>();
     for (const task of data.taskItems())
@@ -168,12 +158,22 @@ export const TaskListsWorkspace = () => {
           <Show
             when={actions.error()}
             fallback={
-              <TaskDueFilters
-                overdue={summary().overdue}
-                dueToday={summary().dueToday}
-                active={data.dueFilter()}
-                onToggle={data.toggleDueFilter}
-              />
+              <>
+                {/* A phone has no room for both, so the tag chip takes over. */}
+                <Show when={!data.tagFilter() || data.dueFilter()}>
+                  <TaskDueFilters
+                    overdue={summary().overdue}
+                    dueToday={summary().dueToday}
+                    active={data.dueFilter()}
+                    onToggle={data.toggleDueFilter}
+                  />
+                </Show>
+                <TaskTagFilter
+                  tag={data.tagFilter()}
+                  count={data.tagCount()}
+                  onClear={data.toggleTagFilter}
+                />
+              </>
             }
           >
             {(message) => (
@@ -226,6 +226,9 @@ export const TaskListsWorkspace = () => {
                 onToggleDone={() => data.setShowDone(!data.showDone())}
                 dueFilter={data.dueFilter()}
                 onToggleDue={data.toggleDueFilter}
+                tagFilter={data.tagFilter()}
+                tagCount={data.tagCount()}
+                onClearTag={data.toggleTagFilter}
               />
 
               <TaskQuickAdd
@@ -247,7 +250,7 @@ export const TaskListsWorkspace = () => {
                 })}
               >
                 <TaskTree
-                  rootIds={activeRootIds()}
+                  rootIds={data.rootIds()}
                   label={`${list().name} tasks`}
                   hostsDraft
                   testId="task-tree-active"
@@ -261,13 +264,25 @@ export const TaskListsWorkspace = () => {
                   when={
                     data.tasks.latest &&
                     data.taskItems().length > 0 &&
-                    activeRootIds().length === 0 &&
+                    data.rootIds().length === 0 &&
                     !actions.inlineCreate()
                   }
                 >
-                  <TaskEmptyState title="All caught up" compact>
-                    {summary().done} done in this list.
-                  </TaskEmptyState>
+                  <Show
+                    when={data.tagFilter()}
+                    fallback={
+                      <TaskEmptyState title="All caught up" compact>
+                        {summary().done} done in this list.
+                      </TaskEmptyState>
+                    }
+                  >
+                    {(tag) => (
+                      <TaskEmptyState
+                        title={`No open tasks tagged #${tag()}`}
+                        compact
+                      />
+                    )}
+                  </Show>
                 </Show>
 
                 <Show when={actions.draggingTaskId()}>

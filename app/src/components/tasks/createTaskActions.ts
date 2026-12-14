@@ -11,7 +11,7 @@ import {
   type TaskStatus,
 } from "~/services/tasks/tasks.service";
 import type { TaskData } from "./createTaskData";
-import { addDaysToKey, isDoneStatus, toDateKey } from "./taskFormat";
+import { addDaysToKey, isDoneStatus } from "./taskFormat";
 import {
   formatTaskTitle,
   parseTaskInput,
@@ -52,7 +52,7 @@ export const createTaskActions = (
   const runMoveTask = local(useAction(moveTask));
   const runMoveToList = local(useAction(moveTaskToList));
 
-  const [todayKey] = createSignal(toDateKey(new Date()));
+  const todayKey = data.todayKey;
   const [expandedIds, setExpandedIds] = createSignal<Set<string>>(new Set());
   const [activeTaskId, setActiveTaskId] = createSignal<string | null>(null);
   const [focusTaskId, setFocusTaskId] = createSignal<string | null>(null);
@@ -150,7 +150,7 @@ export const createTaskActions = (
         if (expandedIds().has(id)) walk(data.visibleChildIds(id));
       }
     };
-    walk(data.visibleChildIds(null));
+    walk(data.rootIds());
     if (data.showDone()) walk(data.doneRootIds());
     return ordered;
   };
@@ -365,7 +365,7 @@ export const createTaskActions = (
 
   // ---- inline edit -----------------------------------------------------
   const openInlineEdit = (task: TaskItem) => {
-    // The inline field holds one line, so saving there would merge the lines.
+    // Enter saves in the inline field, so it cannot write a second line.
     if (task.description.includes("\n")) {
       options.openDetails(task);
       return;
@@ -375,7 +375,8 @@ export const createTaskActions = (
       setInlineCreate(null);
       setInlineEdit({
         taskId: task.id,
-        value: formatTaskTitle(task.description, task.tags),
+        // The row keeps showing the tags, so the field holds only the title.
+        value: formatTaskTitle(task.description, []),
         saving: false,
         error: null,
       });
@@ -400,9 +401,12 @@ export const createTaskActions = (
       return;
     }
 
+    // Typed #tags add to the task's tags; "Edit details" removes them.
+    const known = new Set(task.tags.map((tag) => tag.toLowerCase()));
+    const added = parsed.tags.filter((tag) => !known.has(tag.toLowerCase()));
     const patch: Partial<TaskItem> = {
       description: parsed.description,
-      tags: parsed.tags,
+      tags: [...task.tags, ...added],
     };
     if (parsed.dueDate !== undefined) patch.dueDate = parsed.dueDate;
     if (parsed.durationMinutes !== undefined)
@@ -410,13 +414,13 @@ export const createTaskActions = (
 
     const unchanged =
       patch.description === task.description &&
-      parsed.tags.join("\u0000") === task.tags.join("\u0000") &&
+      added.length === 0 &&
       parsed.dueDate === undefined &&
       parsed.durationMinutes === undefined;
 
     batch(() => {
       setInlineEdit(null);
-      if (document.activeElement?.tagName === "INPUT") select(task.id);
+      if (document.activeElement?.tagName === "TEXTAREA") select(task.id);
     });
     if (unchanged) return;
 
@@ -606,7 +610,7 @@ export const createTaskActions = (
     tabStopId: () => {
       const active = activeTaskId();
       if (active && data.tasksById().has(active)) return active;
-      return data.visibleChildIds(null)[0] ?? null;
+      return data.rootIds()[0] ?? null;
     },
     revealTaskId,
     revealSettled: (taskId) => {
@@ -685,6 +689,8 @@ export const createTaskActions = (
         setSheetOpen(true);
       }),
     closeSheet: () => setSheetOpen(false),
+    isFilterTag: data.isFilterTag,
+    toggleTagFilter: data.toggleTagFilter,
     otherLists: () =>
       data
         .mergedLists()

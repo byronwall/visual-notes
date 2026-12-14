@@ -57,7 +57,8 @@ test.describe("task lists", () => {
 
     const suffix = Date.now().toString().slice(-6);
     const listName = `E2E Caret ${suffix}`;
-    const taskName = `Alpha Beta ${suffix}`;
+    // Long enough to wrap, which a one-line editor would collapse.
+    const taskName = `Alpha Beta ${suffix} ${"then confirm the balance ".repeat(8)}end`;
 
     await ensureAuthed(page);
     await page.goto("/tasks");
@@ -78,10 +79,14 @@ test.describe("task lists", () => {
     });
     await addTask(page, taskName);
 
+    const rowHeight = async () =>
+      (await rowByText(page, taskName).boundingBox())?.height;
+    const restingHeight = await rowHeight();
     await rowByText(page, taskName).getByText(taskName).click();
 
     const input = page.locator("[data-testid^='task-inline-input-']").first();
     await expect(input).toBeVisible();
+    expect(await rowHeight()).toBe(restingHeight);
     const refetched = page.waitForResponse((res) =>
       isTreeFetch(res.request().headers()),
     );
@@ -90,22 +95,22 @@ test.describe("task lists", () => {
     await page.unroute("**/_server**");
     await expect(input).toBeFocused();
 
-    await input.evaluate((el: HTMLInputElement) => el.setSelectionRange(5, 5));
+    await input.evaluate((el: HTMLTextAreaElement) => el.setSelectionRange(5, 5));
     await page.keyboard.press("ArrowLeft");
     await expect
       .poll(() =>
-        input.evaluate((el: HTMLInputElement) => ({
+        input.evaluate((el: HTMLTextAreaElement) => ({
           start: el.selectionStart,
           end: el.selectionEnd,
         })),
       )
       .toEqual({ start: 4, end: 4 });
 
-    await input.evaluate((el: HTMLInputElement) => el.setSelectionRange(5, 5));
+    await input.evaluate((el: HTMLTextAreaElement) => el.setSelectionRange(5, 5));
     await page.keyboard.press("Shift+ArrowLeft");
     await expect
       .poll(() =>
-        input.evaluate((el: HTMLInputElement) => ({
+        input.evaluate((el: HTMLTextAreaElement) => ({
           start: el.selectionStart,
           end: el.selectionEnd,
         })),

@@ -82,6 +82,9 @@ export type TaskTreeContextValue = {
   sheetTask: () => TaskItem | null;
   openSheet: (task: TaskItem) => void;
   closeSheet: () => void;
+  /** Whether the list is narrowed to this tag (`?tag=`). */
+  isFilterTag: (tag: string) => boolean;
+  toggleTagFilter: (tag: string) => void;
   /** Lists other than the open one, for "Move to list". */
   otherLists: () => { id: string; name: string }[];
   moveToList: (task: TaskItem, listId: string) => void;

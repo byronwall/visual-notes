@@ -1,4 +1,3 @@
-import { A } from "@solidjs/router";
 import { useNavigate } from "@solidjs/router";
 import { startPathwayFromTask } from "~/services/pathways/pathways.actions";
 import { useToasts } from "~/components/Toast";
@@ -7,8 +6,9 @@ import { createEffect, createMemo, createSignal, Show } from "solid-js";
 import { css } from "styled-system/css";
 import type { TaskItem } from "~/services/tasks/tasks.service";
 import { TaskMarkdownPreview } from "./TaskMarkdownPreview";
-import { TaskRowMenu } from "./TaskRowMenu";
+import { TaskRowMenu, type TaskRowMenuHandle } from "./TaskRowMenu";
 import { TaskRowMeta } from "./TaskRowMeta";
+import { TaskTitleEditor } from "./TaskTitleEditor";
 import {
   STATUS_META,
   TaskStatusIcon,
@@ -16,17 +16,6 @@ import {
 } from "./TaskStatusIcon";
 import { isDoneStatus } from "./taskFormat";
 
-const sourceLinkClass = css({
-  alignSelf: "center",
-  maxW: "16rem",
-  overflow: "hidden",
-  textOverflow: "ellipsis",
-  whiteSpace: "nowrap",
-  fontSize: "xs",
-  color: "fg.link",
-  textDecorationLine: "none",
-  _hover: { textDecorationLine: "underline" },
-});
 import { handleMoveKey, handleRowKeyDown } from "./taskRowKeys";
 import { useTaskTree, type DropKind } from "./TaskTreeContext";
 import { createRowSwipe } from "./createRowSwipe";
@@ -114,29 +103,40 @@ const chevronClass = css({
   color: "fg.subtle",
   "& svg": { transitionProperty: "transform", transitionDuration: "fast" },
   "&[data-expanded=true] svg": { transform: "rotate(90deg)" },
+  "[role=tree]:has([role=treeitem][aria-expanded]) &": {
+    "&:disabled": { display: "inline-flex", visibility: "hidden" },
+  },
 });
 
+// The title takes the whole width. The line under it has fixed due and time
+// slots, so they sit at the same place in every row.
 const contentClass = css({
   flex: "1",
   minW: "0",
-  display: { base: "grid", md: "flex" },
-  // Phones only: one trailing control, pinned right. Nested tasks indent, so
-  // a shared list grid would not line them up anyway.
-  // oxlint-disable-next-line vn/row-columns
-  gridTemplateColumns: "minmax(0, 1fr) auto",
-  flexWrap: "wrap",
-  alignItems: "flex-start",
+  display: "grid",
+  gridTemplateColumns: {
+    base: "minmax(0, 1fr) 4.5rem 2.75rem",
+    md: "minmax(0, 1fr) 5rem 3.25rem",
+  },
+  alignItems: "baseline",
   alignContent: "center",
   minH: { base: "11", md: "auto" },
   py: { base: "1", md: "0" },
-  columnGap: { base: "2", md: "3" },
+  columnGap: { base: "1.5", md: "3" },
   rowGap: "0",
 });
 
-const titleClass = css({
-  flex: "1 1 16rem",
-  gridColumn: "1",
+// The preview and the editor share one cell, so editing keeps its size.
+const titleCellClass = css({
+  gridColumn: "1 / -1",
+  gridRow: "1",
+  position: "relative",
+  display: "grid",
   minW: "0",
+  "& > *": { gridArea: "1 / 1", minW: "0" },
+});
+
+const titleClass = css({
   py: { base: "0", md: "0.5" },
   fontSize: { base: "md", md: "sm" },
   lineHeight: { base: "1.375rem", md: "1.25rem" },
@@ -148,22 +148,7 @@ const titleClass = css({
   "& p": { m: "0" },
   "&[data-done=true]": { color: "fg.muted" },
   "&[data-status=cancelled]": { textDecoration: "line-through" },
-});
-
-const inlineInputClass = css({
-  appearance: "none",
-  bg: "transparent",
-  borderWidth: "0",
-  color: "fg.default",
-  flex: "1 1 16rem",
-  gridColumn: "1",
-  minW: "0",
-  py: "0.5",
-  // iOS Safari zooms the page when it focuses text smaller than 16px.
-  fontSize: { base: "md", md: "sm" },
-  lineHeight: "1.25rem",
-  outline: "none",
-  _placeholder: { color: "fg.subtle" },
+  "&[data-editing=true]": { visibility: "hidden" },
 });
 
 const dropKindFromPointer = (
@@ -181,7 +166,7 @@ export const TaskRow = (props: Props) => {
   const ctx = useTaskTree();
   const navigate = useNavigate();
   const toasts = useToasts();
-  let inlineInputRef: HTMLInputElement | undefined;
+  let menu: TaskRowMenuHandle | undefined;
   let rowRef: HTMLDivElement | undefined;
 
   const edit = createMemo(() => {
@@ -196,17 +181,6 @@ export const TaskRow = (props: Props) => {
     const drop = ctx.activeDrop();
     return drop?.taskId === props.task.id ? drop.kind : undefined;
   };
-
-  createEffect((wasEditing: boolean) => {
-    const editing = isEditing();
-    if (editing && !wasEditing) {
-      queueMicrotask(() => {
-        inlineInputRef?.focus();
-        inlineInputRef?.setSelectionRange(0, props.task.description.length);
-      });
-    }
-    return editing;
-  }, false);
 
   createEffect(() => {
     if (ctx.focusTaskId() !== props.task.id || !rowRef) return;
@@ -274,6 +248,15 @@ export const TaskRow = (props: Props) => {
           if (event.target !== event.currentTarget) return;
           handleRowKeyDown(event, props.task, ctx);
         }}
+        onContextMenu={(event) => {
+          // Links and the title field keep the browser's menu, and touch
+          // screens keep their long press.
+          if (usesTaskSheet()) return;
+          if ((event.target as Element).closest("a, textarea")) return;
+          event.preventDefault();
+          ctx.activate(props.task.id);
+          menu?.openAt(event.clientX, event.clientY);
+        }}
         onDragStart={(event) => {
           event.dataTransfer?.setData("text/plain", props.task.id);
           if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
@@ -339,65 +322,45 @@ export const TaskRow = (props: Props) => {
         </button>
 
         <div class={contentClass}>
-          <Show
-            when={edit()}
-            fallback={
-              <TaskMarkdownPreview
-                class={titleClass}
-                data-done={done() ? "true" : "false"}
-                data-status={props.task.status}
-                markdown={props.task.description}
-                onClick={() => {
-                  ctx.activate(props.task.id);
-                  if (usesTaskSheet()) ctx.openSheet(props.task);
-                  else ctx.openInlineEdit(props.task);
-                }}
-              />
-            }
-          >
-            {(state) => (
-              <input
-                ref={inlineInputRef}
-                class={inlineInputClass}
-                value={state().value}
-                disabled={state().saving}
-                aria-label="Task title"
-                placeholder="Task title  #tag  @fri  ~30m"
-                data-testid={`task-inline-input-${props.task.id}`}
-                onClick={(event) => event.stopPropagation()}
-                onInput={(event) =>
-                  ctx.inlineEditChange(event.currentTarget.value)
-                }
-                onBlur={() => {
-                  // Read the memo, not the Show accessor: blur also fires on unmount.
-                  if (edit() && !edit()!.saving) ctx.inlineEditSubmit();
-                }}
-                onKeyDown={(event) => {
-                  if (handleMoveKey(event, props.task, ctx)) return;
-                  if (event.key === "Enter" && !event.shiftKey) {
-                    event.preventDefault();
-                    ctx.inlineEditSubmit();
-                  } else if (event.key === "Escape") {
-                    event.preventDefault();
-                    ctx.inlineEditCancel();
-                  }
-                }}
-              />
-            )}
-          </Show>
-
-          <Show when={props.task.source}>
-            {(source) => (
-              <A
-                href={`/docs/${source().docId}${source().blockId ? `#b-${source().blockId}` : ""}`}
-                class={sourceLinkClass}
-                title="Open the note this task was written in"
-                onClick={(event) => event.stopPropagation()}
-              >
-                ↗ {source().title}
-              </A>
-            )}
-          </Show>
+          <div class={titleCellClass}>
+            <TaskMarkdownPreview
+              class={titleClass}
+              data-done={done() ? "true" : "false"}
+              data-status={props.task.status}
+              data-editing={isEditing() ? "true" : undefined}
+              markdown={props.task.description}
+              onClick={() => {
+                ctx.activate(props.task.id);
+                if (usesTaskSheet()) ctx.openSheet(props.task);
+                else ctx.openInlineEdit(props.task);
+              }}
+            />
+            <Show when={edit()}>
+              {(state) => (
+                <TaskTitleEditor
+                  class={titleClass}
+                  value={state().value}
+                  disabled={state().saving}
+                  testId={`task-inline-input-${props.task.id}`}
+                  onInput={(value) => ctx.inlineEditChange(value)}
+                  onBlur={() => {
+                    // Read the memo, not the Show accessor: blur also fires on unmount.
+                    if (edit() && !edit()!.saving) ctx.inlineEditSubmit();
+                  }}
+                  onKeyDown={(event) => {
+                    if (handleMoveKey(event, props.task, ctx)) return;
+                    if (event.isComposing) return;
+                    if (event.key === "Enter" && !event.shiftKey) {
+                      ctx.inlineEditSubmit();
+                    } else if (event.key === "Escape") {
+                      event.preventDefault();
+                      ctx.inlineEditCancel();
+                    }
+                  }}
+                />
+              )}
+            </Show>
+          </div>
 
           <TaskRowMeta
             task={props.task}
@@ -408,6 +371,7 @@ export const TaskRow = (props: Props) => {
         </div>
 
         <TaskRowMenu
+          ref={(handle) => (menu = handle)}
           class={css({
             display: { base: "none", md: "inline-flex" },
             flexShrink: 0,

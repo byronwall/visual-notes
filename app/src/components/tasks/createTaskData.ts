@@ -7,21 +7,29 @@ import {
   type TaskItem,
   type TaskListItem,
 } from "~/services/tasks/tasks.service";
-import { isDoneStatus, type DueFilter } from "./taskFormat";
+import {
+  isDoneStatus,
+  matchesDueFilter,
+  toDateKey,
+  type DueFilter,
+} from "./taskFormat";
 import { buildOpenIndex, groupChildren } from "./taskTreeOps";
 
 /**
  * Lists, the selected list (persisted as `?list=`), its tasks, and the
  * derived display tree. Done tasks without open descendants are hidden unless
  * `?done=1`; tasks finished during this visit stay put until the list changes.
- * `?due=overdue` or `?due=today` narrows the list to those open tasks.
+ * `?due=overdue` or `?due=today` narrows the list to those open tasks, and
+ * `?tag=` to the tasks with that tag.
  */
 export const createTaskData = () => {
   const [searchParams, setSearchParams] = useSearchParams<{
     list?: string;
     done?: string;
     due?: string;
+    tag?: string;
   }>();
+  const [todayKey] = createSignal(toDateKey(new Date()));
   const [listsNonce, setListsNonce] = createSignal(0);
   const [tasksNonce, setTasksNonce] = createSignal(0);
   const [recentlyDone, setRecentlyDone] = createSignal<Set<string>>(new Set());
@@ -94,6 +102,18 @@ export const createTaskData = () => {
       { replace: true },
     );
 
+  const tagFilter = () =>
+    typeof searchParams.tag === "string" ? searchParams.tag : null;
+  const isFilterTag = (tag: string) =>
+    tagFilter()?.toLowerCase() === tag.toLowerCase();
+  const toggleTagFilter = (tag: string) =>
+    setSearchParams(
+      { tag: isFilterTag(tag) ? undefined : tag },
+      { replace: true },
+    );
+  const matchesTag = (task: TaskItem) =>
+    !tagFilter() || task.tags.some(isFilterTag);
+
   const isVisibleInActive = (task: TaskItem) =>
     !isDoneStatus(task.status) || recentlyDone().has(task.id) || hasOpen()(task);
 
@@ -105,14 +125,53 @@ export const createTaskData = () => {
     return rows.filter((task) => showDone() || isVisibleInActive(task)).map((task) => task.id);
   };
 
-  const doneRootIds = createMemo(() =>
-    (children().get(null) ?? [])
-      .filter((task) => !isVisibleInActive(task))
-      .map((task) => task.id)
-  );
+  /** Every task of the list, parents before their subtasks. */
+  const inTreeOrder = createMemo(() => {
+    const ordered: TaskItem[] = [];
+    const walk = (parentTaskId: string | null) => {
+      for (const task of children().get(parentTaskId) ?? []) {
+        ordered.push(task);
+        walk(task.id);
+      }
+    };
+    walk(null);
+    return ordered;
+  });
+
+  const isHiddenDone = (task: TaskItem) =>
+    isDoneStatus(task.status) && !recentlyDone().has(task.id);
+
+  /** Top-level rows of the active tree. A filter makes it a flat list. */
+  const rootIds = createMemo(() => {
+    const due = dueFilter();
+    if (!due && !tagFilter()) return visibleChildIds(null);
+    const rows = inTreeOrder().filter(
+      (task) =>
+        matchesTag(task) &&
+        (due ? matchesDueFilter(task, due, todayKey()) : !isHiddenDone(task)),
+    );
+    if (due)
+      rows.sort((a, b) => (a.dueDate ?? "").localeCompare(b.dueDate ?? ""));
+    return rows.map((task) => task.id);
+  });
+
+  const doneRootIds = createMemo(() => {
+    const rows = tagFilter()
+      ? inTreeOrder().filter((task) => matchesTag(task) && isHiddenDone(task))
+      : (children().get(null) ?? []).filter((task) => !isVisibleInActive(task));
+    return rows.map((task) => task.id);
+  });
 
   const hiddenDoneCount = createMemo(
-    () => taskItems().filter((task) => isDoneStatus(task.status) && !recentlyDone().has(task.id)).length
+    () =>
+      taskItems().filter((task) => matchesTag(task) && isHiddenDone(task))
+        .length,
+  );
+  const tagCount = createMemo(
+    () =>
+      taskItems().filter(
+        (task) => matchesTag(task) && !isDoneStatus(task.status),
+      ).length,
   );
 
   const progress = createMemo(() => {
@@ -135,7 +194,10 @@ export const createTaskData = () => {
 
   const selectList = (listId: string) => {
     setRecentlyDone(new Set<string>());
-    setSearchParams({ list: listId, due: undefined }, { replace: true });
+    setSearchParams(
+      { list: listId, due: undefined, tag: undefined },
+      { replace: true },
+    );
   };
 
   const markRecentlyDone = (taskId: string) =>
@@ -181,6 +243,12 @@ export const createTaskData = () => {
     setShowDone,
     dueFilter,
     toggleDueFilter,
+    todayKey,
+    tagFilter,
+    isFilterTag,
+    toggleTagFilter,
+    tagCount,
+    rootIds,
     visibleChildIds,
     doneRootIds,
     hiddenDoneCount,
