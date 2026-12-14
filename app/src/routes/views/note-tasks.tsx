@@ -40,9 +40,7 @@ export default function OpenNoteTasksRoute() {
             class={rowLinkClass}
           >
             <span class={boxClass} aria-hidden="true" />
-            <span class={css({ flex: "1", minW: "0" })}>
-              {task.description}
-            </span>
+            <span class={css({ flex: "1", minW: "0" })}>{task.title}</span>
             <Show when={task.dueDate}>
               <span
                 class={css({

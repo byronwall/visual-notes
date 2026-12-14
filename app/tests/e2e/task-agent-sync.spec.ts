@@ -27,12 +27,12 @@ test.describe("tasks with an agent", () => {
     });
     const parent = await callMcpTool(request, "tasks_create", {
       list: from.id,
-      description: `Plan launch ${suffix}`,
+      title: `Plan launch ${suffix}`,
     });
     await callMcpTool(request, "tasks_create", {
       list: from.id,
       parentTaskId: parent.id,
-      description: `Draft notes ${suffix}`,
+      title: `Draft notes ${suffix}`,
     });
 
     await page.goto(`/tasks?list=${from.id}`);
@@ -46,7 +46,7 @@ test.describe("tasks with an agent", () => {
     // A task the agent adds while the page is open appears without a reload.
     await callMcpTool(request, "tasks_create", {
       list: from.id,
-      description: `Agent added ${suffix}`,
+      title: `Agent added ${suffix}`,
     });
     await expect(rowByText(page, `Agent added ${suffix}`)).toBeVisible();
     await callMcpTool(request, "tasks_update", {
@@ -77,13 +77,13 @@ test.describe("tasks with an agent", () => {
     await expect
       .poll(async () =>
         (
-          await callMcpTool<{ tasks: { description: string }[] }>(
+          await callMcpTool<{ tasks: { title: string }[] }>(
             request,
             "tasks_query",
             { list: to.id },
           )
         ).tasks
-          .map((task) => task.description)
+          .map((task) => task.title)
           .sort(),
       )
       .toEqual([`Draft notes ${suffix}`, `Plan launch ${suffix}`]);

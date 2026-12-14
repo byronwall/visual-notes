@@ -144,7 +144,7 @@ describe.skipIf(!enabled)("context tools (database)", () => {
       tasks.json.tasks.filter((t: Json) => t.note?.id === source.id),
     ).toEqual([
       expect.objectContaining({
-        description: `Follow up ${suffix}`,
+        title: `Follow up ${suffix}`,
         status: "waiting",
       }),
     ]);
@@ -418,7 +418,7 @@ describe.skipIf(!enabled)("context tools (database)", () => {
     ]);
     expect(grouped.json.tasks).toEqual([
       expect.objectContaining({
-        description: `Feed the ${word}`,
+        title: `Feed the ${word}`,
         note: expect.objectContaining({ id: note.id }),
       }),
     ]);

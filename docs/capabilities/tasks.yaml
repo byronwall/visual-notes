@@ -29,6 +29,28 @@ task-lists:
       only: ["task lists"]
     - app/src/server/mcp/tasks-tools.db.test.ts
 
+tasks-now-view:
+  parent: tasks
+  title: All tasks in the Now order
+  promise: >
+    Without a chosen list, Tasks shows every open task from every list, on the phone too. Urgent, overdue, due-today and high tasks are in Now; the rest are in Later.
+    Inside a section, the order is urgent, overdue, due today, high, due in the next 7 days, then the rest by due date and age; an agent's tasks_query with sort now gives the same order.
+    Each row names its list, and a click on it narrows the page to that list. A task's notes show in the title's hover card and the phone sheet.
+    "Today" is the day in the app's time zone wherever the server or browser runs, and an open tab moves to the new day. Add subtask works here too, and Edit details saves only the fields it changed and offers parents from the task's own list.
+  entry: [app/src/components/tasks/TaskNowSections.tsx]
+  implementation:
+    - app/src/services/tasks/rank-now.ts
+  tests:
+    - app/src/services/tasks/rank-now.test.ts
+    - app/src/components/tasks/taskFormat.test.ts
+    - path: app/tests/e2e/task-now.spec.ts
+      only:
+        [
+          "tasks now view",
+          "tasks now view in another time zone",
+          "tasks now view overnight",
+        ]
+
 task-tree-editing:
   parent: tasks
   title: Nested tasks edited in place
@@ -96,7 +118,7 @@ tasks-agent-sync:
   title: Tasks through the connector
   promise: >
     An AI agent can list, create, update, move and query tasks and lists, and what it does shows up in the open Tasks page without a reload.
-    It can also update a task line inside an ordinary note.
+    It can also update a task line inside an ordinary note. It writes a short title with notes and an importance; a title over 100 characters, or a fourth open urgent or eleventh open high task, is refused with the reason.
   entry: [app/src/server/mcp/tasks-tools.ts]
   tests:
     - app/tests/e2e/task-agent-sync.spec.ts

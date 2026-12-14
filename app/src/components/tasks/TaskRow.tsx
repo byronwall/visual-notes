@@ -218,7 +218,7 @@ export const TaskRow = (props: Props) => {
         data-drop={dropKind() ?? "none"}
         tabIndex={ctx.tabStopId() === props.task.id ? 0 : -1}
         data-flash={flash() ? "true" : undefined}
-        draggable={!isEditing()}
+        draggable={!isEditing() && ctx.canReorder()}
         onFocus={() => ctx.activate(props.task.id)}
         onClick={() => {
           if (swipe.consumeClick()) return;
@@ -291,8 +291,8 @@ export const TaskRow = (props: Props) => {
           tabIndex={-1}
           aria-label={
             props.task.status === "complete"
-              ? `Mark "${props.task.description}" not done`
-              : `Mark "${props.task.description}" done`
+              ? `Mark "${props.task.title}" not done`
+              : `Mark "${props.task.title}" done`
           }
           title={STATUS_META[props.task.status].label}
           onClick={(event) => {
@@ -326,7 +326,7 @@ export const TaskRow = (props: Props) => {
             flexShrink: 0,
             mt: "0.5",
           })}
-          taskLabel={props.task.description}
+          taskLabel={props.task.title}
           status={props.task.status}
           onStatus={(status) => ctx.setStatus(props.task, status)}
           onEditDetails={() => ctx.openDetails(props.task)}
@@ -345,7 +345,7 @@ export const TaskRow = (props: Props) => {
             }
           }}
           onDelete={() => ctx.deleteTask(props.task)}
-          otherLists={ctx.otherLists()}
+          otherLists={ctx.otherLists(props.task)}
           onMoveToList={(listId) => ctx.moveToList(props.task, listId)}
         />
       </div>

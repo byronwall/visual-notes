@@ -13,7 +13,8 @@ type Props = {
   selectedOpenCount: number | null;
   /** Touch layout for the phone popover: tall rows and an always-visible menu. */
   touch?: boolean;
-  onSelect: (id: string) => void;
+  /** A list id, or null for every list. */
+  onSelect: (id: string | null) => void;
   onCreate: (name: string) => void;
   onRename: (list: TaskListItem, nextName: string) => void;
   onDelete: (list: TaskListItem) => void;
@@ -161,6 +162,36 @@ export const TaskListPanel = (props: Props) => {
       </A>
 
       <div class={itemsClass}>
+        <div
+          class={itemClass}
+          role="button"
+          tabIndex={0}
+          aria-current={props.selectedListId === null ? "page" : undefined}
+          data-selected={props.selectedListId === null ? "true" : "false"}
+          data-touch={touch()}
+          data-testid="task-list-item-all"
+          onClick={() => props.onSelect(null)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              props.onSelect(null);
+            }
+          }}
+        >
+          <span>All tasks</span>
+          <span class={countClass} data-testid="task-list-count-all">
+            {(() => {
+              const count =
+                props.selectedListId === null &&
+                props.selectedOpenCount !== null
+                  ? props.selectedOpenCount
+                  : props.lists.reduce((sum, list) => sum + list.taskCount, 0);
+              return count > 0 ? count : "";
+            })()}
+          </span>
+          {/* Keeps the count aligned with the lists' counts above their menus. */}
+          <span class={css({ w: props.touch ? "11" : "6", flexShrink: 0 })} />
+        </div>
         <For each={props.lists}>
           {(list) => {
             const selected = () => props.selectedListId === list.id;

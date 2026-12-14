@@ -47,7 +47,7 @@ describe.skipIf(!enabled)("starting pathways (database)", () => {
       })
     ).id;
     const task = await prisma().taskItem.create({
-      data: { listId, description: "Decide whether to rebuild the office" },
+      data: { listId, title: "Decide whether to rebuild the office" },
     });
     const first = await start.startFromTask(task.id);
     pathwayIds.push(first.id);

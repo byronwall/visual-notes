@@ -31,7 +31,7 @@ Keep this file current when adding an action or a tool. A new action is either c
 | `searchDocs`                                                                                                   | `search`                                                            | Same keyword search, fused with meaning-based matches          |
 | `fetchPathStats`, `fetchPathPageData`, `fetchPathSuggestions`, `fetchPathDiscovery`, `fetchRelatedNotesByPath` | `notes_list_paths`, `notes_query` with `path`, `search` with `path` |                                                                |
 | `fetchSources`                                                                                                 | `notes_query` with `createdBy`                                      | Only the agent/user split matters to agents                    |
-| `fetchDocContentVersion`                                                                 | n/a                                                                 | Editor and index plumbing for live updates                     |
+| `fetchDocContentVersion`                                                                                       | n/a                                                                 | Editor and index plumbing for live updates                     |
 | `fetchDocRevisions`                                                                                            | `notes_list_revisions`                                              |                                                                |
 | `restoreDocRevision`                                                                                           | `notes_restore_revision`                                            | Any note                                                       |
 | `fetchRecentItems`                                                                                             | `notes_query`                                                       |                                                                |
@@ -106,16 +106,16 @@ Keep this file current when adding an action or a tool. A new action is either c
 
 ## Tasks
 
-| Action / query                 | MCP                 | Notes                                     |
-| ------------------------------ | ------------------- | ----------------------------------------- |
-| `fetchTaskLists`               | `tasks_list_lists`  |                                           |
-| `fetchTaskTree`                | `tasks_query`       | Filters instead of a whole tree           |
-| `createTask`                   | `tasks_create`      | Or a `- [ ]` line in a note               |
-| `updateTask`                   | `tasks_update`      | Text of a task in a user note stays fixed |
-| `moveTask`, `moveTaskToList`   | `tasks_move`        |                                           |
-| `createTaskList`               | `tasks_create_list` |                                           |
-| `updateTaskList`               | `tasks_rename_list` |                                           |
-| `deleteTask`, `deleteTaskList` | human-only          | Deletes; agents set `cancelled`           |
+| Action / query                 | MCP                 | Notes                                                                                                              |
+| ------------------------------ | ------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `fetchTaskLists`               | `tasks_list_lists`  |                                                                                                                    |
+| `fetchTaskTree`                | `tasks_query`       | Filters instead of a whole tree; `sort: "now"` gives the page's all-tasks order (both call `sortNow`)              |
+| `createTask`                   | `tasks_create`      | Or a `- [ ]` line in a note                                                                                        |
+| `updateTask`                   | `tasks_update`      | Titles over 100 characters and importance over the caps (3 urgent, 10 high open) are refused; the page has no caps |
+| `moveTask`, `moveTaskToList`   | `tasks_move`        |                                                                                                                    |
+| `createTaskList`               | `tasks_create_list` |                                                                                                                    |
+| `updateTaskList`               | `tasks_rename_list` |                                                                                                                    |
+| `deleteTask`, `deleteTaskList` | human-only          | Deletes; agents set `cancelled`                                                                                    |
 
 ## Pathways
 
@@ -220,7 +220,7 @@ Keep this file current when adding an action or a tool. A new action is either c
 | Action / query                                                                                                                             | MCP        | Notes                                                  |
 | ------------------------------------------------------------------------------------------------------------------------------------------ | ---------- | ------------------------------------------------------ |
 | `createChatThread`, `sendChatMessage`, `updateChatMessage`, `deleteChatMessage`, `updateChatThread`, `fetchChatThread`, `fetchChatThreads` | human-only | The in-app chat; the connected agent is already a chat |
-| `runPrompt`, `fetchPromptRun`, `fetchPromptRuns`, `fetchAiModels`                                                     | human-only | Spend the user's model keys                            |
+| `runPrompt`, `fetchPromptRun`, `fetchPromptRuns`, `fetchAiModels`                                                                          | human-only | Spend the user's model keys                            |
 | `updatePrompt`, `revisePrompt`, `createPromptVersion`, `deletePrompt`, `fetchPrompt`, `fetchPrompts`                                       | human-only | Prompt library management                              |
 
 ## Embeddings and UMAP

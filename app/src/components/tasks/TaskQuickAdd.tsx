@@ -120,7 +120,7 @@ export const TaskQuickAdd = (props: Props) => {
   const submit = async () => {
     const result = parsed();
     if (saving() || !value().trim()) return;
-    if (!result.description) {
+    if (!result.title) {
       setError("Add a title");
       return;
     }

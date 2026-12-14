@@ -178,7 +178,7 @@ export const createTaskActions = (
     setStatus(task, task.status === status ? "waiting" : status);
 
   const taskName = (task: TaskItem) => {
-    const line = task.description.split("\n")[0];
+    const line = task.title.split("\n")[0];
     return line.length > 32 ? `${line.slice(0, 32)}…` : line;
   };
 
@@ -221,11 +221,14 @@ export const createTaskActions = (
     parentTaskId: string | null,
     targetIndex: number,
   ) => {
-    const listId = data.selectedListId();
-    if (!listId) throw new Error("Pick a list first");
+    // A subtask joins its parent's list; a new top-level task goes to the
+    // narrowed list, or to Inbox (server side) when every list is shown.
+    const parentListId = parentTaskId
+      ? data.tasksById().get(parentTaskId)?.listId
+      : undefined;
     const payload = {
-      listId,
-      description: parsed.description,
+      listId: parentListId ?? data.selectedListId() ?? undefined,
+      title: parsed.title,
       tags: parsed.tags,
       dueDate: parsed.dueDate ?? null,
       durationMinutes: parsed.durationMinutes ?? null,
@@ -239,8 +242,13 @@ export const createTaskActions = (
         current ?? [],
         {
           id: created.id,
-          listId,
-          description: payload.description,
+          listId: created.listId,
+          listName: data
+            .mergedLists()
+            .find((list) => list.id === created.listId)?.name,
+          title: payload.title,
+          notes: null,
+          importance: "normal",
           status: "waiting",
           dueDate: payload.dueDate,
           durationMinutes: payload.durationMinutes,
@@ -280,7 +288,8 @@ export const createTaskActions = (
     const active = activeTaskId()
       ? data.tasksById().get(activeTaskId()!)
       : undefined;
-    if (!active) {
+    // Rows across lists are ranked, not placed, so a new task starts in quick add.
+    if (!active || data.allLists()) {
       options.focusQuickAdd();
       return;
     }
@@ -297,8 +306,14 @@ export const createTaskActions = (
     });
   };
 
+  /** Rows the tree draws under a parent (null = top level), in order. */
+  const drawnIds = (parentTaskId: string | null) =>
+    parentTaskId ? data.treeChildIds(parentTaskId) : data.rootIds();
+
   const addSubtask = (task: TaskItem) => {
-    const visible = data.visibleChildIds(task.id);
+    // Anchor the draft to a child the tree draws here. Across lists, open
+    // children are ranked at the top level instead, so the draft opens first.
+    const visible = drawnIds(task.id);
     batch(() => {
       expand(task.id);
       setInlineEdit(null);
@@ -318,7 +333,7 @@ export const createTaskActions = (
     const draft = inlineCreate();
     if (!draft || draft.saving) return;
     const parsed = parseTaskInput(draft.value, todayKey());
-    if (!parsed.description) {
+    if (!parsed.title) {
       if (!draft.value.trim()) setInlineCreate(null);
       else setInlineCreate({ ...draft, error: "Add a title" });
       return;
@@ -334,12 +349,15 @@ export const createTaskActions = (
         draft.targetIndex,
       );
       if (!stillOpen()) return;
-      // Stay in flow: the next draft opens right below the one just created.
+      // Stay in flow: the next draft opens right below the one just created,
+      // or stays put when the new row is drawn elsewhere (ranked across lists).
+      const drawnHere =
+        !data.allLists() || drawnIds(draft.parentTaskId).includes(id);
       batch(() => {
         setActiveTaskId(id);
         setInlineCreate({
           ...draft,
-          afterTaskId: id,
+          afterTaskId: drawnHere ? id : draft.afterTaskId,
           targetIndex: draft.targetIndex + 1,
           value: "",
           saving: false,
@@ -366,7 +384,7 @@ export const createTaskActions = (
   // ---- inline edit -----------------------------------------------------
   const openInlineEdit = (task: TaskItem) => {
     // Enter saves in the inline field, so it cannot write a second line.
-    if (task.description.includes("\n")) {
+    if (task.title.includes("\n")) {
       options.openDetails(task);
       return;
     }
@@ -376,7 +394,7 @@ export const createTaskActions = (
       setInlineEdit({
         taskId: task.id,
         // The row keeps showing the tags, so the field holds only the title.
-        value: formatTaskTitle(task.description, []),
+        value: formatTaskTitle(task.title, []),
         saving: false,
         error: null,
       });
@@ -396,7 +414,7 @@ export const createTaskActions = (
     if (!task) return setInlineEdit(null);
 
     const parsed = parseTaskInput(edit.value, todayKey());
-    if (!parsed.description) {
+    if (!parsed.title) {
       setInlineEdit({ ...edit, error: "Add a title" });
       return;
     }
@@ -405,7 +423,7 @@ export const createTaskActions = (
     const known = new Set(task.tags.map((tag) => tag.toLowerCase()));
     const added = parsed.tags.filter((tag) => !known.has(tag.toLowerCase()));
     const patch: Partial<TaskItem> = {
-      description: parsed.description,
+      title: parsed.title,
       tags: [...task.tags, ...added],
     };
     if (parsed.dueDate !== undefined) patch.dueDate = parsed.dueDate;
@@ -413,7 +431,7 @@ export const createTaskActions = (
       patch.durationMinutes = parsed.durationMinutes;
 
     const unchanged =
-      patch.description === task.description &&
+      patch.title === task.title &&
       added.length === 0 &&
       parsed.dueDate === undefined &&
       parsed.durationMinutes === undefined;
@@ -447,13 +465,26 @@ export const createTaskActions = (
   /** Sends a task, with its subtasks, to the end of another list. */
   const moveToList = (task: TaskItem, listId: string) => {
     setError(null);
+    if (data.allLists()) {
+      // Every list is on screen, so the row stays and only its list changes.
+      const name = data.mergedLists().find((list) => list.id === listId)?.name;
+      patchTask(task.id, { listId, listName: name });
+      queueWrite("move to list", "Could not move task", () =>
+        runMoveToList({ taskId: task.id, listId }).then(() =>
+          data.refreshLists(),
+        ),
+      );
+      return;
+    }
     const ids = visibleIds();
     const nextId =
       ids[ids.indexOf(task.id) + 1] ?? ids[ids.indexOf(task.id) - 1] ?? null;
     data.mutateTasks((current) => removeSubtreeLocally(current ?? [], task.id));
     select(nextId);
     queueWrite("move to list", "Could not move task", () =>
-      runMoveToList({ taskId: task.id, listId }).then(() => data.refreshLists()),
+      runMoveToList({ taskId: task.id, listId }).then(() =>
+        data.refreshLists(),
+      ),
     );
   };
 
@@ -479,7 +510,8 @@ export const createTaskActions = (
 
   const canMove = (taskId: string, direction: MoveDirection) => {
     const task = data.tasksById().get(taskId);
-    if (!task) return false;
+    // Across lists the order is the Now rank, so rows cannot be moved by hand.
+    if (!task || data.allLists()) return false;
     if (direction === "left") return !!task.parentTaskId;
     const visible = data.visibleChildIds(task.parentTaskId);
     const index = visible.indexOf(taskId);
@@ -489,7 +521,7 @@ export const createTaskActions = (
 
   const moveByKeyboard = (taskId: string, direction: MoveDirection) => {
     const task = data.tasksById().get(taskId);
-    if (!task) return;
+    if (!task || data.allLists()) return;
     const index = indexOf(task);
     if (index < 0) return;
     // Step over hidden (done) siblings so every press visibly moves the row.
@@ -533,7 +565,7 @@ export const createTaskActions = (
       setDraggingTaskId(null);
       setActiveDrop(null);
     });
-    if (!movingId || movingId === targetTaskId) return;
+    if (!movingId || movingId === targetTaskId || data.allLists()) return;
     const target = data.tasksById().get(targetTaskId);
     if (!target || isDescendantOf(data.tasksById(), targetTaskId, movingId))
       return;
@@ -682,7 +714,7 @@ export const createTaskActions = (
     sheetOpen,
     sheetTask: () => {
       const id = sheetTaskId();
-      return id ? (data.tasksById().get(id) ?? null) : null;
+      return id ? data.tasksById().get(id) ?? null : null;
     },
     openSheet: (task) =>
       batch(() => {
@@ -692,12 +724,28 @@ export const createTaskActions = (
     closeSheet: () => setSheetOpen(false),
     isFilterTag: data.isFilterTag,
     toggleTagFilter: data.toggleTagFilter,
-    otherLists: () =>
+    otherLists: (task) =>
       data
         .mergedLists()
-        .filter((list) => list.id !== data.selectedListId())
+        .filter((list) => list.id !== task.listId)
         .map((list) => ({ id: list.id, name: list.name })),
     moveToList,
+    canReorder: () => !data.allLists(),
+    listChip: (task) =>
+      data.allLists()
+        ? {
+            id: task.listId,
+            name:
+              task.listName ??
+              data.mergedLists().find((list) => list.id === task.listId)
+                ?.name ??
+              "",
+          }
+        : null,
+    filterList: (listId) => {
+      resetForListChange();
+      data.selectList(listId);
+    },
   };
 
   return {

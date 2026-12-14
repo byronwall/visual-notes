@@ -17,11 +17,11 @@ export async function startFromTask(taskId: string) {
   if (existing) return { id: existing.id, created: false };
   const task = await prisma.taskItem.findUnique({
     where: { id: taskId },
-    select: { description: true },
+    select: { title: true },
   });
   if (!task) throw new Error(`Task ${taskId} not found`);
   const p = await store.createPathway({
-    title: task.description,
+    title: task.title,
     sourceTaskId: taskId,
   });
   // The task shows the map on its row, like an exported step.

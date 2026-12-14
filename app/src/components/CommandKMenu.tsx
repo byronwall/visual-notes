@@ -313,7 +313,7 @@ export const CommandKMenu: VoidComponent<CommandKMenuProps> = (props) => {
         "Tasks",
         ListTodoIcon,
         `/tasks?list=${task.listId}${isDoneStatus(task.status) ? "&done=1" : ""}`,
-        task.description,
+        task.title,
         task.listName,
       ),
     );

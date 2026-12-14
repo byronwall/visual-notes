@@ -1,5 +1,5 @@
 import { CircleDashedIcon } from "lucide-solid";
-import { onMount, Show } from "solid-js";
+import { onCleanup, onMount, Show } from "solid-js";
 import { css } from "styled-system/css";
 import { rowClass } from "./TaskRow";
 
@@ -40,6 +40,12 @@ export const TaskDraftRow = (props: Props) => {
   let inputRef: HTMLInputElement | undefined;
 
   onMount(() => queueMicrotask(() => inputRef?.focus()));
+  // A draft that is going away must not cancel the next one. After a save
+  // in a list, the next draft mounts below the new row and this one unmounts
+  // while it still has focus; the removal blurs the input, and the blur would
+  // read the new draft's empty value and cancel it.
+  let removed = false;
+  onCleanup(() => (removed = true));
 
   return (
     <div class={rowClass} data-selected="true" data-testid="task-inline-create-row">
@@ -51,12 +57,16 @@ export const TaskDraftRow = (props: Props) => {
         ref={inputRef}
         class={inputClass}
         value={props.value}
-        disabled={props.saving}
+        // Read-only, not disabled: a disabled input drops focus to the page,
+        // and across lists the draft stays mounted after the save.
+        readOnly={props.saving}
+        aria-busy={props.saving}
         aria-label="New task title"
         placeholder="New task  #tag  @fri  ~30m"
         onInput={(event) => props.onChange(event.currentTarget.value)}
         onBlur={() => {
-          if (!props.value.trim() && !props.saving) props.onCancel();
+          if (!removed && !props.value.trim() && !props.saving)
+            props.onCancel();
         }}
         onKeyDown={(event) => {
           if (event.key === "Enter" && !event.shiftKey) {

@@ -355,7 +355,7 @@ export function registerPathwayTools(tools: ToolRegistrar): void {
       const task = args.fromTaskId
         ? await prisma.taskItem.findUnique({
             where: { id: args.fromTaskId },
-            select: { id: true, description: true },
+            select: { id: true, title: true },
           })
         : null;
       if (args.fromTaskId && !task)
@@ -374,7 +374,7 @@ export function registerPathwayTools(tools: ToolRegistrar): void {
           "not_found",
           `Note ${args.fromNoteId} not found`,
         );
-      const question = args.question?.trim() || task?.description;
+      const question = args.question?.trim() || task?.title;
       if (!question && !args.import)
         throw new ConnectorError(
           "invalid",

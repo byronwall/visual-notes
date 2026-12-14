@@ -11,7 +11,7 @@ const MAX_LISTED = 50;
 
 export type NoteTaskLine = {
   id: string;
-  description: string;
+  title: string;
   status: string;
   /** The day it is due; tasks store no time of day. */
   dueDate: string | null;
@@ -45,7 +45,7 @@ export async function reportNoteTasks(
   const before = new Set(taskIdsIn(previous));
   const rows = await prisma.taskItem.findMany({
     where: { id: { in: ids.slice(0, MAX_LISTED) } },
-    select: { id: true, description: true, status: true, dueDate: true },
+    select: { id: true, title: true, status: true, dueDate: true },
   });
   const byId = new Map(rows.map((row) => [row.id, row]));
   const tasks = ids.slice(0, MAX_LISTED).flatMap((id) => {
@@ -54,7 +54,7 @@ export async function reportNoteTasks(
     return [
       {
         id,
-        description: row.description,
+        title: row.title,
         status: row.status,
         dueDate: row.dueDate ? row.dueDate.toISOString().slice(0, 10) : null,
         created: !before.has(id),

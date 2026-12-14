@@ -79,7 +79,7 @@ describe.skipIf(!enabled)("pathway tasks (database)", () => {
     });
     expect(task).toMatchObject({
       listId,
-      description: "Sketch the store",
+      title: "Sketch the store",
       durationMinutes: 30,
     });
     expect(await links.pathwaysForTasks([task.id])).toEqual({

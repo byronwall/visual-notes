@@ -331,7 +331,7 @@ check(!archived.isError, "research_update_topic archives the topic");
 // Tasks: create in the Inbox, find it, then cancel it.
 const task = (
   await call("tasks_create", {
-    description: `${fixture} task`,
+    title: `${fixture} task`,
     tags: ["smoke"],
   })
 ).structuredContent;

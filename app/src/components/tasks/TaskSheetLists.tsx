@@ -26,11 +26,15 @@ export const TaskSheetLists = (props: {
   const ctx = useTaskTree();
   return (
     <div class={css({ mt: "1", maxH: "60dvh", overflowY: "auto" })}>
-      <button type="button" class={sheetRowClass} onClick={() => props.onBack()}>
+      <button
+        type="button"
+        class={sheetRowClass}
+        onClick={() => props.onBack()}
+      >
         <ArrowLeftIcon size={16} />
         Move to list
       </button>
-      <For each={ctx.otherLists()}>
+      <For each={ctx.otherLists(props.task)}>
         {(list) => (
           <button
             type="button"

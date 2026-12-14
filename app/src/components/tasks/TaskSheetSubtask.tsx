@@ -47,7 +47,7 @@ export const TaskSheetSubtask = (props: {
           <div
             class={css({ py: "1", pl: "2", fontSize: "sm", color: "fg.muted" })}
           >
-            {ctx.task(id)?.description}
+            {ctx.task(id)?.title}
           </div>
         )}
       </For>

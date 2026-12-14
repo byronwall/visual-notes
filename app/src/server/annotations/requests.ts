@@ -32,8 +32,8 @@ async function loadRequest(id: string) {
 /** The note title or task text, so the activity line names the place. */
 async function titleOf(row: { docId: string | null; taskId: string | null }) {
   if (row.taskId) {
-    const task = await prisma.taskItem.findUnique({ where: { id: row.taskId }, select: { description: true } });
-    return task?.description ?? null;
+    const task = await prisma.taskItem.findUnique({ where: { id: row.taskId }, select: { title: true } });
+    return task?.title ?? null;
   }
   if (!row.docId) return null;
   const doc = await prisma.doc.findUnique({ where: { id: row.docId }, select: { title: true } });

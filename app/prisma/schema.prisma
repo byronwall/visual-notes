@@ -402,6 +402,12 @@ enum TaskStatus {
   cancelled
 }
 
+enum TaskImportance {
+  normal
+  high
+  urgent
+}
+
 enum ArchivedPageCaptureMode {
   bulk
   targeted
@@ -425,21 +431,25 @@ model TaskList {
 }
 
 model TaskItem {
-  id              String     @id @default(cuid())
+  id              String         @id @default(cuid())
   listId          String
-  description     String
-  status          TaskStatus @default(waiting)
+  // The column keeps its old name; the field was renamed without a copy.
+  title           String         @map("description")
+  // Long text that stays off the row: context, steps, links in prose.
+  notes           String?
+  importance      TaskImportance @default(normal)
+  status          TaskStatus     @default(waiting)
   dueDate         DateTime?
   durationMinutes Int?
-  tags            String[]   @default([])
+  tags            String[]       @default([])
   meta            Json?
   parentTaskId    String?
-  sortOrder       Int        @default(0)
+  sortOrder       Int            @default(0)
   // The note block this task lives in when it was written inline in a note.
   sourceDocId     String?
   sourceBlockId   String?
-  createdAt       DateTime   @default(now())
-  updatedAt       DateTime   @updatedAt
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
 
   list            TaskList          @relation(fields: [listId], references: [id], onDelete: Cascade)
   sourceDoc       Doc?              @relation(fields: [sourceDocId], references: [id], onDelete: SetNull)

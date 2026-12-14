@@ -27,7 +27,10 @@ const mapTaskList = (row: {
 const mapTaskItem = (row: {
   id: string;
   listId: string;
-  description: string;
+  list?: { name: string };
+  title: string;
+  notes: string | null;
+  importance: TaskItem["importance"];
   status: string;
   dueDate: Date | null;
   durationMinutes: number | null;
@@ -43,7 +46,10 @@ const mapTaskItem = (row: {
 }): TaskItem => ({
   id: row.id,
   listId: row.listId,
-  description: row.description,
+  ...(row.list ? { listName: row.list.name } : {}),
+  title: row.title,
+  notes: row.notes,
+  importance: row.importance,
   status: row.status as TaskItem["status"],
   dueDate: toDateOnlyIso(row.dueDate),
   durationMinutes: row.durationMinutes,
@@ -88,15 +94,34 @@ export const fetchTaskLists = query(
   "task-lists",
 );
 
+const OPEN = ["waiting", "started", "deferred"] as const;
+
+/**
+ * One list's tasks, all statuses. Without a list: every open task across
+ * lists, plus the closed subtasks of open tasks so their progress counts stay
+ * true. The page orders the all-lists view with sortNow.
+ */
 export const fetchTaskTree = query(
-  async (input: { listId: string; refresh?: number }): Promise<TaskItem[]> => {
+  async (input: {
+    listId?: string | null;
+    refresh?: number;
+  }): Promise<TaskItem[]> => {
     "use server";
     const listId = String(input?.listId || "").trim();
-    if (!listId) return [];
 
     const rows = await prisma.taskItem.findMany({
-      where: { listId },
-      include: { sourceDoc: { select: { title: true } } },
+      where: listId
+        ? { listId }
+        : {
+            OR: [
+              { status: { in: [...OPEN] } },
+              { parentTask: { status: { in: [...OPEN] } } },
+            ],
+          },
+      include: {
+        sourceDoc: { select: { title: true } },
+        list: { select: { name: true } },
+      },
       orderBy: [
         { parentTaskId: "asc" },
         { sortOrder: "asc" },

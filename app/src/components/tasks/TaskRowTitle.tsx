@@ -52,11 +52,27 @@ const clampClass = css({
 const fullClass = css({
   overflowWrap: "anywhere",
   lineHeight: "1.375rem",
+  "& p": { m: "0" },
+});
+
+const cardNotesClass = css({
+  mt: "2",
+  pt: "2",
+  borderTopWidth: "1px",
+  borderTopColor: "border",
+  fontSize: "sm",
+  lineHeight: "1.25rem",
+  color: "fg.muted",
+  overflowWrap: "anywhere",
+  "& p, & ul, & ol": { m: "0" },
+  "& > * + *": { mt: "1.5" },
+  "& ul, & ol": { pl: "5" },
 });
 
 /**
- * A task's title, at most two lines. A longer one shows whole on hover, and the
- * editor shows it whole over the rows below without moving them.
+ * A task's title, at most two lines. On hover, a card shows a longer title
+ * whole and the task's notes; the editor shows the title whole over the rows
+ * below without moving them.
  */
 export const TaskRowTitle = (props: Props) => {
   const ctx = useTaskTree();
@@ -91,11 +107,12 @@ export const TaskRowTitle = (props: Props) => {
         data-done={isDoneStatus(props.task.status) ? "true" : "false"}
         data-status={props.task.status}
         data-editing={props.edit ? "true" : undefined}
-        markdown={props.task.description}
+        markdown={props.task.title}
         onPointerEnter={(event: PointerEvent) => {
           const title = event.currentTarget as HTMLElement;
           if (event.pointerType !== "mouse" || props.edit) return;
-          if (title.scrollHeight <= title.clientHeight + 1) return;
+          const clamped = title.scrollHeight > title.clientHeight + 1;
+          if (!clamped && !props.task.notes) return;
           setArmed(true);
           schedule(true);
         }}
@@ -160,9 +177,19 @@ export const TaskRowTitle = (props: Props) => {
               >
                 <TaskMarkdownPreview
                   class={fullClass}
-                  markdown={props.task.description}
+                  markdown={props.task.title}
                   onClick={() => {}}
                 />
+                <Show when={props.task.notes}>
+                  {(notes) => (
+                    <TaskMarkdownPreview
+                      class={cardNotesClass}
+                      markdown={notes()}
+                      data-testid={`task-notes-${props.task.id}`}
+                      onClick={() => {}}
+                    />
+                  )}
+                </Show>
               </HoverCard.Content>
             </HoverCard.Positioner>
           </Portal>

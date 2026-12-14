@@ -28,7 +28,7 @@ export async function readAgentInbox(input: { since?: Date; links: InboxLinks })
       type: true,
       messages: { orderBy: { createdAt: "asc" } },
       doc: { select: { id: true, title: true, path: true } },
-      task: { select: { id: true, description: true, listId: true, list: { select: { name: true } } } },
+      task: { select: { id: true, title: true, listId: true, list: { select: { name: true } } } },
     },
   });
 
@@ -83,7 +83,7 @@ export async function readAgentInbox(input: { since?: Date; links: InboxLinks })
       ...(r.task
         ? {
             taskId: r.task.id,
-            task: r.task.description,
+            task: r.task.title,
             listId: r.task.listId,
             listName: r.task.list.name,
             appUrl: input.links.tasks(r.task.listId),

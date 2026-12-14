@@ -2,13 +2,29 @@ import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "~/server/db";
 import { publishAppChange } from "~/server/note-events";
+import { ensureInboxList } from "~/server/notes/inline-tasks";
+import {
+  sortNow,
+  TASK_IMPORTANCES,
+  todayKeyAt,
+} from "~/services/tasks/rank-now";
 import { TASK_STATUSES } from "~/services/tasks/tasks.types";
 
 // Task and task-list writes shared by the Tasks page (router actions in
 // services/tasks/tasks.actions.ts) and the MCP connector. Every write tells
 // open tabs through an `app:changed` tasks event.
 
+type Tx = Prisma.TransactionClient;
+
+/**
+ * Runs first inside a write's transaction, so a check it makes (and any lock
+ * it takes) holds until the write commits. It throws to refuse the write.
+ */
+export type WriteGuard = (tx: Tx) => Promise<void>;
+
 const statusEnum = z.enum(TASK_STATUSES);
+const importanceEnum = z.enum(TASK_IMPORTANCES);
+const notesInput = z.string().max(20_000);
 const idString = z.string().min(1);
 
 const metaInput = z.record(z.string().max(128), z.string().max(4000));
@@ -29,8 +45,11 @@ export const reorderTaskListsInput = z.object({
 });
 
 export const createTaskInput = z.object({
-  listId: idString,
-  description: z.string().min(1).max(4000),
+  /** Inbox when omitted. */
+  listId: idString.optional(),
+  title: z.string().min(1).max(4000),
+  notes: notesInput.optional().nullable(),
+  importance: importanceEnum.optional(),
   status: statusEnum.optional(),
   dueDate: z.string().optional().nullable(),
   durationMinutes: z
@@ -48,7 +67,9 @@ export const createTaskInput = z.object({
 
 export const updateTaskInput = z.object({
   id: idString,
-  description: z.string().min(1).max(4000).optional(),
+  title: z.string().min(1).max(4000).optional(),
+  notes: notesInput.optional().nullable(),
+  importance: importanceEnum.optional(),
   status: statusEnum.optional(),
   dueDate: z.string().optional().nullable(),
   durationMinutes: z
@@ -229,18 +250,23 @@ export async function reorderTaskLists(
   return { ok: true };
 }
 
-export async function createTask(payload: z.infer<typeof createTaskInput>) {
+export async function createTask(
+  payload: z.infer<typeof createTaskInput>,
+  guard?: WriteGuard,
+) {
   const input = createTaskInput.parse(payload);
+  const listId = input.listId ?? (await ensureInboxList());
   const parentTaskId = input.parentTaskId?.trim() || null;
-  await ensureParentInList(input.listId, parentTaskId);
+  await ensureParentInList(listId, parentTaskId);
 
   const dueDate = parseDueDate(input.dueDate);
   const tags = normalizeTags(input.tags);
   const meta = normalizeMeta(input.meta);
 
   const created = await prisma.$transaction(async (tx) => {
+    await guard?.(tx);
     const siblings = await tx.taskItem.findMany({
-      where: { listId: input.listId, parentTaskId },
+      where: { listId, parentTaskId },
       select: { id: true },
       orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
     });
@@ -252,8 +278,10 @@ export async function createTask(payload: z.infer<typeof createTaskInput>) {
 
     const createdTask = await tx.taskItem.create({
       data: {
-        listId: input.listId,
-        description: input.description.trim(),
+        listId,
+        title: input.title.trim(),
+        notes: input.notes?.trim() || null,
+        importance: input.importance ?? "normal",
         status: input.status ?? "waiting",
         dueDate,
         durationMinutes: input.durationMinutes ?? null,
@@ -279,21 +307,44 @@ export async function createTask(payload: z.infer<typeof createTaskInput>) {
     return createdTask;
   });
 
-  publishAppChange("tasks", [input.listId]);
-  return created;
+  publishAppChange("tasks", [listId]);
+  return { id: created.id, listId };
 }
 
 export async function updateTask(payload: z.infer<typeof updateTaskInput>) {
-  const input = updateTaskInput.parse(payload);
+  return (await updateTasks([payload]))[0]!;
+}
 
-  const existing = await prisma.taskItem.findUnique({
+/** Applies every update in one transaction: all of them land, or none. */
+export async function updateTasks(
+  payloads: z.infer<typeof updateTaskInput>[],
+  guard?: WriteGuard,
+) {
+  const inputs = payloads.map((payload) => updateTaskInput.parse(payload));
+  const results = await prisma.$transaction(async (tx) => {
+    await guard?.(tx);
+    const out: { id: string; updatedAt: Date; listId: string }[] = [];
+    for (const input of inputs) out.push(await applyTaskUpdate(tx, input));
+    return out;
+  });
+  publishAppChange("tasks", [...new Set(results.map((r) => r.listId))]);
+  return results.map((r) => ({
+    id: r.id,
+    updatedAt: r.updatedAt.toISOString(),
+  }));
+}
+
+async function applyTaskUpdate(tx: Tx, input: z.infer<typeof updateTaskInput>) {
+  const existing = await tx.taskItem.findUnique({
     where: { id: input.id },
     select: { id: true, listId: true },
   });
   if (!existing) throw new Error("Task not found");
 
   const updates: {
-    description?: string;
+    title?: string;
+    notes?: string | null;
+    importance?: z.infer<typeof importanceEnum>;
     status?: z.infer<typeof statusEnum>;
     dueDate?: Date | null;
     durationMinutes?: number | null;
@@ -301,8 +352,9 @@ export async function updateTask(payload: z.infer<typeof updateTaskInput>) {
     meta?: Prisma.InputJsonValue | Prisma.NullTypes.DbNull;
   } = {};
 
-  if (input.description !== undefined)
-    updates.description = input.description.trim();
+  if (input.title !== undefined) updates.title = input.title.trim();
+  if (input.notes !== undefined) updates.notes = input.notes?.trim() || null;
+  if (input.importance !== undefined) updates.importance = input.importance;
   if (input.status !== undefined) updates.status = input.status;
   if (input.dueDate !== undefined)
     updates.dueDate = parseDueDate(input.dueDate);
@@ -314,14 +366,12 @@ export async function updateTask(payload: z.infer<typeof updateTaskInput>) {
     updates.meta = toPrismaMeta(normalizeMeta(input.meta));
   }
 
-  const updated = await prisma.taskItem.update({
+  const updated = await tx.taskItem.update({
     where: { id: input.id },
     data: updates,
     select: { id: true, updatedAt: true },
   });
-
-  publishAppChange("tasks", [existing.listId]);
-  return { id: updated.id, updatedAt: updated.updatedAt.toISOString() };
+  return { ...updated, listId: existing.listId };
 }
 
 export async function deleteTask(payload: z.infer<typeof deleteTaskInput>) {
@@ -563,7 +613,10 @@ export async function moveTaskToList(
   return { ok: true, moved };
 }
 
-const OPEN_STATUSES = ["waiting", "started", "deferred"] as const;
+export const OPEN_STATUSES = ["waiting", "started", "deferred"] as const;
+
+/** Today's day key where the user lives, for the Now order on the server. */
+export const serverTodayKey = () => todayKeyAt();
 
 export type TaskQuery = {
   listId?: string;
@@ -576,16 +629,20 @@ export type TaskQuery = {
   sourceDocId?: string;
   /** Only tasks written as lines in notes. */
   inNotes?: boolean;
-  /** Case-insensitive match on the description. */
+  /** Case-insensitive match on the title or notes. */
   text?: string;
   parentTaskId?: string | null;
   limit?: number;
+  /** "list" (default): by list, then position. "now": the Now order. */
+  sort?: "list" | "now";
 };
 
 const taskSelect = {
   id: true,
   listId: true,
-  description: true,
+  title: true,
+  notes: true,
+  importance: true,
   status: true,
   dueDate: true,
   durationMinutes: true,
@@ -603,7 +660,10 @@ const taskSelect = {
 
 export type TaskRow = Prisma.TaskItemGetPayload<{ select: typeof taskSelect }>;
 
-/** Tasks across lists, filtered, ordered by list then position. */
+/**
+ * Tasks across lists, filtered, ordered by list then position, or in the Now
+ * order (sortNow, the same function the Tasks page uses) before the limit.
+ */
 export async function queryTasks(query: TaskQuery): Promise<TaskRow[]> {
   const dueBefore = query.dueBefore ? parseDueDate(query.dueBefore) : null;
   const dueAfter = query.dueAfter ? parseDueDate(query.dueAfter) : null;
@@ -612,7 +672,8 @@ export async function queryTasks(query: TaskQuery): Promise<TaskRow[]> {
     : query.openOnly
       ? [...OPEN_STATUSES]
       : undefined;
-  return prisma.taskItem.findMany({
+  const limit = Math.max(1, Math.min(query.limit ?? 100, 500));
+  const rows = await prisma.taskItem.findMany({
     where: {
       ...(query.listId ? { listId: query.listId } : {}),
       ...(statuses ? { status: { in: statuses } } : {}),
@@ -634,10 +695,20 @@ export async function queryTasks(query: TaskQuery): Promise<TaskRow[]> {
           : {}),
       ...(query.text?.trim()
         ? {
-            description: {
-              contains: query.text.trim(),
-              mode: "insensitive" as const,
-            },
+            OR: [
+              {
+                title: {
+                  contains: query.text.trim(),
+                  mode: "insensitive" as const,
+                },
+              },
+              {
+                notes: {
+                  contains: query.text.trim(),
+                  mode: "insensitive" as const,
+                },
+              },
+            ],
           }
         : {}),
       ...(query.parentTaskId !== undefined
@@ -651,8 +722,11 @@ export async function queryTasks(query: TaskQuery): Promise<TaskRow[]> {
       { sortOrder: "asc" },
       { createdAt: "asc" },
     ],
-    take: Math.max(1, Math.min(query.limit ?? 100, 500)),
+    // The Now order needs every match before it can cut to the limit.
+    ...(query.sort === "now" ? {} : { take: limit }),
   });
+  if (query.sort !== "now") return rows;
+  return sortNow(rows, serverTodayKey()).slice(0, limit);
 }
 
 export async function getTasks(ids: string[]): Promise<TaskRow[]> {

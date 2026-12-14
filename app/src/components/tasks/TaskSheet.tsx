@@ -8,6 +8,7 @@ import * as Drawer from "~/components/ui/drawer";
 import { IconButton } from "~/components/ui/icon-button";
 import { Textarea } from "~/components/ui/textarea";
 import type { TaskItem } from "~/services/tasks/tasks.service";
+import { TaskMarkdownPreview } from "./TaskMarkdownPreview";
 import { TaskSheetLists } from "./TaskSheetLists";
 import { TaskSheetMain } from "./TaskSheetMain";
 import { TaskSheetSubtask } from "./TaskSheetSubtask";
@@ -34,17 +35,30 @@ const titleClass = css({
   resize: "none",
 });
 
+const notesClass = css({
+  py: "1.5",
+  maxH: "30dvh",
+  overflowY: "auto",
+  fontSize: "sm",
+  lineHeight: "1.375rem",
+  color: "fg.muted",
+  overflowWrap: "anywhere",
+  "& p, & ul, & ol": { m: "0" },
+  "& > * + *": { mt: "1.5" },
+  "& ul, & ol": { pl: "5" },
+});
+
 const SheetBody = (props: { task: TaskItem }) => {
   const ctx = useTaskTree();
   const [view, setView] = createSignal<"main" | "subtask" | "lists">("main");
   const [title, setTitle] = createSignal("");
 
-  createEffect(() => setTitle(props.task.description));
+  createEffect(() => setTitle(props.task.title));
 
   const saveTitle = () => {
     const next = title().trim();
-    if (next && next !== props.task.description)
-      ctx.updateFields(props.task, { description: next });
+    if (next && next !== props.task.title)
+      ctx.updateFields(props.task, { title: next });
   };
 
   return (
@@ -88,6 +102,17 @@ const SheetBody = (props: { task: TaskItem }) => {
           >
             ↗ {source().title}
           </A>
+        )}
+      </Show>
+
+      <Show when={props.task.notes}>
+        {(notes) => (
+          <TaskMarkdownPreview
+            class={notesClass}
+            markdown={notes()}
+            data-testid="task-sheet-notes"
+            onClick={() => {}}
+          />
         )}
       </Show>
 

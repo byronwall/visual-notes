@@ -178,7 +178,7 @@ export const TaskRefEditor = TaskRef.extend({
         const text = node.textContent.trim();
         if (!blockId || !text || pending.has(blockId)) return;
         pending.add(blockId);
-        void createInlineTask({ description: text, docId: docIdFromLocation() })
+        void createInlineTask({ title: text, docId: docIdFromLocation() })
           .then((task) => {
             if (editor.isDestroyed) return;
             const { state } = editor.view;

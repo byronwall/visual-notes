@@ -13,15 +13,15 @@ import { createTaskData } from "./createTaskData";
 import { TaskEditorDialog } from "./TaskEditorDialog";
 import { TaskEmptyState } from "./TaskEmptyState";
 import { TaskListHeader } from "./TaskListHeader";
-import { TaskListNameInput } from "./TaskListNameInput";
 import { TaskListSelector } from "./TaskListSelector";
+import { TaskNowSections } from "./TaskNowSections";
 import { TaskQuickAdd } from "./TaskQuickAdd";
 import { TaskTree } from "./TaskTree";
 import { TaskTreeProvider } from "./TaskTreeContext";
 import { TaskDueFilters } from "./TaskDueFilters";
 import { TaskSheet } from "./TaskSheet";
 import { TaskTagFilter } from "./TaskTagFilter";
-import { summarizeTasks } from "./taskFormat";
+import { changedTaskFields, summarizeTasks } from "./taskFormat";
 import { handleRowKeyDown } from "./taskRowKeys";
 import { isDescendantOf } from "./taskTreeOps";
 
@@ -66,6 +66,10 @@ export const TaskListsWorkspace = () => {
   const summary = createMemo(() =>
     summarizeTasks(data.taskItems(), actions.context.todayKey()),
   );
+  const listTitle = () => {
+    const list = data.selectedList();
+    return list ? list.name.trim() || "Untitled list" : "All tasks";
+  };
   const topTags = createMemo(() => {
     const counts = new Map<string, number>();
     for (const task of data.taskItems())
@@ -76,7 +80,7 @@ export const TaskListsWorkspace = () => {
       .map(([tag]) => tag);
   });
 
-  const selectList = (listId: string) => {
+  const selectList = (listId: string | null) => {
     actions.resetForListChange();
     data.selectList(listId);
   };
@@ -97,7 +101,6 @@ export const TaskListsWorkspace = () => {
         !event.ctrlKey &&
         !event.altKey
       ) {
-        if (!data.selectedListId()) return;
         event.preventDefault();
         actions.startInlineCreate();
         return;
@@ -135,9 +138,7 @@ export const TaskListsWorkspace = () => {
       <TaskListSelector
         lists={data.mergedLists()}
         selectedListId={data.selectedListId()}
-        selectedOpenCount={
-          data.selectedListId() && data.tasks.latest ? summary().open : null
-        }
+        selectedOpenCount={data.tasks.latest ? summary().open : null}
         onSelect={selectList}
         onCreate={createList}
         onRename={(list, name) => {
@@ -197,167 +198,159 @@ export const TaskListsWorkspace = () => {
           maxW: "56rem",
         })}
       >
-        <Show
-          when={data.selectedList()}
-          fallback={
-            <Show when={data.lists.latest}>
-              <TaskEmptyState title="No task lists yet">
-                <div class={css({ w: "16rem" })}>
-                  <TaskListNameInput
-                    initialValue=""
-                    placeholder="Name your first list"
-                    ariaLabel="New list name"
-                    onCommit={(name) => name && void createList(name)}
-                    onCancel={() => undefined}
-                  />
-                </div>
-              </TaskEmptyState>
-            </Show>
-          }
-        >
-          {(list) => (
-            <TaskTreeProvider value={actions.context}>
-              <TaskListHeader
-                title={list().name.trim() || "Untitled list"}
-                summary={summary()}
-                error={actions.error()}
-                showDone={data.showDone()}
-                doneCount={data.hiddenDoneCount()}
-                onToggleDone={() => data.setShowDone(!data.showDone())}
-                dueFilter={data.dueFilter()}
-                onToggleDue={data.toggleDueFilter}
-                tagFilter={data.tagFilter()}
-                tagCount={data.tagCount()}
-                onClearTag={data.toggleTagFilter}
-              />
+        <TaskTreeProvider value={actions.context}>
+          <TaskListHeader
+            title={listTitle()}
+            summary={summary()}
+            error={actions.error()}
+            showDone={data.showDone()}
+            doneCount={data.hiddenDoneCount()}
+            onToggleDone={() => data.setShowDone(!data.showDone())}
+            dueFilter={data.dueFilter()}
+            onToggleDue={data.toggleDueFilter}
+            tagFilter={data.tagFilter()}
+            tagCount={data.tagCount()}
+            onClearTag={data.toggleTagFilter}
+          />
 
-              <TaskQuickAdd
-                ref={(element) => (quickAddRef = element)}
-                todayKey={actions.context.todayKey()}
-                tags={topTags()}
-                onSubmit={actions.quickAdd}
-              />
+          <TaskQuickAdd
+            ref={(element) => (quickAddRef = element)}
+            todayKey={actions.context.todayKey()}
+            tags={topTags()}
+            onSubmit={actions.quickAdd}
+          />
 
-              <div
-                class={css({
-                  flex: "1",
-                  minH: "0",
-                  overflowY: "auto",
-                  mt: { base: "1", lg: "2" },
-                  mx: { base: "0", lg: "-1" },
-                  px: { base: "0", lg: "1" },
-                  pb: "6",
-                })}
-              >
+          <div
+            class={css({
+              flex: "1",
+              minH: "0",
+              overflowY: "auto",
+              mt: { base: "1", lg: "2" },
+              mx: { base: "0", lg: "-1" },
+              px: { base: "0", lg: "1" },
+              pb: "6",
+            })}
+          >
+            <Show
+              when={data.allLists()}
+              fallback={
                 <TaskTree
                   rootIds={data.rootIds()}
-                  label={`${list().name} tasks`}
+                  label={`${listTitle()} tasks`}
                   hostsDraft
                   testId="task-tree-active"
                 />
+              }
+            >
+              <Show when={data.rootIds().length > 0}>
+                <TaskNowSections
+                  nowIds={data.nowIds()}
+                  laterIds={data.laterIds()}
+                />
+              </Show>
+            </Show>
 
-                <Show when={data.tasks.latest && data.taskItems().length === 0}>
-                  <TaskEmptyState title="No tasks yet" compact />
-                </Show>
+            <Show when={data.tasks.latest && data.taskItems().length === 0}>
+              <TaskEmptyState title="No tasks yet" compact />
+            </Show>
 
-                <Show
-                  when={
-                    data.tasks.latest &&
-                    data.taskItems().length > 0 &&
-                    data.rootIds().length === 0 &&
-                    !actions.inlineCreate()
-                  }
-                >
-                  <Show
-                    when={data.tagFilter()}
-                    fallback={
-                      <TaskEmptyState title="All caught up" compact>
-                        {summary().done} done in this list.
-                      </TaskEmptyState>
-                    }
-                  >
-                    {(tag) => (
-                      <TaskEmptyState
-                        title={`No open tasks tagged #${tag()}`}
-                        compact
-                      />
-                    )}
+            <Show
+              when={
+                data.tasks.latest &&
+                data.taskItems().length > 0 &&
+                data.rootIds().length === 0 &&
+                !actions.inlineCreate()
+              }
+            >
+              <Show
+                when={data.tagFilter()}
+                fallback={
+                  <Show when={!data.allLists()}>
+                    <TaskEmptyState title="All caught up" compact>
+                      {summary().done} done in this list.
+                    </TaskEmptyState>
                   </Show>
-                </Show>
-
-                <Show when={actions.draggingTaskId()}>
-                  <div
-                    data-testid="task-drop-root"
-                    data-active={rootDropActive() ? "true" : "false"}
-                    class={css({
-                      mt: "1",
-                      h: "8",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      borderRadius: "l2",
-                      borderWidth: "1px",
-                      borderStyle: "dashed",
-                      borderColor: "border",
-                      fontSize: "xs",
-                      color: "fg.subtle",
-                      transitionProperty: "background-color, color",
-                      transitionDuration: "fast",
-                      "&[data-active=true]": {
-                        bg: "bg.selected",
-                        color: "fg.default",
-                      },
-                    })}
-                    onDragOver={(event) => {
-                      event.preventDefault();
-                      setRootDropActive(true);
-                      actions.setDropToRoot();
-                    }}
-                    onDragLeave={() => setRootDropActive(false)}
-                    onDrop={(event) => {
-                      event.preventDefault();
-                      setRootDropActive(false);
-                      actions.dropToRoot(
-                        event.dataTransfer?.getData("text/plain")?.trim() ||
-                          null,
-                      );
-                    }}
-                  >
-                    Move to top level
-                  </div>
-                </Show>
-
-                <Show when={data.hiddenDoneCount() > 0 || data.showDone()}>
-                  <Button
-                    variant="plain"
-                    display={{ base: "inline-flex", lg: "none" }}
-                    h="11"
-                    px="2"
-                    mt="1"
-                    color="fg.muted"
-                    aria-pressed={data.showDone()}
-                    data-testid="task-toggle-done-phone"
-                    onClick={() => data.setShowDone(!data.showDone())}
-                  >
-                    {data.showDone()
-                      ? "Hide done"
-                      : `Show done (${data.hiddenDoneCount()})`}
-                  </Button>
-                </Show>
-
-                <Show when={data.showDone() && data.doneRootIds().length > 0}>
-                  <div class={sectionLabelClass}>Done</div>
-                  <TaskTree
-                    rootIds={data.doneRootIds()}
-                    label="Done tasks"
-                    testId="task-tree-done"
+                }
+              >
+                {(tag) => (
+                  <TaskEmptyState
+                    title={`No open tasks tagged #${tag()}`}
+                    compact
                   />
-                </Show>
+                )}
+              </Show>
+            </Show>
+
+            <Show when={actions.draggingTaskId()}>
+              <div
+                data-testid="task-drop-root"
+                data-active={rootDropActive() ? "true" : "false"}
+                class={css({
+                  mt: "1",
+                  h: "8",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  borderRadius: "l2",
+                  borderWidth: "1px",
+                  borderStyle: "dashed",
+                  borderColor: "border",
+                  fontSize: "xs",
+                  color: "fg.subtle",
+                  transitionProperty: "background-color, color",
+                  transitionDuration: "fast",
+                  "&[data-active=true]": {
+                    bg: "bg.selected",
+                    color: "fg.default",
+                  },
+                })}
+                onDragOver={(event) => {
+                  event.preventDefault();
+                  setRootDropActive(true);
+                  actions.setDropToRoot();
+                }}
+                onDragLeave={() => setRootDropActive(false)}
+                onDrop={(event) => {
+                  event.preventDefault();
+                  setRootDropActive(false);
+                  actions.dropToRoot(
+                    event.dataTransfer?.getData("text/plain")?.trim() || null,
+                  );
+                }}
+              >
+                Move to top level
               </div>
-              <TaskSheet />
-            </TaskTreeProvider>
-          )}
-        </Show>
+            </Show>
+
+            <Show when={data.hiddenDoneCount() > 0 || data.showDone()}>
+              <Button
+                variant="plain"
+                display={{ base: "inline-flex", lg: "none" }}
+                h="11"
+                px="2"
+                mt="1"
+                color="fg.muted"
+                aria-pressed={data.showDone()}
+                data-testid="task-toggle-done-phone"
+                onClick={() => data.setShowDone(!data.showDone())}
+              >
+                {data.showDone()
+                  ? "Hide done"
+                  : `Show done (${data.hiddenDoneCount()})`}
+              </Button>
+            </Show>
+
+            <Show when={data.showDone() && data.doneRootIds().length > 0}>
+              <div class={sectionLabelClass}>Done</div>
+              <TaskTree
+                rootIds={data.doneRootIds()}
+                label="Done tasks"
+                testId="task-tree-done"
+              />
+            </Show>
+          </div>
+          <TaskSheet />
+        </TaskTreeProvider>
       </main>
 
       <TaskEditorDialog
@@ -369,16 +362,18 @@ export const TaskListsWorkspace = () => {
           .taskItems()
           .filter((task) => {
             const editing = editingTask();
-            // A task cannot move under itself or its own subtasks.
+            // A parent must be in the task's own list (All tasks shows every
+            // list), and a task cannot move under itself or its subtasks.
             return (
               !editing ||
-              (task.id !== editing.id &&
+              (task.listId === editing.listId &&
+                task.id !== editing.id &&
                 !isDescendantOf(data.tasksById(), task.id, editing.id))
             );
           })
           .map((task) => ({
             id: task.id,
-            label: task.description.slice(0, 80),
+            label: task.title.slice(0, 80),
           }))}
         onClose={() => {
           const task = editingTask();
@@ -388,9 +383,14 @@ export const TaskListsWorkspace = () => {
         onSubmit={async (value) => {
           const task = editingTask();
           if (!task) return;
-          const { parentTaskId, ...fields } = value;
-          actions.patchTask(task.id, fields);
-          await actions.runUpdateTask({ id: task.id, ...fields });
+          const { parentTaskId, ...form } = value;
+          // editingTask is the task as the dialog opened, so an agent's
+          // edits to fields left alone here are kept.
+          const fields = changedTaskFields(task, form);
+          if (Object.keys(fields).length) {
+            actions.patchTask(task.id, fields);
+            await actions.runUpdateTask({ id: task.id, ...fields });
+          }
           if (parentTaskId !== task.parentTaskId) {
             const siblings = data.children().get(parentTaskId) ?? [];
             await actions.runMoveTask({

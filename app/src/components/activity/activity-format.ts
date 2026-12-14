@@ -120,7 +120,11 @@ const describeTask = (
   const payload = event.payload;
   const task = {
     ...base,
-    docTitle: str(payload, "description") ?? str(payload, "name"),
+    // Events logged before the title rename stored it as "description".
+    docTitle:
+      str(payload, "title") ??
+      str(payload, "description") ??
+      str(payload, "name"),
     docHref: "/tasks",
   };
   const list = str(payload, "list");

@@ -267,7 +267,7 @@ describe("editNote", () => {
     db.doc.findUnique.mockResolvedValue(taskNote);
     db.$queryRaw.mockResolvedValue([{ ...taskNote, contentVersion: 3 }]);
     db.taskItem.findMany.mockResolvedValue([
-      { id: "tk1", status: "open", description: "Call the dentist" },
+      { id: "tk1", status: "open", title: "Call the dentist" },
     ] as never);
     await editNote(ctx, {
       id: "n1",

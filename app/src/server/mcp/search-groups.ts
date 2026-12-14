@@ -68,7 +68,7 @@ async function searchTasks(ctx: ConnectorContext, text: string, limit: number) {
   const rows = await queryTasks({ text, limit });
   return rows.map((task) => ({
     id: task.id,
-    description: task.description,
+    title: task.title,
     status: task.status,
     list: task.list.name,
     dueDate: task.dueDate ? task.dueDate.toISOString().slice(0, 10) : null,

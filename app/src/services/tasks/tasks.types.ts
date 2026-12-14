@@ -1,3 +1,5 @@
+import type { TaskImportance } from "./rank-now";
+
 export const TASK_STATUSES = [
   "waiting",
   "started",
@@ -7,6 +9,8 @@ export const TASK_STATUSES = [
 ] as const;
 
 export type TaskStatus = (typeof TASK_STATUSES)[number];
+
+export type { TaskImportance };
 
 export type TaskListItem = {
   id: string;
@@ -21,7 +25,12 @@ export type TaskListItem = {
 export type TaskItem = {
   id: string;
   listId: string;
-  description: string;
+  /** Name of the task's list, for rows shown outside their list. */
+  listName?: string;
+  title: string;
+  /** Long text kept off the row: shown in the hover card and the sheet. */
+  notes: string | null;
+  importance: TaskImportance;
   status: TaskStatus;
   dueDate: string | null;
   durationMinutes: number | null;

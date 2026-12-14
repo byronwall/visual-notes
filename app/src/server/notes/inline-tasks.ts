@@ -33,7 +33,7 @@ export async function ensureInboxList(): Promise<string> {
 
 /**
  * Points every task referenced in the note back at its block, copies the
- * note's text into the task description, and detaches tasks whose block
+ * note's text into the task title, and detaches tasks whose block
  * was removed (the task itself is kept).
  */
 export async function syncInlineTasks(tx: Tx, docId: string, tasks: ProjectedTask[]) {
@@ -41,24 +41,24 @@ export async function syncInlineTasks(tx: Tx, docId: string, tasks: ProjectedTas
   const existing = ids.length
     ? await tx.taskItem.findMany({
         where: { id: { in: ids } },
-        select: { id: true, description: true, sourceDocId: true, sourceBlockId: true },
+        select: { id: true, title: true, sourceDocId: true, sourceBlockId: true },
       })
     : [];
   const byId = new Map(existing.map((t) => [t.id, t]));
   for (const task of tasks) {
     const row = byId.get(task.taskId);
     if (!row) continue;
-    const description = task.text || row.description;
+    const title = task.text || row.title;
     if (
       row.sourceDocId === docId &&
       row.sourceBlockId === task.blockId &&
-      row.description === description
+      row.title === title
     ) {
       continue;
     }
     await tx.taskItem.update({
       where: { id: task.taskId },
-      data: { sourceDocId: docId, sourceBlockId: task.blockId, description },
+      data: { sourceDocId: docId, sourceBlockId: task.blockId, title },
     });
   }
   await tx.taskItem.updateMany({
@@ -81,7 +81,7 @@ export async function resolveTaskRefs(doc: NoteDoc): Promise<NoteDoc> {
   if (ids.length === 0) return doc;
   const rows = await prisma.taskItem.findMany({
     where: { id: { in: ids } },
-    select: { id: true, status: true, description: true },
+    select: { id: true, status: true, title: true },
   });
   const byId = new Map(rows.map((r) => [r.id, r]));
   const visit = (node: NoteNode): NoteNode => {
@@ -89,11 +89,11 @@ export async function resolveTaskRefs(doc: NoteDoc): Promise<NoteDoc> {
       const row = byId.get(String(node.attrs.taskId));
       if (!row) return node;
       const currentText = (node.content ?? []).map((c) => c.text ?? "").join("");
-      const renamed = row.description.trim() && row.description !== currentText;
+      const renamed = row.title.trim() && row.title !== currentText;
       return {
         ...node,
         attrs: { ...node.attrs, status: row.status },
-        ...(renamed ? { content: [{ type: "text", text: row.description }] } : {}),
+        ...(renamed ? { content: [{ type: "text", text: row.title }] } : {}),
       };
     }
     if (!node.content) return node;
@@ -170,7 +170,7 @@ export async function materializeTaskRefs(
     const created = await tx.taskItem.create({
       data: {
         listId,
-        description: taskText(node) || "Untitled task",
+        title: taskText(node) || "Untitled task",
         status: want,
         sortOrder: count,
         sourceDocId: input.docId ?? null,
