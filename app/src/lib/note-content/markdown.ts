@@ -91,10 +91,12 @@ export function inlineToMarkdown(
     .join("");
 }
 
+// A blank line inside a quote keeps a bare `>`, so a quote of several blocks
+// reads back as one quote.
 const indent = (text: string, prefix: string) =>
   text
     .split("\n")
-    .map((line) => (line ? prefix + line : line))
+    .map((line) => (line ? prefix + line : prefix.trimEnd()))
     .join("\n");
 
 function listToMarkdown(node: NoteNode, ctx: Ctx): string {

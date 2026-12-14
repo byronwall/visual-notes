@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { toMarkdown } from "./markdown";
+import { normalizeNoteDoc, toMarkdown } from "./markdown";
 import {
   collectionViewIds,
   fromNoteMarkdown,
@@ -99,6 +99,32 @@ describe("fromNoteMarkdown", () => {
     expect(markdown).toContain("{{task}} Not created yet ^t4aaaaaa");
     const parsed = fromNoteMarkdown(markdown);
     expect(strip(parsed)).toEqual(strip(source));
+  });
+
+  it("round-trips task blocks inside list items and quotes", () => {
+    const task = (taskId: string, text: string): NoteNode => ({
+      type: "taskRef",
+      attrs: { taskId, status: "waiting" },
+      content: [{ type: "text", text }],
+    });
+    const para = (text: string): NoteNode => ({
+      type: "paragraph",
+      content: [{ type: "text", text }],
+    });
+    const item = (...content: NoteNode[]): NoteNode => ({ type: "listItem", content });
+    const source = normalizeNoteDoc({
+      type: "doc",
+      content: [
+        { type: "bulletList", content: [item(para("Parent"), task("t1", "Nested"), para("after")), item(para("Next"))] },
+        { type: "blockquote", content: [para("Quoted"), task("t2", "In a quote")] },
+        {
+          type: "orderedList",
+          attrs: { start: 1 },
+          content: [item(para("One"), { type: "bulletList", content: [item(para("deep"), task("t3", "Deep"))] })],
+        },
+      ],
+    });
+    expect(strip(fromNoteMarkdown(toMarkdown(source, { withIds: true })))).toEqual(strip(source));
   });
 
   it("reads [[label|id]] and [[label|id#block]] as note links", () => {

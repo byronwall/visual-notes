@@ -128,8 +128,10 @@ export const CheckItemEditor = CheckItem.extend({
       new InputRule({
         find: /^\s*\[( |x|X)?\]\s$/,
         handler: ({ state, range, match }) => {
+          // Top level only: agent markdown reads `- [ ]` only there.
           const $from = state.doc.resolve(range.from);
-          if ($from.parent.type.name !== "paragraph") return null;
+          if ($from.parent.type.name !== "paragraph" || $from.depth !== 1)
+            return null;
           state.tr
             .delete(range.from, range.to)
             .setBlockType(range.from, range.from, this.type, {

@@ -17,7 +17,10 @@ import { parseDocFileSrc } from "~/services/doc-files/doc-files.shared";
 // Write `\#`, `\[` to keep a literal character.
 
 const CHECK_LINE = /^[-*+] \[( |x|X)\] (.*)$/;
-const TASK_LINE = /^\{\{task(?::([A-Za-z0-9_-]{1,64}))?\}\}(?:[ \t]+(.*))?$/;
+// A task block may sit inside a list item or quote, so its line may be
+// indented or quoted; the prefix is kept around the block.
+const TASK_LINE =
+  /^((?:[ \t]*>[ \t]?)*[ \t]*)\{\{task(?::([A-Za-z0-9_-]{1,64}))?\}\}(?:[ \t]+(.*))?$/;
 const VIEW_LINE = /^\{\{collection-view:([A-Za-z0-9_-]{1,64})\}\}\s*$/;
 const LINK_LINE = /^\[((?:\\.|[^\]\\])+)\]\((\S+?)\)\s*$/;
 const FENCE = /^\s{0,3}(`{3,}|~{3,})/;
@@ -97,11 +100,13 @@ function preprocess(markdown: string): string {
     const task = line.match(TASK_LINE);
     if (task) {
       // Status is not in the line; the write path reads it from the task.
-      const id = task[1] ? ` data-task-id="${escapeAttr(task[1])}"` : "";
+      const [, prefix = "", taskId, text = ""] = task;
+      const id = taskId ? ` data-task-id="${escapeAttr(taskId)}"` : "";
+      const gap = prefix.trimEnd();
       out.push(
-        "",
-        `<div data-task-ref=""${id}><span data-task-text="">${inlineHtml(task[2] ?? "")}</span></div>`,
-        "",
+        gap,
+        `${prefix}<div data-task-ref=""${id}><span data-task-text="">${inlineHtml(text)}</span></div>`,
+        gap,
       );
       continue;
     }
