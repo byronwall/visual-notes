@@ -198,12 +198,25 @@ test.describe("tasks now view in another time zone", () => {
       .getByTestId("task-inline-create-row")
       .locator("input, textarea")
       .first();
-    await draft.fill(child);
-    await draft.press("Enter");
+    // Typed by keyboard only: after Enter the caret stays in the next draft,
+    // so the second title does not run row shortcuts on the first subtask.
+    const second = `Second ${suffix}`;
+    await expect(draft).toBeFocused();
+    await page.keyboard.type(child);
+    await page.keyboard.press("Enter");
     await expect(rowByText(page, child)).toBeVisible();
-    // The draft stays open for the next subtask.
-    await expect(draft).toBeVisible();
-    await draft.press("Escape");
+    await page.keyboard.type(second);
+    await page.keyboard.press("Enter");
+    await expect(rowByText(page, second)).toBeVisible();
+    for (const title of [child, second]) {
+      await expect(
+        rowByText(page, title).getByRole("button", {
+          name: `Mark "${title}" done`,
+        }),
+      ).toBeVisible();
+    }
+    await expect(draft).toBeFocused();
+    await page.keyboard.press("Escape");
     // And it opens again on a parent that already has a subtask.
     await rowByText(page, tomorrow)
       .getByRole("button", { name: `Actions for ${tomorrow}` })

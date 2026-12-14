@@ -1,5 +1,5 @@
 import { CircleDashedIcon } from "lucide-solid";
-import { onMount, Show } from "solid-js";
+import { createEffect, on, onMount, Show } from "solid-js";
 import { css } from "styled-system/css";
 import { rowClass } from "./TaskRow";
 
@@ -40,6 +40,19 @@ export const TaskDraftRow = (props: Props) => {
   let inputRef: HTMLInputElement | undefined;
 
   onMount(() => queueMicrotask(() => inputRef?.focus()));
+  // The draft can stay mounted across a save (across lists, the new row is
+  // ranked elsewhere), so keep the caret here: the next title must not reach
+  // the row shortcuts.
+  createEffect(
+    on(
+      () => props.saving,
+      (saving, wasSaving) => {
+        if (wasSaving && !saving && document.activeElement === document.body)
+          inputRef?.focus();
+      },
+      { defer: true },
+    ),
+  );
 
   return (
     <div class={rowClass} data-selected="true" data-testid="task-inline-create-row">
@@ -51,7 +64,9 @@ export const TaskDraftRow = (props: Props) => {
         ref={inputRef}
         class={inputClass}
         value={props.value}
-        disabled={props.saving}
+        // Read-only, not disabled: a disabled input drops focus to the page.
+        readOnly={props.saving}
+        aria-busy={props.saving}
         aria-label="New task title"
         placeholder="New task  #tag  @fri  ~30m"
         onInput={(event) => props.onChange(event.currentTarget.value)}
