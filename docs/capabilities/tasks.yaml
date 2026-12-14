@@ -44,7 +44,12 @@ tasks-now-view:
     - app/src/services/tasks/rank-now.test.ts
     - app/src/components/tasks/taskFormat.test.ts
     - path: app/tests/e2e/task-now.spec.ts
-      only: ["tasks now view", "tasks now view in another time zone"]
+      only:
+        [
+          "tasks now view",
+          "tasks now view in another time zone",
+          "tasks now view overnight",
+        ]
 
 task-tree-editing:
   parent: tasks

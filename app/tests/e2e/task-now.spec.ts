@@ -265,3 +265,31 @@ test.describe("tasks now view in another time zone", () => {
     expect((await chip.boundingBox())!.height).toBeGreaterThanOrEqual(24);
   });
 });
+
+test.describe("tasks now view overnight", () => {
+  test("an open tab ranks against the new day after the app's midnight", async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    const suffix = runSuffix("m");
+    const tomorrow = `Overnight ${suffix}`;
+
+    // The page starts on the real day, so the server render agrees.
+    await page.clock.install();
+    await ensureAuthed(page);
+    await page.goto("/tasks");
+    await waitForAppReady(page);
+    await addTask(page, `${tomorrow} @${appDay(1)}`, tomorrow);
+    await expect
+      .poll(() => titlesIn(page, "task-tree-later", suffix))
+      .toEqual([tomorrow]);
+
+    // Half an hour past the app's midnight (05:30 UTC in winter), the task
+    // is due today.
+    await page.clock.setSystemTime(new Date(`${appDay(1)}T05:30:00Z`));
+    await page.clock.runFor(61_000);
+    await expect
+      .poll(() => titlesIn(page, "task-tree-now", suffix))
+      .toEqual([tomorrow]);
+  });
+});
