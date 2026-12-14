@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { ensureAuthed } from "./helpers/auth";
 import { callMcpTool, mcpToken } from "./helpers/mcp";
 import { waitForAppReady } from "./helpers/readiness";
@@ -304,5 +304,72 @@ test.describe("tasks now view overnight", () => {
     await expect
       .poll(() => titlesIn(page, "task-tree-now", suffix))
       .toEqual([tomorrow]);
+  });
+});
+
+// Byron types the next title right after Enter. If focus leaves the draft,
+// (in a list the old draft unmounts while focused, and its blur once
+// cancelled the next draft and focused the new row),
+// those keys run row shortcuts on the task just made (Space completes it).
+// Only page.keyboard is used here: fill() would put focus back by itself.
+test.describe("task drafts by keyboard", () => {
+  test("keeps the caret in the next draft after each Enter, in a chosen list", async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    const suffix = runSuffix("k");
+    const parent = `Parent ${suffix}`;
+    const titles = {
+      subtasks: [`Pack bags ${suffix}`, `Call mom ${suffix}`],
+      topLevel: [`Buy stamps ${suffix}`, `Fix sink ${suffix}`],
+    };
+
+    await ensureAuthed(page);
+    await page.goto("/tasks");
+    await waitForAppReady(page);
+    await listsNav(page).getByRole("button", { name: "New list" }).click();
+    await listsNav(page).getByLabel("New list name").fill(`E2E Keys ${suffix}`);
+    await listsNav(page).getByLabel("New list name").press("Enter");
+    await expect(page.getByTestId("task-list-title")).toHaveText(
+      `E2E Keys ${suffix}`,
+    );
+    await addTask(page, parent, parent);
+
+    const typeTwo = async (pair: string[], input: Locator) => {
+      await expect(input).toBeFocused();
+      for (const title of pair) {
+        await page.keyboard.type(title);
+        await page.keyboard.press("Enter");
+        await expect(rowByText(page, title)).toBeVisible();
+      }
+      await expect(input).toBeFocused();
+    };
+    const draft = page
+      .getByTestId("task-inline-create-row")
+      .locator("input")
+      .first();
+
+    // Two subtasks.
+    await rowByText(page, parent)
+      .getByRole("button", { name: `Actions for ${parent}` })
+      .click();
+    await page.getByRole("menuitem", { name: "Add subtask" }).click();
+    await typeTwo(titles.subtasks, draft);
+    await page.keyboard.press("Escape");
+
+    // Two top-level tasks: `n` opens a draft below the selected row.
+    // Escape selected the last subtask; ArrowLeft selects its parent.
+    await page.keyboard.press("ArrowLeft");
+    await expect(rowByText(page, parent)).toBeFocused();
+    await page.keyboard.press("n");
+    await typeTwo(titles.topLevel, draft);
+
+    for (const title of [...titles.subtasks, ...titles.topLevel]) {
+      await expect(
+        rowByText(page, title).getByRole("button", {
+          name: `Mark "${title}" done`,
+        }),
+      ).toBeVisible();
+    }
   });
 });
