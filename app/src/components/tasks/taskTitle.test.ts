@@ -4,6 +4,7 @@ import {
   formatDuration,
   matchesDueFilter,
   summarizeTasks,
+  taskLinks,
 } from "./taskFormat";
 import { formatTaskTitle, parseTaskInput, parseTaskTitle } from "./taskTitle";
 import type { TaskItem } from "~/services/tasks/tasks.service";
@@ -103,6 +104,18 @@ describe("formatTaskTitle", () => {
       description: "Fix issue #12",
       tags: [],
     });
+  });
+});
+
+describe("taskLinks", () => {
+  it("shows URL values only, and never a script link", () => {
+    const links = taskLinks({
+      gmail_url: "https://mail.example.com/#all/1",
+      event_note: "message:%3Cabc%40example.com%3E",
+      subject: "Coffee on Monday",
+      bad_url: "javascript:alert(1)",
+    });
+    expect(links.map((link) => link.label)).toEqual(["gmail", "event note"]);
   });
 });
 

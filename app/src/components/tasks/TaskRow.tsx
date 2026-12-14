@@ -5,18 +5,16 @@ import { ChevronRightIcon } from "lucide-solid";
 import { createEffect, createMemo, createSignal, Show } from "solid-js";
 import { css } from "styled-system/css";
 import type { TaskItem } from "~/services/tasks/tasks.service";
-import { TaskMarkdownPreview } from "./TaskMarkdownPreview";
 import { TaskRowMenu, type TaskRowMenuHandle } from "./TaskRowMenu";
 import { TaskRowMeta } from "./TaskRowMeta";
-import { TaskTitleEditor } from "./TaskTitleEditor";
+import { TaskRowTitle } from "./TaskRowTitle";
 import {
   STATUS_META,
   TaskStatusIcon,
   statusColorClass,
 } from "./TaskStatusIcon";
-import { isDoneStatus } from "./taskFormat";
 
-import { handleMoveKey, handleRowKeyDown } from "./taskRowKeys";
+import { handleRowKeyDown } from "./taskRowKeys";
 import { useTaskTree, type DropKind } from "./TaskTreeContext";
 import { createRowSwipe } from "./createRowSwipe";
 import { rowSwipeClass, TaskRowSwipeBack } from "./TaskRowSwipeBack";
@@ -103,52 +101,35 @@ const chevronClass = css({
   color: "fg.subtle",
   "& svg": { transitionProperty: "transform", transitionDuration: "fast" },
   "&[data-expanded=true] svg": { transform: "rotate(90deg)" },
-  "[role=tree]:has([role=treeitem][aria-expanded]) &": {
-    "&:disabled": { display: "inline-flex", visibility: "hidden" },
-  },
 });
 
-// The title takes the whole width. The line under it has fixed due and time
-// slots, so they sit at the same place in every row.
+// The title, then one metadata line. An editor taller than the title hangs over
+// the rows below on a panel, and the line moves down with it, out of the flow.
 const contentClass = css({
+  position: "relative",
   flex: "1",
   minW: "0",
-  display: "grid",
-  gridTemplateColumns: {
-    base: "minmax(0, 1fr) 4.5rem 2.75rem",
-    md: "minmax(0, 1fr) 5rem 3.25rem",
-  },
-  alignItems: "baseline",
-  alignContent: "center",
+  display: "flex",
+  flexDirection: "column",
+  justifyContent: "center",
   minH: { base: "11", md: "auto" },
   py: { base: "1", md: "0" },
-  columnGap: { base: "1.5", md: "3" },
-  rowGap: "0",
-});
-
-// The preview and the editor share one cell, so editing keeps its size.
-const titleCellClass = css({
-  gridColumn: "1 / -1",
-  gridRow: "1",
-  position: "relative",
-  display: "grid",
-  minW: "0",
-  "& > *": { gridArea: "1 / 1", minW: "0" },
-});
-
-const titleClass = css({
-  py: { base: "0", md: "0.5" },
-  fontSize: { base: "md", md: "sm" },
-  lineHeight: { base: "1.375rem", md: "1.25rem" },
-  color: "fg.default",
-  cursor: "text",
-  overflowWrap: "anywhere",
-  transitionProperty: "color",
-  transitionDuration: "fast",
-  "& p": { m: "0" },
-  "&[data-done=true]": { color: "fg.muted" },
-  "&[data-status=cancelled]": { textDecoration: "line-through" },
-  "&[data-editing=true]": { visibility: "hidden" },
+  "&[data-grown]::before": {
+    content: '""',
+    position: "absolute",
+    zIndex: 1,
+    insetX: "-1",
+    top: "-1",
+    bottom: "calc(-1 * token(spacing.1) - var(--grow))",
+    bg: "bg.default",
+    borderRadius: "l2",
+    boxShadow: "lg",
+  },
+  "&[data-grown] > [data-part=meta]": {
+    position: "relative",
+    zIndex: 2,
+    transform: "translateY(var(--grow))",
+  },
 });
 
 const dropKindFromPointer = (
@@ -174,9 +155,9 @@ export const TaskRow = (props: Props) => {
     return state?.taskId === props.task.id ? state : null;
   });
   const isEditing = () => edit() !== null;
+  const [grow, setGrow] = createSignal(0);
   const isActive = () => ctx.activeTaskId() === props.task.id;
   const expanded = () => ctx.expandedIds().has(props.task.id);
-  const done = () => isDoneStatus(props.task.status);
   const dropKind = () => {
     const drop = ctx.activeDrop();
     return drop?.taskId === props.task.id ? drop.kind : undefined;
@@ -211,7 +192,7 @@ export const TaskRow = (props: Props) => {
     event.dataTransfer?.getData("text/plain")?.trim() || null;
 
   return (
-    <div class={rowSwipeClass}>
+    <div class={rowSwipeClass} data-editing={isEditing() ? "true" : undefined}>
       <TaskRowSwipeBack dx={swipe.dx()} armed={swipe.armed()} />
       <div
         ref={rowRef}
@@ -321,47 +302,12 @@ export const TaskRow = (props: Props) => {
           <TaskStatusIcon status={props.task.status} />
         </button>
 
-        <div class={contentClass}>
-          <div class={titleCellClass}>
-            <TaskMarkdownPreview
-              class={titleClass}
-              data-done={done() ? "true" : "false"}
-              data-status={props.task.status}
-              data-editing={isEditing() ? "true" : undefined}
-              markdown={props.task.description}
-              onClick={() => {
-                ctx.activate(props.task.id);
-                if (usesTaskSheet()) ctx.openSheet(props.task);
-                else ctx.openInlineEdit(props.task);
-              }}
-            />
-            <Show when={edit()}>
-              {(state) => (
-                <TaskTitleEditor
-                  class={titleClass}
-                  value={state().value}
-                  disabled={state().saving}
-                  testId={`task-inline-input-${props.task.id}`}
-                  onInput={(value) => ctx.inlineEditChange(value)}
-                  onBlur={() => {
-                    // Read the memo, not the Show accessor: blur also fires on unmount.
-                    if (edit() && !edit()!.saving) ctx.inlineEditSubmit();
-                  }}
-                  onKeyDown={(event) => {
-                    if (handleMoveKey(event, props.task, ctx)) return;
-                    if (event.isComposing) return;
-                    if (event.key === "Enter" && !event.shiftKey) {
-                      ctx.inlineEditSubmit();
-                    } else if (event.key === "Escape") {
-                      event.preventDefault();
-                      ctx.inlineEditCancel();
-                    }
-                  }}
-                />
-              )}
-            </Show>
-          </div>
-
+        <div
+          class={contentClass}
+          style={{ "--grow": `${grow()}px` }}
+          data-grown={grow() > 0 ? "" : undefined}
+        >
+          <TaskRowTitle task={props.task} edit={edit()} onGrow={setGrow} />
           <TaskRowMeta
             task={props.task}
             todayKey={ctx.todayKey()}

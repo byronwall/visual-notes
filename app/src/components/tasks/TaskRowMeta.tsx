@@ -2,8 +2,18 @@ import { A } from "@solidjs/router";
 import { For, Show } from "solid-js";
 import { css } from "styled-system/css";
 import type { TaskItem } from "~/services/tasks/tasks.service";
-import { formatDue, formatDuration, isDoneStatus } from "./taskFormat";
+import {
+  formatDue,
+  formatDuration,
+  isDoneStatus,
+  taskLinks,
+} from "./taskFormat";
 import { useTaskTree } from "./TaskTreeContext";
+
+// Enter and Space act on the chip or tag, not on the row behind it.
+const keepKeys = (event: KeyboardEvent) => {
+  if (event.key === "Enter" || event.key === " ") event.stopPropagation();
+};
 
 type Props = {
   task: TaskItem;
@@ -33,51 +43,43 @@ const tagClass = css({
   _focusVisible: { outline: "2px solid token(colors.border.focus)" },
 });
 
-// The line under the title. The row's grid owns the columns: tags and links,
-// then a due slot and a time slot that line up from row to row.
-const cellClass = css({
-  gridRow: "2",
-  minW: "0",
-  fontSize: "xs",
-  lineHeight: { base: "1rem", md: "1.25rem" },
-  color: "fg.muted",
-  fontVariantNumeric: "tabular-nums",
-  _empty: { display: "none" },
-});
-
-const subLineClass = css({
+// The line under the title: due, tags, estimate, links. It wraps only when a
+// narrow screen cannot hold them all.
+const lineClass = css({
   display: "flex",
   flexWrap: "wrap",
-  alignItems: "baseline",
+  alignItems: "center",
   columnGap: { base: "2", md: "3" },
-  // Tags take the slots that this row leaves empty.
-  gridColumn: "1 / -1",
-  "&[data-before=due]": { gridColumn: "1" },
-  "&[data-before=time]": { gridColumn: "1 / 3" },
+  minW: "0",
+  fontSize: "xs",
+  lineHeight: "1.25rem",
+  color: "fg.muted",
+  fontVariantNumeric: "tabular-nums",
+});
+
+const chipClass = css({
+  position: "relative",
+  px: "1.5",
+  borderWidth: "1px",
+  borderColor: "border",
+  borderRadius: "l1",
+  lineHeight: "1rem",
+  whiteSpace: "nowrap",
+  _after: { content: '""', position: "absolute", insetX: "0", insetY: "-1" },
+  _hover: { color: "fg.link", borderColor: "currentColor" },
+  _focusVisible: { outline: "2px solid token(colors.border.focus)" },
 });
 
 const dueClass = css({
-  gridColumn: "2",
-  textAlign: "right",
   whiteSpace: "nowrap",
   "&[data-tone=overdue]": { color: "red.11", fontWeight: "medium" },
   "&[data-tone=today]": { color: "amber.11", fontWeight: "medium" },
   "&[data-tone=done]": { color: "fg.subtle" },
 });
 
-const durationClass = css({
-  gridColumn: "3",
-  textAlign: "right",
-  whiteSpace: "nowrap",
-  color: "fg.subtle",
-});
+const durationClass = css({ whiteSpace: "nowrap", color: "fg.subtle" });
 
-const errorClass = css({
-  gridColumn: "1 / -1",
-  gridRow: "3",
-  fontSize: "xs",
-  color: "red.11",
-});
+const errorClass = css({ fontSize: "xs", color: "red.11" });
 
 export const TaskRowMeta = (props: Props) => {
   const ctx = useTaskTree();
@@ -89,22 +91,33 @@ export const TaskRowMeta = (props: Props) => {
           isDoneStatus(props.task.status),
         )
       : null;
+  const links = () => taskLinks(props.task.meta);
   return (
     <>
       <Show
         when={
+          due() ||
+          props.task.durationMinutes ||
           props.childProgress.total > 0 ||
           props.task.tags.length > 0 ||
+          links().length > 0 ||
           props.task.pathways?.length ||
           props.task.source
         }
       >
-        <span
-          class={`${cellClass} ${subLineClass}`}
-          data-before={
-            due() ? "due" : props.task.durationMinutes ? "time" : undefined
-          }
-        >
+        <span class={lineClass} data-part="meta">
+          <Show when={due()}>
+            {(info) => (
+              <span
+                class={dueClass}
+                data-tone={info().tone}
+                title={info().absolute}
+                data-testid={`task-due-${props.task.id}`}
+              >
+                {info().label}
+              </span>
+            )}
+          </Show>
           <Show when={props.childProgress.total > 0}>
             <span
               title={`${props.childProgress.done} of ${props.childProgress.total} subtasks done`}
@@ -129,13 +142,31 @@ export const TaskRowMeta = (props: Props) => {
                   ctx.toggleTagFilter(tag);
                 }}
                 // Keep Enter and Space here; the page maps them to the row.
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" || event.key === " ")
-                    event.stopPropagation();
-                }}
+                onKeyDown={keepKeys}
               >
                 #{tag}
               </button>
+            )}
+          </For>
+          <Show when={props.task.durationMinutes}>
+            {(minutes) => (
+              <span class={durationClass}>{formatDuration(minutes())}</span>
+            )}
+          </Show>
+          <For each={links()}>
+            {(link) => (
+              <a
+                class={chipClass}
+                href={link.href}
+                // Web pages open beside the list; mail links hand off in place.
+                target={/^http/i.test(link.href) ? "_blank" : undefined}
+                rel="noopener noreferrer"
+                title={link.href}
+                onClick={(event) => event.stopPropagation()}
+                onKeyDown={keepKeys}
+              >
+                {link.label}
+              </a>
             )}
           </For>
           {/* Exported from a pathway: a way back to the map's Next steps. */}
@@ -164,19 +195,6 @@ export const TaskRowMeta = (props: Props) => {
           </Show>
         </span>
       </Show>
-      <span
-        class={`${cellClass} ${dueClass}`}
-        data-tone={due()?.tone}
-        title={due()?.absolute}
-        data-testid={`task-due-${props.task.id}`}
-      >
-        {due()?.label ?? ""}
-      </span>
-      <span class={`${cellClass} ${durationClass}`}>
-        {props.task.durationMinutes
-          ? formatDuration(props.task.durationMinutes)
-          : ""}
-      </span>
       <Show when={props.error}>
         {(error) => <span class={errorClass}>{error()}</span>}
       </Show>
