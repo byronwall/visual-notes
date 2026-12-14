@@ -110,7 +110,7 @@ Keep this file current when adding an action or a tool. A new action is either c
 | ------------------------------ | ------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | `fetchTaskLists`               | `tasks_list_lists`  |                                                                                                                    |
 | `fetchTaskTree`                | `tasks_query`       | Filters instead of a whole tree; `sort: "now"` gives the page's all-tasks order (both call `sortNow`)              |
-| `createTask`                   | `tasks_create`      | Or a `- [ ]` line in a note                                                                                        |
+| `createTask`                   | `tasks_create`      | `noteId` also adds a task block to that note; a `- [ ]` line is only a checkbox                                    |
 | `updateTask`                   | `tasks_update`      | Titles over 100 characters and importance over the caps (3 urgent, 10 high open) are refused; the page has no caps |
 | `moveTask`, `moveTaskToList`   | `tasks_move`        |                                                                                                                    |
 | `createTaskList`               | `tasks_create_list` |                                                                                                                    |

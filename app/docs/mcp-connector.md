@@ -6,7 +6,7 @@ The server is built per request in `server/mcp/tools.ts`, which makes one regist
 
 ## Rules
 
-- **Agents can edit any note.** `Doc.originalSource = "chatgpt"` marks a note an agent created, and tools report it as `createdBy: "agent" | "user"`. It does not limit edits. Agents can change the body, title, or path of any note, restore its versions, embed a collection view in it, and change the text of its task lines. The server instructions tell agents to edit a note the user wrote only when the user asked or the edit plainly serves the request, to prefer `notes_edit_blocks`, and to keep the user's wording. Every edit snapshots a `DocRevision` first, so the user can restore the earlier version from the note page. `notes_propose_edits` is for changes the user wants to review first: the user accepts each one in the editor (see [Inbox](#inbox) and [agent-inbox.md](agent-inbox.md)).
+- **Agents can edit any note.** `Doc.originalSource = "chatgpt"` marks a note an agent created, and tools report it as `createdBy: "agent" | "user"`. It does not limit edits. Agents can change the body, title, or path of any note, restore its versions, embed a collection view in it, and change the text of its task blocks. The server instructions tell agents to edit a note the user wrote only when the user asked or the edit plainly serves the request, to prefer `notes_edit_blocks`, and to keep the user's wording. Every edit snapshots a `DocRevision` first, so the user can restore the earlier version from the note page. `notes_propose_edits` is for changes the user wants to review first: the user accepts each one in the editor (see [Inbox](#inbox) and [agent-inbox.md](agent-inbox.md)).
 - **Metadata is open.** Task status, dates, and tags, collection values, event decisions, and note `meta` can change on any record, including the user's.
 - **Deleting stays with the user**, and so do leaving research comments (agents resolve them) and layout choices (column widths, manual order, calendar settings). Agents cancel a task or a show, hide research cards (undoably), or remove a note from a collection instead.
 - **Every write is visible.** It logs an `ActionEvent` with `actorType = "chatgpt"` (shown "via <client name>" in the activity timeline), and publishes a live update so open tabs refresh (see [Live updates](#live-updates)).
@@ -87,7 +87,7 @@ The SDK checks arguments against the schema before a tool's callback runs. `hand
 
 ### Note context
 
-What surrounds a note, read from the same views the note page and Tags page use (`server/notes/note-links.ts`, `note-views.ts`, `note-revisions.ts`, `note-meta.ts`). Open task lines in notes are `tasks_query` with `inNotes: true`.
+What surrounds a note, read from the same views the note page and Tags page use (`server/notes/note-links.ts`, `note-views.ts`, `note-revisions.ts`, `note-meta.ts`). Open tasks in notes are `tasks_query` with `inNotes: true`.
 
 | Tool                     | Kind  | Notes                                                                                |
 | ------------------------ | ----- | ------------------------------------------------------------------------------------ |
@@ -132,7 +132,7 @@ Writes log `research.*` events. Leaving comments stays with the user; the board'
 
 A task has a short `title` and optional `notes`. A title over 100 characters is refused, and the refusal shows a title-plus-notes example. `importance` is `normal`, `high` or `urgent`. A write that would leave more than 3 open urgent or 10 open high tasks in the whole app is refused and names the open ones (the caps are provisional, and they count tasks the user raised too). `sort: "now"` uses `sortNow` in `services/tasks/rank-now.ts`, the same function as the Tasks page: urgent; overdue; due today; high; due in the next 7 days; then the rest by due date and age. Today is the day in `America/Indiana/Indianapolis`.
 
-Agents can change any task, including the text of a task line in a note the user wrote. Agents set `cancelled` instead of deleting. A list named by a name several lists share is refused with their ids. Writes log `task.*` and `task_list.*` events. The Tasks page's own edits are not logged.
+Agents can change any task, including the text of a task block in a note the user wrote. `tasks_create` with `noteId` also adds the task to the end of that note as a task block, through the note write path (one revision). Agents set `cancelled` instead of deleting. A list named by a name several lists share is refused with their ids. Writes log `task.*` and `task_list.*` events. The Tasks page's own edits are not logged.
 
 ### Pathways
 
@@ -270,7 +270,8 @@ Writes log `annotation.*` events (shown under Notes in the activity filter) and 
 | Markdown                                               | Becomes                                                                                                                                                         |
 | ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | ` ^a1B2c3D4e5` at the end of a block (read only)       | The block id for `notes_edit_blocks`. Code blocks and tables have it on the next line. Agents never send these.                                                 |
-| `- [ ] text` / `- [x] text` (top level)                | A task line backed by a `TaskItem` in the Inbox list. Rewriting a line keeps its task (same block id, else same text), and the checkbox sets the task's status. |
+| `{{task:taskId}} text` on its own line                  | A task block backed by that `TaskItem`. The text is the task title; status lives on the task. A new line for a missing task is refused. `notes_get` lists each one under `tasks`. `{{task}} text` (no id) makes a new Inbox task; the server writes the feedback task this way. |
+| `- [ ] text` / `- [x] text` (top level)                | A plain checkbox, not a task. A checkbox written over a task block (same block id, else same text) keeps that task, and its checkbox sets the task's status. The write result says how to make a task (`tasks_create` with `noteId`). |
 | `[[Label\|noteId]]`, `[[Label\|noteId#blockId]]`       | A note link (and a `DocLink` backlink). New links to missing notes are refused.                                                                                 |
 | `#tag` (starting with a letter)                        | A tag on that block. `#42` stays text.                                                                                                                          |
 | `{{collection-view:viewId}}` on its own line           | An embedded collection view. `notes_get` names each one under `embeds`.                                                                                         |

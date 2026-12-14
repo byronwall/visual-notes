@@ -24,7 +24,7 @@ export const NOTE_INSTRUCTIONS = [
   "Edit: notes_get ends each block with a ` ^blockId` tag (on the next line for code blocks and tables). Use notes_edit_blocks with those ids to change only those blocks. Never send ^id tags back.",
   "Files: to put a file the user gave you (PDF, spreadsheet, document, zip, image, ...) on a note, call notes_attach_file with it in files and the note's id; it works on any note, the user's included, and only adds a block. Without a note id it returns markdown like [report.pdf](/api/doc-files/…) to place on its own line in notes_create, notes_append, or notes_edit_blocks. notes_get lists a note's attachments with a url that downloads each one.",
   "Images: notes_upload_image stores an image (a file the user gave you, base64 data, or a public url the server downloads) and returns markdown like ![alt](/api/doc-images/…). Inline data:image urls in note markdown are stored the same way. Other image urls stay as links to that site. Prefer file or url over base64: a cut-off image is refused and nothing is changed, so the previous image stays. Check the returned width and height before telling the user an image was saved.",
-  "Markdown, both ways: [[Label|noteId]] or [[Label|noteId#blockId]] links a note (it must exist); #tag (starting with a letter) tags a block; a top-level `- [ ] task` / `- [x] task` line is a real task in the Inbox whose checkbox sets its status, so write one per commitment and put a procedure's steps in a numbered list under it (each write returns the note's tasks with ids; set a due day with tasks_update); `{{collection-view:viewId}}` on its own line is an embedded table, so keep it in place. Write \\# or \\[ for a literal character.",
+  "Markdown, both ways: [[Label|noteId]] or [[Label|noteId#blockId]] links a note (it must exist); #tag (starting with a letter) tags a block; a top-level `- [ ] item` / `- [x] item` line is a plain checkbox, not a task; `{{task:taskId}} title` on its own line is a real task, so keep it in place (notes_get lists the note's tasks; change one with tasks_update). To add a task to a note, call tasks_create with noteId, one task per commitment, with a procedure's steps in a numbered list; `{{collection-view:viewId}}` on its own line is an embedded table, so keep it in place. Write \\# or \\[ for a literal character.",
 ].join("\n");
 
 const markdownArg = z
@@ -128,7 +128,7 @@ export function registerNoteTools(tools: ToolRegistrar): void {
     "notes_get",
     {
       title: "Get notes",
-      description: `Full markdown for up to ${MAX_NOTES_PER_GET} notes by id, with a ^id tag on each block for notes_edit_blocks, plus meta, collection values, and embeds. recordings lists the note's audio with each transcript's title, summary, tasks, and cleaned text by timestamped section. Ids that don't exist come back under missing.`,
+      description: `Full markdown for up to ${MAX_NOTES_PER_GET} notes by id, with a ^id tag on each block for notes_edit_blocks, plus meta, collection values, embeds, and the tasks in the note. recordings lists the note's audio with each transcript's title, summary, tasks, and cleaned text by timestamped section. Ids that don't exist come back under missing.`,
       input: {
         ids: z.array(z.string().min(1)).min(1).max(MAX_NOTES_PER_GET),
       },
