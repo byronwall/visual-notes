@@ -294,7 +294,7 @@ describe.skipIf(!enabled)("task tools (database)", () => {
     expect(made.error).toBe(false);
     expect(made.json).toMatchObject({
       title: "Call Will about the roof",
-      list: "Inbox",
+      source: "note",
       note: { id: note.id },
     });
     const doc = await prisma().doc.findUniqueOrThrow({
