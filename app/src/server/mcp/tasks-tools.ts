@@ -174,7 +174,7 @@ async function labelProblem(names: string[]): Promise<string | null> {
         .map((l) => (l.meaning ? `${l.name} (${l.meaning})` : l.name))
         .join("; ")
     : "none yet";
-  return `${unknown.length === 1 ? "label" : "labels"} ${unknown.map((n) => `"${n}"`).join(", ")} ${unknown.length === 1 ? "is" : "are"} not on the user's list. Use only these labels: ${listed}. If none fits, leave it off and call feedback_submit (kind "missing", tool "tasks_create") with the label you want and why, so the user can add it.`;
+  return `${unknown.length === 1 ? "label" : "labels"} ${unknown.map((n) => `"${n}"`).join(", ")} ${unknown.length === 1 ? "is" : "are"} not on the user's list. Use only these labels: ${listed}. If none fits, leave it off and call feedback_submit (kind "missing") with the label you want and why, so the user can add it.`;
 }
 
 const taskView = (ctx: ConnectorContext, task: store.TaskRow) => ({

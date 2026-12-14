@@ -154,6 +154,8 @@ export const TaskLabelEditor = (props: Props) => {
     else void run(() => runDelete({ id: change.label.id }));
   };
 
+  let doneRef: HTMLButtonElement | undefined;
+
   const onKey = (event: KeyboardEvent) => {
     if (event.key === "Enter") (event.currentTarget as HTMLElement).blur();
   };
@@ -170,6 +172,22 @@ export const TaskLabelEditor = (props: Props) => {
       maxW="44rem"
       phoneSheet
       closeOnInteractOutside={false}
+      // A name field would open the phone keyboard on arrival.
+      initialFocusEl={() => doneRef ?? null}
+      footer={
+        <Button
+          ref={doneRef}
+          size="sm"
+          variant="solid"
+          data-testid="task-label-editor-done"
+          onClick={() => {
+            setPending(null);
+            props.onOpenChange(false);
+          }}
+        >
+          Done
+        </Button>
+      }
     >
       <RowList class={colsClass} data-testid="task-label-editor">
         <For each={props.labels}>

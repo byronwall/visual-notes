@@ -137,7 +137,8 @@ export const TaskLabelSelector = (props: Props) => {
               <Popover.Content
                 zIndex="popover"
                 w="full"
-                maxW="full"
+                // Room for the group buttons when the trigger is narrow.
+                minW="17rem"
                 maxH="calc(100dvh - 7.5rem)"
                 p="1"
                 display="flex"
