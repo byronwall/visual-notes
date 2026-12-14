@@ -13,6 +13,7 @@ import {
 const task = (id: string, sortOrder: number, overrides: Partial<TaskItem> = {}): TaskItem => ({
   id,
   listId: "l",
+  createdVia: "ui",
   title: id,
   notes: null,
   importance: "normal",

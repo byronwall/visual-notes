@@ -1,23 +1,23 @@
 import { ChevronDownIcon } from "lucide-solid";
-import { createMemo, createSignal, type JSX } from "solid-js";
+import { createSignal, type JSX } from "solid-js";
 import { Portal } from "solid-js/web";
 import { css } from "styled-system/css";
 import { Button } from "~/components/ui/button";
-import { ConfirmDialog } from "~/components/ui/confirm-dialog";
 import * as Popover from "~/components/ui/popover";
-import type { TaskListItem } from "~/services/tasks/tasks.service";
-import { getDisplayName, TaskListPanel } from "./TaskListPanel";
+import type { TaskLabel } from "~/services/tasks/tasks.service";
+import { TaskLabelPanel } from "./TaskLabelPanel";
+import type { TaskGroupBy } from "./taskGroups";
 
 type Props = {
-  lists: TaskListItem[];
-  selectedListId: string | null;
-  /** Open-task count for the selected list, which is known client-side. */
-  selectedOpenCount: number | null;
-  onSelect: (id: string | null) => void;
-  onCreate: (name: string) => Promise<void>;
-  onRename: (list: TaskListItem, nextName: string) => void;
-  onDelete: (list: TaskListItem) => Promise<void>;
-  /** Phone-only content at the end of the list switcher row. */
+  labels: TaskLabel[];
+  counts: Map<string, number>;
+  total: number;
+  selected: string | null;
+  onSelect: (label: string | null) => void;
+  onEdit: () => void;
+  groupBy: TaskGroupBy;
+  onGroupBy: (by: TaskGroupBy) => void;
+  /** Phone-only content at the end of the switcher row. */
   phoneTrailing?: JSX.Element;
 };
 
@@ -48,44 +48,40 @@ const triggerCountClass = css({
   fontVariantNumeric: "tabular-nums",
 });
 
-export const TaskListSelector = (props: Props) => {
-  const [pendingDelete, setPendingDelete] = createSignal<TaskListItem | null>(
-    null,
-  );
+/** The label filter: a column on desktop, a switcher popover on phones. */
+export const TaskLabelSelector = (props: Props) => {
   const [sheetOpen, setSheetOpen] = createSignal(false);
 
-  const selectedList = createMemo(() =>
-    props.lists.find((list) => list.id === props.selectedListId),
-  );
-  const selectedCount = () =>
-    props.selectedOpenCount ?? selectedList()?.taskCount ?? 0;
+  const count = () =>
+    props.selected ? (props.counts.get(props.selected) ?? 0) : props.total;
 
   const panel = (touch: boolean) => (
-    <TaskListPanel
-      lists={props.lists}
-      selectedListId={props.selectedListId}
-      selectedOpenCount={props.selectedOpenCount}
+    <TaskLabelPanel
+      labels={props.labels}
+      counts={props.counts}
+      total={props.total}
+      selected={props.selected}
       touch={touch}
-      onSelect={(id) => {
+      onSelect={(label) => {
         setSheetOpen(false);
-        props.onSelect(id);
+        props.onSelect(label);
       }}
-      onCreate={(name) => {
+      onEdit={() => {
         setSheetOpen(false);
-        void props.onCreate(name);
+        props.onEdit();
       }}
-      onRename={props.onRename}
-      onDelete={(list) => {
+      groupBy={props.groupBy}
+      onGroupBy={(by) => {
         setSheetOpen(false);
-        setPendingDelete(list);
+        props.onGroupBy(by);
       }}
     />
   );
 
   return (
     <nav
-      aria-label="Task lists"
-      data-testid="task-lists-nav"
+      aria-label="Task labels"
+      data-testid="task-labels-nav"
       class={css({ display: "flex", flexDirection: "column", minH: "0" })}
     >
       <div
@@ -121,18 +117,16 @@ export const TaskListSelector = (props: Props) => {
                 {...triggerProps}
                 class={triggerClass}
                 variant="plain"
-                data-testid="task-list-switcher"
+                data-testid="task-label-switcher"
               >
                 <span class={triggerNameClass}>
-                  {selectedList()
-                    ? getDisplayName(selectedList()!)
-                    : "All tasks"}
+                  {props.selected ? `#${props.selected}` : "All tasks"}
                 </span>
                 <span
                   class={triggerCountClass}
-                  data-testid="task-list-switcher-count"
+                  data-testid="task-label-switcher-count"
                 >
-                  {selectedCount() > 0 ? selectedCount() : ""}
+                  {count() > 0 ? count() : ""}
                 </span>
                 <ChevronDownIcon size={16} />
               </Button>
@@ -149,8 +143,8 @@ export const TaskListSelector = (props: Props) => {
                 display="flex"
                 flexDirection="column"
                 overflow="hidden"
-                aria-label="Task lists"
-                data-testid="task-list-sheet"
+                aria-label="Task labels"
+                data-testid="task-label-sheet"
               >
                 {panel(true)}
               </Popover.Content>
@@ -159,26 +153,6 @@ export const TaskListSelector = (props: Props) => {
         </Popover.Root>
         {props.phoneTrailing}
       </div>
-
-      <ConfirmDialog
-        open={!!pendingDelete()}
-        onOpenChange={(open) => {
-          if (!open) setPendingDelete(null);
-        }}
-        title="Delete task list?"
-        description={
-          pendingDelete()
-            ? `Delete "${getDisplayName(pendingDelete()!)}" and all of its tasks? This cannot be undone.`
-            : "Delete this task list? This cannot be undone."
-        }
-        confirmLabel="Delete list"
-        onConfirm={() => {
-          const list = pendingDelete();
-          if (!list) return;
-          void props.onDelete(list);
-          setPendingDelete(null);
-        }}
-      />
     </nav>
   );
 };

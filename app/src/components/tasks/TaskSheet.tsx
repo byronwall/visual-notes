@@ -9,7 +9,6 @@ import { IconButton } from "~/components/ui/icon-button";
 import { Textarea } from "~/components/ui/textarea";
 import type { TaskItem } from "~/services/tasks/tasks.service";
 import { TaskMarkdownPreview } from "./TaskMarkdownPreview";
-import { TaskSheetLists } from "./TaskSheetLists";
 import { TaskSheetMain } from "./TaskSheetMain";
 import { TaskSheetSubtask } from "./TaskSheetSubtask";
 import { useTaskTree } from "./TaskTreeContext";
@@ -50,7 +49,7 @@ const notesClass = css({
 
 const SheetBody = (props: { task: TaskItem }) => {
   const ctx = useTaskTree();
-  const [view, setView] = createSignal<"main" | "subtask" | "lists">("main");
+  const [view, setView] = createSignal<"main" | "subtask">("main");
   const [title, setTitle] = createSignal("");
 
   createEffect(() => setTitle(props.task.title));
@@ -117,9 +116,6 @@ const SheetBody = (props: { task: TaskItem }) => {
       </Show>
 
       <Switch>
-        <Match when={view() === "lists"}>
-          <TaskSheetLists task={props.task} onBack={() => setView("main")} />
-        </Match>
         <Match when={view() === "subtask"}>
           <TaskSheetSubtask task={props.task} onBack={() => setView("main")} />
         </Match>
@@ -127,7 +123,6 @@ const SheetBody = (props: { task: TaskItem }) => {
           <TaskSheetMain
             task={props.task}
             onShowSubtask={() => setView("subtask")}
-            onShowLists={() => setView("lists")}
           />
           <div class={css({ mt: "3" })}>
             <TaskRequests taskId={props.task.id} />

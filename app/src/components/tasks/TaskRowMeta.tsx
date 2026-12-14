@@ -114,7 +114,6 @@ export const TaskRowMeta = (props: Props) => {
       <Show
         when={
           props.task.importance !== "normal" ||
-          ctx.listChip(props.task) ||
           props.task.notes ||
           due() ||
           props.task.durationMinutes ||
@@ -154,23 +153,6 @@ export const TaskRowMeta = (props: Props) => {
             >
               {props.childProgress.done}/{props.childProgress.total}
             </span>
-          </Show>
-          <Show when={ctx.listChip(props.task)}>
-            {(list) => (
-              <button
-                type="button"
-                class={tagClass}
-                title={`Show only ${list().name}`}
-                data-testid={`task-list-chip-${props.task.id}`}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  ctx.filterList(list().id);
-                }}
-                onKeyDown={keepKeys}
-              >
-                {list().name}
-              </button>
-            )}
           </Show>
           <For each={props.task.tags}>
             {(tag) => (

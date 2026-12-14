@@ -345,8 +345,6 @@ export const TaskRow = (props: Props) => {
             }
           }}
           onDelete={() => ctx.deleteTask(props.task)}
-          otherLists={ctx.otherLists(props.task)}
-          onMoveToList={(listId) => ctx.moveToList(props.task, listId)}
         />
       </div>
     </div>
