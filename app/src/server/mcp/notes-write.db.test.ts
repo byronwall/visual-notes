@@ -91,6 +91,22 @@ describe.skipIf(!enabled)("connector note writes (database)", () => {
     expect((await read(note.id)).markdown).toMatch(/^- \[ \] Brand new/m);
   });
 
+  it("keeps a task block's links, tags, and hard breaks when another block is edited", async () => {
+    const target = await create("Bob's note");
+    const note = await create(`Intro\n\n{{task}} Call [[Bob|${target.id}]] about #budget<br>soon`);
+    const blockId = (await read(note.id)).markdown.match(/^Intro \^(\w+)/m)![1];
+    const stored = async () => ((await prisma().doc.findUniqueOrThrow({ where: { id: note.id } })).content as any).content[1];
+    const before = await stored();
+    expect(before.content.map((n: any) => n.type)).toEqual(["text", "noteLink", "text", "tag", "hardBreak", "text"]);
+
+    await editNote(ctx, { id: note.id, edits: [{ op: "replace", blockId, markdown: "Intro, edited" }] });
+    expect((await stored()).content).toEqual(before.content);
+
+    // The next full rewrite keeps the line whole.
+    await updateNote(ctx, { id: note.id, markdown: (await read(note.id)).markdown });
+    expect((await stored()).content.map((n: any) => n.type)).toEqual(before.content.map((n: any) => n.type));
+  });
+
   it("refuses a {{task:id}} line for a task that does not exist, and fills a bare one from the task", async () => {
     await expect(create("{{task:not_a_task_id}}")).rejects.toThrow(/names a task that does not exist/);
     const source = await create("{{task}} Call Will");

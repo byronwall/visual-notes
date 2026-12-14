@@ -88,8 +88,9 @@ export async function resolveTaskRefs(doc: NoteDoc): Promise<NoteDoc> {
     if (node.type === "taskRef" && node.attrs?.taskId) {
       const row = byId.get(String(node.attrs.taskId));
       if (!row) return node;
-      const currentText = (node.content ?? []).map((c) => c.text ?? "").join("");
-      const renamed = row.title.trim() && row.title !== currentText;
+      // Same text the index copies into the title, so a block with links,
+      // tags, or hard breaks keeps its content unless the task was renamed.
+      const renamed = row.title.trim() && row.title !== taskText(node);
       return {
         ...node,
         attrs: { ...node.attrs, status: row.status },
