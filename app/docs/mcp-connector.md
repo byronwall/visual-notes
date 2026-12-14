@@ -276,7 +276,7 @@ Writes log `annotation.*` events (shown under Notes in the activity filter) and 
 | `#tag` (starting with a letter)                        | A tag on that block. `#42` stays text.                                                                                                                          |
 | `{{collection-view:viewId}}` on its own line           | An embedded collection view. `notes_get` names each one under `embeds`.                                                                                         |
 | `[name](/api/doc-files/<hash>/<name>)` on its own line | A file attachment card. The file must already be stored (`notes_attach_file`). `notes_get` lists each one under `attachments`.                                  |
-| `\#`, `\[`, `\]`                                       | The literal character. `toMarkdown` escapes these itself.                                                                                                       |
+| `\#`, `\[`, `\]`, `\<`                                 | The literal character. `toMarkdown` escapes these itself (`\<` before text that looks like an HTML tag).                                                        |
 
 ## Live updates
 
