@@ -82,6 +82,7 @@ describe("fromNoteMarkdown", () => {
         ]),
         task("t3aaaaaa", "task3"),
         task("t8aaaaaa", "task6", [{ type: "text", text: "Line\u2028separator" }]),
+        task("t9aaaaaa", "task7", [{ type: "text", text: "</head> a <div id=\"x\">tag</div> 1 < 2" }]),
         task("t7aaaaaa", "task5", [
           { type: "text", text: "Two" },
           { type: "hardBreak" },

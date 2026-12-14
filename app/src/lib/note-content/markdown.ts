@@ -26,6 +26,8 @@ function escapeText(text: string): string {
     text
       .replace(/([\\`*_[\]])/g, "\\$1")
       .replace(/(^|[\s(])#(?=[A-Za-z])/g, "$1\\#")
+      // Text that looks like an HTML tag stays text instead of markup.
+      .replace(/<(?=[A-Za-z/!?])/g, "\\<")
       // A paragraph that reads like an embed or task placeholder stays text.
       .replace(/^\{\{(collection-view:|task[:}])/, "\\{{$1")
   );
