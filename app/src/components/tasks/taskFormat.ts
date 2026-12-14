@@ -47,12 +47,13 @@ export const addDaysToKey = (key: string, days: number) => {
 const daysBetweenKeys = (fromKey: string, toKey: string) =>
   Math.round((keyToUtc(toKey) - keyToUtc(fromKey)) / DAY_MS);
 
-export const weekdayOfKey = (key: string) => new Date(keyToUtc(key)).getUTCDay();
+export const weekdayOfKey = (key: string) =>
+  new Date(keyToUtc(key)).getUTCDay();
 
 export const formatDue = (
   dueKey: string,
   todayKey: string,
-  done = false
+  done = false,
 ): { label: string; tone: DueTone; absolute: string } => {
   const diff = daysBetweenKeys(todayKey, dueKey);
   const date = new Date(keyToUtc(dueKey));
@@ -117,7 +118,10 @@ export type ListSummary = {
   plannedMinutes: number;
 };
 
-export const summarizeTasks = (tasks: TaskItem[], todayKey: string): ListSummary => {
+export const summarizeTasks = (
+  tasks: TaskItem[],
+  todayKey: string,
+): ListSummary => {
   const summary: ListSummary = {
     open: 0,
     done: 0,
@@ -138,4 +142,43 @@ export const summarizeTasks = (tasks: TaskItem[], todayKey: string): ListSummary
     else if (diff === 0) summary.dueToday += 1;
   }
   return summary;
+};
+
+type EditableFields = Pick<
+  TaskItem,
+  | "title"
+  | "notes"
+  | "importance"
+  | "status"
+  | "dueDate"
+  | "durationMinutes"
+  | "tags"
+  | "meta"
+>;
+
+const sameMeta = (a: TaskItem["meta"], b: TaskItem["meta"]) =>
+  JSON.stringify(Object.entries(a ?? {}).sort()) ===
+  JSON.stringify(Object.entries(b ?? {}).sort());
+
+/**
+ * The fields a form changed from the task as it was when the form opened.
+ * Saving only these keeps what another writer (an agent, another tab)
+ * changed in the other fields meanwhile.
+ */
+export const changedTaskFields = (
+  opened: EditableFields,
+  form: EditableFields,
+): Partial<EditableFields> => {
+  const changed: Partial<EditableFields> = {};
+  if (form.title !== opened.title) changed.title = form.title;
+  if ((form.notes ?? "") !== (opened.notes ?? "")) changed.notes = form.notes;
+  if (form.importance !== opened.importance)
+    changed.importance = form.importance;
+  if (form.status !== opened.status) changed.status = form.status;
+  if (form.dueDate !== opened.dueDate) changed.dueDate = form.dueDate;
+  if (form.durationMinutes !== opened.durationMinutes)
+    changed.durationMinutes = form.durationMinutes;
+  if (form.tags.join("\n") !== opened.tags.join("\n")) changed.tags = form.tags;
+  if (!sameMeta(form.meta, opened.meta)) changed.meta = form.meta;
+  return changed;
 };

@@ -1,6 +1,7 @@
 import { createEffect, createMemo, createSignal, Show } from "solid-js";
 import { TaskRequests } from "~/components/annotations/TaskRequests";
 import { ChevronDownIcon, ChevronRightIcon } from "lucide-solid";
+import { css } from "styled-system/css";
 import { Grid, HStack, Stack } from "styled-system/jsx";
 import { Button } from "~/components/ui/button";
 import * as Collapsible from "~/components/ui/collapsible";
@@ -329,6 +330,7 @@ export const TaskEditorDialog = (props: Props) => {
           <Stack gap="1.5">
             <Field.Label>Parent task</Field.Label>
             <SimpleSelect
+              triggerId="task-parent"
               items={parentItems()}
               value={selectedParent()}
               onChange={setSelectedParent}
@@ -406,8 +408,17 @@ export const TaskEditorDialog = (props: Props) => {
           {(taskId) => <TaskRequests taskId={taskId()} />}
         </Show>
 
+        {/* Not Field.ErrorText: that needs a Field.Root around it. */}
         <Show when={error()}>
-          {(message) => <Field.ErrorText>{message()}</Field.ErrorText>}
+          {(message) => (
+            <p
+              role="alert"
+              data-testid="task-edit-error"
+              class={css({ fontSize: "sm", color: "red.11" })}
+            >
+              {message()}
+            </p>
+          )}
         </Show>
       </Stack>
     </SimpleDialog>

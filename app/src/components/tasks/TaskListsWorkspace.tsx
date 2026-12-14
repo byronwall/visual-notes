@@ -21,7 +21,7 @@ import { TaskTreeProvider } from "./TaskTreeContext";
 import { TaskDueFilters } from "./TaskDueFilters";
 import { TaskSheet } from "./TaskSheet";
 import { TaskTagFilter } from "./TaskTagFilter";
-import { summarizeTasks } from "./taskFormat";
+import { changedTaskFields, summarizeTasks } from "./taskFormat";
 import { handleRowKeyDown } from "./taskRowKeys";
 import { isDescendantOf } from "./taskTreeOps";
 
@@ -362,10 +362,12 @@ export const TaskListsWorkspace = () => {
           .taskItems()
           .filter((task) => {
             const editing = editingTask();
-            // A task cannot move under itself or its own subtasks.
+            // A parent must be in the task's own list (All tasks shows every
+            // list), and a task cannot move under itself or its subtasks.
             return (
               !editing ||
-              (task.id !== editing.id &&
+              (task.listId === editing.listId &&
+                task.id !== editing.id &&
                 !isDescendantOf(data.tasksById(), task.id, editing.id))
             );
           })
@@ -381,9 +383,14 @@ export const TaskListsWorkspace = () => {
         onSubmit={async (value) => {
           const task = editingTask();
           if (!task) return;
-          const { parentTaskId, ...fields } = value;
-          actions.patchTask(task.id, fields);
-          await actions.runUpdateTask({ id: task.id, ...fields });
+          const { parentTaskId, ...form } = value;
+          // editingTask is the task as the dialog opened, so an agent's
+          // edits to fields left alone here are kept.
+          const fields = changedTaskFields(task, form);
+          if (Object.keys(fields).length) {
+            actions.patchTask(task.id, fields);
+            await actions.runUpdateTask({ id: task.id, ...fields });
+          }
           if (parentTaskId !== task.parentTaskId) {
             const siblings = data.children().get(parentTaskId) ?? [];
             await actions.runMoveTask({
