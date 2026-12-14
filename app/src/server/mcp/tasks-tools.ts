@@ -45,37 +45,99 @@ const titleProblem = (title: string | undefined, label: string) =>
     ? `${label}title is ${title.trim().length} characters; the limit is ${TITLE_MAX}. Keep the title short and put the rest in notes, for example ${TITLE_EXAMPLE}`
     : null;
 
+type CapState = { importance: TaskImportance; status: string };
+type CapChange = {
+  id?: string;
+  title?: string;
+  before: CapState | null;
+  after: CapState;
+};
+
+const OPEN = new Set<string>(store.OPEN_STATUSES);
+
 /**
- * Refuses a write that would leave more open urgent or high tasks than the
- * caps allow. Counts every open task at that importance, then adds the
- * tasks this write raises (an id already at that level is not counted twice).
+ * A write guard: refuses a write that would leave more open urgent or high
+ * tasks than the caps allow. It judges each task's importance and status
+ * after the whole write, so a batch can lower one task and raise another,
+ * and reopening a closed urgent task counts. A write that raises nothing at
+ * a level is never refused for it. An advisory lock keeps two writes from
+ * both taking the last slot; it holds until the write commits.
  */
-async function importanceCapProblems(
-  changes: { id?: string; importance?: TaskImportance; open: boolean }[],
-): Promise<string[]> {
-  const problems: string[] = [];
-  for (const level of ["urgent", "high"] as const) {
-    const raised = changes.filter((c) => c.importance === level && c.open);
-    if (!raised.length) continue;
-    const ids = raised.flatMap((c) => (c.id ? [c.id] : []));
-    const others = await prisma.taskItem.findMany({
-      where: {
-        importance: level,
-        status: { in: [...store.OPEN_STATUSES] },
-        ...(ids.length ? { id: { notIn: ids } } : {}),
-      },
-      select: { id: true, title: true },
-      orderBy: { createdAt: "asc" },
+export const importanceCapGuard =
+  (
+    updates: { id: string; importance?: TaskImportance; status?: string }[],
+    created?: { importance?: TaskImportance; status?: string },
+  ): store.WriteGuard =>
+  async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('visual-notes:task-importance-caps'))`;
+    // A later update to the same task wins, as it does when the batch runs.
+    const merged = new Map<
+      string,
+      { importance?: TaskImportance; status?: string }
+    >();
+    for (const { id, ...fields } of updates) {
+      const next = { ...merged.get(id) };
+      if (fields.importance) next.importance = fields.importance;
+      if (fields.status) next.status = fields.status;
+      merged.set(id, next);
+    }
+    const ids = [...merged.keys()];
+    const rows = ids.length
+      ? await tx.taskItem.findMany({
+          where: { id: { in: ids } },
+          select: { id: true, title: true, importance: true, status: true },
+        })
+      : [];
+    const changes: CapChange[] = rows.map((row) => {
+      const fields = merged.get(row.id)!;
+      return {
+        id: row.id,
+        title: row.title,
+        before: row,
+        after: {
+          importance: fields.importance ?? row.importance,
+          status: fields.status ?? row.status,
+        },
+      };
     });
-    const cap = IMPORTANCE_CAPS[level];
-    if (others.length + raised.length <= cap) continue;
-    const named = others.map((t) => `"${t.title}" (${t.id})`).join(", ");
-    problems.push(
-      `at most ${cap} open ${level} tasks are allowed, and ${others.length} are open: ${named}. Lower one of them with tasks_update, or use a lower importance.`,
-    );
-  }
-  return problems;
-}
+    if (created)
+      changes.push({
+        before: null,
+        after: {
+          importance: created.importance ?? "normal",
+          status: created.status ?? "waiting",
+        },
+      });
+
+    const problems: string[] = [];
+    for (const level of ["urgent", "high"] as const) {
+      const at = (state: CapState | null) =>
+        !!state && state.importance === level && OPEN.has(state.status);
+      if (!changes.some((c) => at(c.after) && !at(c.before))) continue;
+      const others = await tx.taskItem.findMany({
+        where: {
+          importance: level,
+          status: { in: [...store.OPEN_STATUSES] },
+          ...(ids.length ? { id: { notIn: ids } } : {}),
+        },
+        select: { id: true, title: true },
+        orderBy: { createdAt: "asc" },
+      });
+      const cap = IMPORTANCE_CAPS[level];
+      const after = changes.filter((c) => at(c.after)).length;
+      if (others.length + after <= cap) continue;
+      const open = [
+        ...others,
+        ...changes.filter((c) => at(c.before) && at(c.after)),
+      ];
+      const named = open.map((t) => `"${t.title}" (${t.id})`).join(", ");
+      problems.push(
+        `at most ${cap} open ${level} tasks are allowed, and ${open.length} are open: ${named}. Lower one of them with tasks_update, or use a lower importance.`,
+      );
+    }
+    if (problems.length)
+      throw new ConnectorError("invalid", nothingWritten(problems));
+  };
 
 const statusArg = z.enum(TASK_STATUSES);
 const listArg = z
@@ -245,19 +307,13 @@ export function registerTaskTools(tools: ToolRegistrar): void {
       },
     },
     async ({ list, ...input }) => {
-      const problems = [
-        titleProblem(input.title, ""),
-        ...(await importanceCapProblems([
-          {
-            importance: input.importance,
-            open: !["complete", "cancelled"].includes(input.status ?? ""),
-          },
-        ])),
-      ].filter((p): p is string => !!p);
-      if (problems.length)
-        throw new ConnectorError("invalid", nothingWritten(problems));
+      const long = titleProblem(input.title, "");
+      if (long) throw new ConnectorError("invalid", nothingWritten([long]));
       const target = await resolveList(list);
-      const created = await store.createTask({ ...input, listId: target.id });
+      const created = await store.createTask(
+        { ...input, listId: target.id },
+        importanceCapGuard([], input),
+      );
       await log("task.created", created.id, {
         title: input.title,
         list: target.name,
@@ -308,23 +364,10 @@ export function registerTaskTools(tools: ToolRegistrar): void {
         const long = titleProblem(update.title, `task "${update.id}": `);
         if (long) problems.push(long);
       }
-      if (!problems.length) {
-        problems.push(
-          ...(await importanceCapProblems(
-            updates.map((u) => ({
-              id: u.id,
-              importance: u.importance,
-              open: !["complete", "cancelled"].includes(
-                u.status ?? rows.get(u.id)!.status,
-              ),
-            })),
-          )),
-        );
-      }
       if (problems.length)
         throw new ConnectorError("invalid", nothingWritten(problems));
+      await store.updateTasks(updates, importanceCapGuard(updates));
       for (const update of updates) {
-        await store.updateTask(update);
         await log("task.updated", update.id, {
           title: update.title ?? rows.get(update.id)!.title,
           fieldsChanged: Object.keys(update).filter((key) => key !== "id"),

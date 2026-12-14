@@ -1,5 +1,11 @@
 import { useSearchParams } from "@solidjs/router";
-import { createMemo, createResource, createSignal, onCleanup } from "solid-js";
+import {
+  createMemo,
+  createResource,
+  createSignal,
+  onCleanup,
+  onMount,
+} from "solid-js";
 import { useAppChanges } from "~/features/live-sync/NoteLiveSyncProvider";
 import {
   fetchTaskLists,
@@ -7,13 +13,8 @@ import {
   type TaskItem,
   type TaskListItem,
 } from "~/services/tasks/tasks.service";
-import { isNow, sortNow } from "~/services/tasks/rank-now";
-import {
-  isDoneStatus,
-  matchesDueFilter,
-  toDateKey,
-  type DueFilter,
-} from "./taskFormat";
+import { isNow, sortNow, todayKeyAt } from "~/services/tasks/rank-now";
+import { isDoneStatus, matchesDueFilter, type DueFilter } from "./taskFormat";
 import { buildOpenIndex, groupChildren } from "./taskTreeOps";
 
 /**
@@ -32,7 +33,23 @@ export const createTaskData = () => {
     due?: string;
     tag?: string;
   }>();
-  const [todayKey] = createSignal(toDateKey(new Date()));
+  // The app's zone, not the browser's or the server's: the server render and
+  // hydration must rank against the same day, or the sections differ and
+  // hydration throws. A tab left open overnight moves to the new day when it
+  // is shown again, or within a minute while it stays open.
+  const [todayKey, setTodayKey] = createSignal(todayKeyAt());
+  onMount(() => {
+    const refreshToday = () => setTodayKey(todayKeyAt());
+    const timer = setInterval(refreshToday, 60_000);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") refreshToday();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    onCleanup(() => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    });
+  });
   const [listsNonce, setListsNonce] = createSignal(0);
   const [tasksNonce, setTasksNonce] = createSignal(0);
   const [recentlyDone, setRecentlyDone] = createSignal<Set<string>>(new Set());

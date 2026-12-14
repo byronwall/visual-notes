@@ -3,13 +3,18 @@
 //
 // Tiers, first to last: urgent; overdue; due today; high; due in the next
 // 7 days; the rest. Inside a tier, earlier due date first (no due date
-// last), then the older task first. Closed tasks are not ranked: they sort
-// after every open task and keep their incoming order.
+// last), then the older task first, then by id, so every caller gets the
+// same order whatever order it passes in. Closed tasks are not ranked: they
+// sort after every open task and keep their incoming order.
+
+import { instantToWallClock } from "~/lib/events/time";
+import { DEFAULT_TIME_ZONE } from "~/lib/events/types";
 
 export const TASK_IMPORTANCES = ["normal", "high", "urgent"] as const;
 export type TaskImportance = (typeof TASK_IMPORTANCES)[number];
 
 export type RankableTask = {
+  id: string;
   status: string;
   importance: TaskImportance;
   /** A day (`YYYY-MM-DD`) or a Date at UTC midnight. */
@@ -30,6 +35,14 @@ export const NOW_TIER = {
 const LAST_NOW_TIER = NOW_TIER.high;
 
 const CLOSED = new Set(["complete", "cancelled"]);
+
+/**
+ * Today's day key in the app's time zone. The server render, the browser and
+ * tasks_query all use it, so they rank against the same day wherever each
+ * one runs.
+ */
+export const todayKeyAt = (instant: Date = new Date()) =>
+  instantToWallClock(instant, DEFAULT_TIME_ZONE).date;
 
 const dayOf = (value: string | Date | null): string | null => {
   if (value === null) return null;
@@ -82,7 +95,9 @@ export function compareNow(
     if (!dueB) return -1;
     return dueA < dueB ? -1 : 1;
   }
-  return timeOf(a.createdAt) - timeOf(b.createdAt);
+  const age = timeOf(a.createdAt) - timeOf(b.createdAt);
+  if (age !== 0) return age;
+  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 }
 
 /** A new array in the Now order. */

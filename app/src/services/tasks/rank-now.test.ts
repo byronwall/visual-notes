@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { isNow, rankNow, sortNow, type RankableTask } from "./rank-now";
+import {
+  isNow,
+  rankNow,
+  sortNow,
+  todayKeyAt,
+  type RankableTask,
+} from "./rank-now";
 
 // The expected order is written from the plan's rule, not read back from the
 // function: urgent; overdue; due today; high; due in the next 7 days; then
@@ -10,6 +16,7 @@ const today = "2026-12-14";
 type Row = RankableTask & { name: string };
 const task = (name: string, fields: Partial<RankableTask> = {}): Row => ({
   name,
+  id: name,
   status: "waiting",
   importance: "normal",
   dueDate: null,
@@ -83,5 +90,26 @@ describe("sortNow", () => {
     expect(rankNow(task("x", { status: "complete" }), today)).toBeNull();
     const dated = task("x", { dueDate: new Date("2026-12-14T00:00:00.000Z") });
     expect(isNow(dated, today)).toBe(true);
+  });
+
+  it("breaks a full tie by id, whatever order the caller passes in", () => {
+    const a = task("a", { id: "cm-a", dueDate: "2026-12-20" });
+    const b = task("b", { id: "cm-b", dueDate: "2026-12-20" });
+    expect(sortNow([b, a], today).map((row) => row.id)).toEqual([
+      "cm-a",
+      "cm-b",
+    ]);
+    expect(sortNow([a, b], today).map((row) => row.id)).toEqual([
+      "cm-a",
+      "cm-b",
+    ]);
+  });
+});
+
+describe("todayKeyAt", () => {
+  it("uses the app's zone, not UTC, in the evening", () => {
+    // 21:00 on Dec 14 in Indianapolis is already Dec 15 in UTC.
+    expect(todayKeyAt(new Date("2026-12-15T02:00:00.000Z"))).toBe("2026-12-14");
+    expect(todayKeyAt(new Date("2026-12-15T06:00:00.000Z"))).toBe("2026-12-15");
   });
 });

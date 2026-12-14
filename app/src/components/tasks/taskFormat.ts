@@ -34,14 +34,6 @@ export const taskLinks = (meta: TaskItem["meta"]) =>
     return [{ key, href, label: label || key }];
   });
 
-/** Local calendar date as `YYYY-MM-DD`, matching the due-date wire format. */
-export const toDateKey = (date: Date) => {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, "0");
-  const d = String(date.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-};
-
 const keyToUtc = (key: string) => {
   const [y, m, d] = key.split("-").map(Number);
   return Date.UTC(y, m - 1, d);

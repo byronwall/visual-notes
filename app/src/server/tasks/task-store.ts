@@ -3,14 +3,24 @@ import { z } from "zod";
 import { prisma } from "~/server/db";
 import { publishAppChange } from "~/server/note-events";
 import { ensureInboxList } from "~/server/notes/inline-tasks";
-import { instantToWallClock } from "~/lib/events/time";
-import { DEFAULT_TIME_ZONE } from "~/lib/events/types";
-import { sortNow, TASK_IMPORTANCES } from "~/services/tasks/rank-now";
+import {
+  sortNow,
+  TASK_IMPORTANCES,
+  todayKeyAt,
+} from "~/services/tasks/rank-now";
 import { TASK_STATUSES } from "~/services/tasks/tasks.types";
 
 // Task and task-list writes shared by the Tasks page (router actions in
 // services/tasks/tasks.actions.ts) and the MCP connector. Every write tells
 // open tabs through an `app:changed` tasks event.
+
+type Tx = Prisma.TransactionClient;
+
+/**
+ * Runs first inside a write's transaction, so a check it makes (and any lock
+ * it takes) holds until the write commits. It throws to refuse the write.
+ */
+export type WriteGuard = (tx: Tx) => Promise<void>;
 
 const statusEnum = z.enum(TASK_STATUSES);
 const importanceEnum = z.enum(TASK_IMPORTANCES);
@@ -240,7 +250,10 @@ export async function reorderTaskLists(
   return { ok: true };
 }
 
-export async function createTask(payload: z.infer<typeof createTaskInput>) {
+export async function createTask(
+  payload: z.infer<typeof createTaskInput>,
+  guard?: WriteGuard,
+) {
   const input = createTaskInput.parse(payload);
   const listId = input.listId ?? (await ensureInboxList());
   const parentTaskId = input.parentTaskId?.trim() || null;
@@ -251,6 +264,7 @@ export async function createTask(payload: z.infer<typeof createTaskInput>) {
   const meta = normalizeMeta(input.meta);
 
   const created = await prisma.$transaction(async (tx) => {
+    await guard?.(tx);
     const siblings = await tx.taskItem.findMany({
       where: { listId, parentTaskId },
       select: { id: true },
@@ -298,9 +312,30 @@ export async function createTask(payload: z.infer<typeof createTaskInput>) {
 }
 
 export async function updateTask(payload: z.infer<typeof updateTaskInput>) {
-  const input = updateTaskInput.parse(payload);
+  return (await updateTasks([payload]))[0]!;
+}
 
-  const existing = await prisma.taskItem.findUnique({
+/** Applies every update in one transaction: all of them land, or none. */
+export async function updateTasks(
+  payloads: z.infer<typeof updateTaskInput>[],
+  guard?: WriteGuard,
+) {
+  const inputs = payloads.map((payload) => updateTaskInput.parse(payload));
+  const results = await prisma.$transaction(async (tx) => {
+    await guard?.(tx);
+    const out: { id: string; updatedAt: Date; listId: string }[] = [];
+    for (const input of inputs) out.push(await applyTaskUpdate(tx, input));
+    return out;
+  });
+  publishAppChange("tasks", [...new Set(results.map((r) => r.listId))]);
+  return results.map((r) => ({
+    id: r.id,
+    updatedAt: r.updatedAt.toISOString(),
+  }));
+}
+
+async function applyTaskUpdate(tx: Tx, input: z.infer<typeof updateTaskInput>) {
+  const existing = await tx.taskItem.findUnique({
     where: { id: input.id },
     select: { id: true, listId: true },
   });
@@ -331,14 +366,12 @@ export async function updateTask(payload: z.infer<typeof updateTaskInput>) {
     updates.meta = toPrismaMeta(normalizeMeta(input.meta));
   }
 
-  const updated = await prisma.taskItem.update({
+  const updated = await tx.taskItem.update({
     where: { id: input.id },
     data: updates,
     select: { id: true, updatedAt: true },
   });
-
-  publishAppChange("tasks", [existing.listId]);
-  return { id: updated.id, updatedAt: updated.updatedAt.toISOString() };
+  return { ...updated, listId: existing.listId };
 }
 
 export async function deleteTask(payload: z.infer<typeof deleteTaskInput>) {
@@ -583,8 +616,7 @@ export async function moveTaskToList(
 export const OPEN_STATUSES = ["waiting", "started", "deferred"] as const;
 
 /** Today's day key where the user lives, for the Now order on the server. */
-export const serverTodayKey = () =>
-  instantToWallClock(new Date(), DEFAULT_TIME_ZONE).date;
+export const serverTodayKey = () => todayKeyAt();
 
 export type TaskQuery = {
   listId?: string;

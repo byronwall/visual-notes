@@ -1,7 +1,7 @@
 import { PrismaClient } from "@prisma/client";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import { afterAll, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 import {
   testDatabaseEnabled as enabled,
   testDatabaseUrl as url,
@@ -30,6 +30,7 @@ vi.mock("./semantic", () => ({
 
 const { createNotesMcpServer } = await import("./tools");
 const { serverTodayKey } = await import("~/server/tasks/task-store");
+const { importanceCapGuard } = await import("./tasks-tools");
 const { createNote } = await import("./notes-write");
 const { contentColumns, prepareContent } = await import(
   "~/server/notes/note-store"
@@ -66,6 +67,15 @@ describe.skipIf(!enabled)("task tools (database)", () => {
     const parsed = result.isError ? null : JSON.parse(text);
     return { error: Boolean(result.isError), text, json: parsed };
   };
+
+  // The caps count across the app, so each test frees the slots it took.
+  afterEach(async () => {
+    if (!db.current) return;
+    await prisma().taskItem.updateMany({
+      where: { listId: { in: listIds }, importance: { not: "normal" } },
+      data: { status: "cancelled" },
+    });
+  });
 
   afterAll(async () => {
     if (!db.current) return;
@@ -215,10 +225,15 @@ describe.skipIf(!enabled)("task tools (database)", () => {
     await make("Later, no date");
     await make("Due in 10 days", { dueDate: day(10) });
     await make("Due in 3 days", { dueDate: day(3) });
-    await make("High", { importance: "high" });
+    // Raised tasks go in directly: the app-wide caps may already be full.
+    const raised = (title: string, importance: "high" | "urgent") =>
+      prisma().taskItem.create({
+        data: { listId: list.json.id, title, importance },
+      });
+    await raised("High", "high");
     await make("Due today", { dueDate: day(0) });
     await make("Overdue", { dueDate: day(-1) });
-    await make("Urgent", { importance: "urgent" });
+    await raised("Urgent", "urgent");
 
     const sorted = await call(client, "tasks_query", {
       list: list.json.id,
@@ -280,7 +295,64 @@ describe.skipIf(!enabled)("task tools (database)", () => {
     expect(renamed.text).toContain("the limit is 100");
   });
 
-  // Runs last: it fills the app-wide caps.
+  it("accepts a title of exactly 100 characters and refuses 101", async () => {
+    const client = await connect();
+    const list = await call(client, "tasks_create_list", {
+      name: `Edge ${suffix}`,
+    });
+    listIds.push(list.json.id);
+    const ok = await call(client, "tasks_create", {
+      list: list.json.id,
+      title: "x".repeat(100),
+    });
+    expect(ok.error).toBe(false);
+    const over = await call(client, "tasks_create", {
+      list: list.json.id,
+      title: "x".repeat(101),
+    });
+    expect(over.text).toContain("title is 101 characters");
+  });
+
+  const openAt = (level: "urgent" | "high") =>
+    prisma().taskItem.count({
+      where: {
+        importance: level,
+        status: { in: ["waiting", "started", "deferred"] },
+      },
+    });
+
+  /**
+   * A list of this test's own with open tasks at `level` until the app holds
+   * `count` of them. Returns their ids, or null when the database already
+   * holds more than `count` (the test cannot set its starting point).
+   */
+  const fillTo = async (
+    level: "urgent" | "high",
+    count: number,
+    name: string,
+  ) => {
+    const list = await prisma().taskList.create({
+      data: { name: `${name} ${suffix}` },
+      select: { id: true },
+    });
+    listIds.push(list.id);
+    const open = await openAt(level);
+    if (open > count) return null;
+    const ids: string[] = [];
+    for (let i = open; i < count; i += 1) {
+      const row = await prisma().taskItem.create({
+        data: {
+          listId: list.id,
+          title: `${name} ${level} ${i}`,
+          importance: level,
+        },
+        select: { id: true },
+      });
+      ids.push(row.id);
+    }
+    return { listId: list.id, ids };
+  };
+
   it.each([
     ["urgent", 3],
     ["high", 10],
@@ -288,51 +360,24 @@ describe.skipIf(!enabled)("task tools (database)", () => {
     "refuses a %s task over the cap of %i and names the open ones",
     async (level, cap) => {
       const client = await connect();
-      const list = await call(client, "tasks_create_list", {
-        name: `Caps ${level} ${suffix}`,
-      });
-      listIds.push(list.json.id);
-      const open = await prisma().taskItem.count({
-        where: {
-          importance: level,
-          status: { in: ["waiting", "started", "deferred"] },
-        },
-      });
-      const filled: string[] = [];
-      for (let i = open; i < cap; i += 1) {
-        const made = await call(client, "tasks_create", {
-          list: list.json.id,
-          title: `${level} ${i} ${suffix}`,
-          importance: level,
-        });
-        expect(made.error).toBe(false);
-        filled.push(made.json.id);
-      }
-
+      const filled = await fillTo(level, cap, `Caps ${level}`);
+      if (!filled) return;
       const over = await call(client, "tasks_create", {
-        list: list.json.id,
+        list: filled.listId,
         title: `One ${level} too many ${suffix}`,
         importance: level,
       });
       expect(over.error).toBe(true);
       expect(over.text).toContain(`at most ${cap} open ${level} tasks`);
-      if (filled.length) expect(over.text).toContain(filled[0]);
-
-      // A task already at the level is not counted twice.
-      if (filled.length) {
-        const again = await call(client, "tasks_update", {
-          updates: [{ id: filled[0], importance: level, title: "Still here" }],
-        });
-        expect(again.error).toBe(false);
-      }
+      if (filled.ids.length) expect(over.text).toContain(filled.ids[0]);
 
       // A closed task does not hold a slot.
-      if (filled.length) {
+      if (filled.ids.length) {
         await call(client, "tasks_update", {
-          updates: [{ id: filled[0], status: "cancelled" }],
+          updates: [{ id: filled.ids[0], status: "cancelled" }],
         });
         const room = await call(client, "tasks_create", {
-          list: list.json.id,
+          list: filled.listId,
           title: `Room for one more ${level} ${suffix}`,
           importance: level,
         });
@@ -340,4 +385,102 @@ describe.skipIf(!enabled)("task tools (database)", () => {
       }
     },
   );
+
+  it("makes a second writer wait for the cap check, so only one takes the last urgent slot", async (t) => {
+    const client = await connect();
+    const filled = await fillTo("urgent", 2, "Race");
+    if (!filled) return t.skip();
+    // Another agent's create holds its checked slot open for a moment.
+    let checked!: () => void;
+    const slotChecked = new Promise<void>((resolve) => (checked = resolve));
+    const first = prisma().$transaction(async (tx) => {
+      await importanceCapGuard([], { importance: "urgent" })(tx);
+      checked();
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      await tx.taskItem.create({
+        data: {
+          listId: filled.listId,
+          title: `Race first ${suffix}`,
+          importance: "urgent",
+        },
+      });
+    });
+    await slotChecked;
+    const second = await call(client, "tasks_create", {
+      list: filled.listId,
+      title: `Race second ${suffix}`,
+      importance: "urgent",
+    });
+    await first;
+    expect(second.error).toBe(true);
+    expect(await openAt("urgent")).toBe(3);
+  });
+
+  it("refuses reopening a closed urgent task when the cap is full", async (t) => {
+    const client = await connect();
+    const filled = await fillTo("urgent", 3, "Reopen");
+    if (!filled) return t.skip();
+    const closed = await prisma().taskItem.create({
+      data: {
+        listId: filled.listId,
+        title: `Closed urgent ${suffix}`,
+        importance: "urgent",
+        status: "complete",
+      },
+      select: { id: true },
+    });
+    const reopen = await call(client, "tasks_update", {
+      updates: [{ id: closed.id, status: "waiting" }],
+    });
+    expect(reopen.error).toBe(true);
+    expect(reopen.text).toContain("at most 3 open urgent tasks");
+    expect(await openAt("urgent")).toBe(3);
+  });
+
+  it("accepts a batch that lowers one urgent task and raises another at the cap", async (t) => {
+    const client = await connect();
+    const filled = await fillTo("urgent", 3, "Swap");
+    if (!filled?.ids.length) return t.skip();
+    const plain = await prisma().taskItem.create({
+      data: { listId: filled.listId, title: `Plain ${suffix}` },
+      select: { id: true },
+    });
+    const swap = await call(client, "tasks_update", {
+      updates: [
+        { id: filled.ids[0], importance: "normal" },
+        { id: plain.id, importance: "urgent" },
+      ],
+    });
+    expect(swap.error).toBe(false);
+    expect(await openAt("urgent")).toBe(3);
+  });
+
+  it("does not refuse a write that raises nothing, even over the cap", async (t) => {
+    const client = await connect();
+    const filled = await fillTo("urgent", 3, "Over");
+    if (!filled?.ids.length) return t.skip();
+    // Byron can go over the cap in the page; an agent's edits still work.
+    await prisma().taskItem.create({
+      data: {
+        listId: filled.listId,
+        title: `Fourth ${suffix}`,
+        importance: "urgent",
+      },
+    });
+    const plain = await prisma().taskItem.create({
+      data: { listId: filled.listId, title: `Plain ${suffix}` },
+      select: { id: true },
+    });
+    const edit = await call(client, "tasks_update", {
+      updates: [
+        { id: filled.ids[0], title: "Renamed", importance: "urgent" },
+        { id: plain.id, status: "started" },
+      ],
+    });
+    expect(edit.error).toBe(false);
+    const raise = await call(client, "tasks_update", {
+      updates: [{ id: plain.id, importance: "urgent" }],
+    });
+    expect(raise.error).toBe(true);
+  });
 });
