@@ -23,6 +23,7 @@ type Tx = Prisma.TransactionClient;
 export type WriteGuard = (tx: Tx) => Promise<void>;
 
 const statusEnum = z.enum(TASK_STATUSES);
+const CLOSED = new Set<string>(["complete", "cancelled"]);
 const importanceEnum = z.enum(TASK_IMPORTANCES);
 const notesInput = z.string().max(20_000);
 const idString = z.string().min(1);
@@ -81,6 +82,8 @@ export const updateTaskInput = z.object({
     .nullable(),
   tags: z.array(z.string().max(80)).optional(),
   meta: metaInput.optional().nullable(),
+  /** Why the task was closed; kept only when status is complete or cancelled. */
+  closingNote: z.string().max(2000).optional().nullable(),
 });
 
 export const deleteTaskInput = z.object({ id: idString });
@@ -337,7 +340,7 @@ export async function updateTasks(
 async function applyTaskUpdate(tx: Tx, input: z.infer<typeof updateTaskInput>) {
   const existing = await tx.taskItem.findUnique({
     where: { id: input.id },
-    select: { id: true, listId: true },
+    select: { id: true, listId: true, status: true },
   });
   if (!existing) throw new Error("Task not found");
 
@@ -350,12 +353,29 @@ async function applyTaskUpdate(tx: Tx, input: z.infer<typeof updateTaskInput>) {
     durationMinutes?: number | null;
     tags?: string[];
     meta?: Prisma.InputJsonValue | Prisma.NullTypes.DbNull;
+    closingNote?: string | null;
+    closedAt?: Date | null;
   } = {};
 
   if (input.title !== undefined) updates.title = input.title.trim();
   if (input.notes !== undefined) updates.notes = input.notes?.trim() || null;
   if (input.importance !== undefined) updates.importance = input.importance;
-  if (input.status !== undefined) updates.status = input.status;
+  if (input.status !== undefined) {
+    updates.status = input.status;
+    const wasClosed = CLOSED.has(existing.status);
+    if (!CLOSED.has(input.status)) {
+      updates.closedAt = null;
+      updates.closingNote = null;
+    } else if (!wasClosed) {
+      updates.closedAt = new Date();
+      updates.closingNote = input.closingNote?.trim() || null;
+    }
+  }
+  // A note given for an already-closed task replaces the old one.
+  if (input.closingNote !== undefined && updates.closingNote === undefined) {
+    const closed = CLOSED.has(input.status ?? existing.status);
+    if (closed) updates.closingNote = input.closingNote?.trim() || null;
+  }
   if (input.dueDate !== undefined)
     updates.dueDate = parseDueDate(input.dueDate);
   if (input.durationMinutes !== undefined) {
@@ -652,6 +672,8 @@ const taskSelect = {
   sortOrder: true,
   sourceDocId: true,
   sourceBlockId: true,
+  closingNote: true,
+  closedAt: true,
   createdAt: true,
   updatedAt: true,
   list: { select: { name: true } },

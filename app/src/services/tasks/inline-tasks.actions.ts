@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { prisma } from "~/server/db";
+import { logActionEvent } from "~/server/events/action-events";
 import { ensureInboxList } from "~/server/notes/inline-tasks";
 import { publishAppChange } from "~/server/note-events";
 
@@ -41,8 +42,16 @@ export async function setInlineTaskDone(input: { taskId: string; done: boolean }
   const parsed = z.object({ taskId: z.string().min(1), done: z.boolean() }).parse(input);
   const task = await prisma.taskItem.update({
     where: { id: parsed.taskId },
-    data: { status: parsed.done ? "complete" : "waiting" },
-    select: { id: true, status: true, listId: true },
+    data: parsed.done
+      ? { status: "complete", closedAt: new Date() }
+      : { status: "waiting", closedAt: null, closingNote: null },
+    select: { id: true, status: true, listId: true, title: true },
+  });
+  await logActionEvent({
+    eventType: "task.updated",
+    entityType: "task",
+    entityId: task.id,
+    payload: { title: task.title, fieldsChanged: ["status"], status: task.status },
   });
   publishAppChange("tasks", [task.listId]);
   return { id: task.id, status: task.status };

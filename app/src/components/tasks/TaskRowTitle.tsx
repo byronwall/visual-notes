@@ -112,7 +112,7 @@ export const TaskRowTitle = (props: Props) => {
           const title = event.currentTarget as HTMLElement;
           if (event.pointerType !== "mouse" || props.edit) return;
           const clamped = title.scrollHeight > title.clientHeight + 1;
-          if (!clamped && !props.task.notes) return;
+          if (!clamped && !props.task.notes && !props.task.closingNote) return;
           setArmed(true);
           schedule(true);
         }}
@@ -180,6 +180,16 @@ export const TaskRowTitle = (props: Props) => {
                   markdown={props.task.title}
                   onClick={() => {}}
                 />
+                <Show when={isDoneStatus(props.task.status) && props.task.closingNote}>
+                  {(note) => (
+                    <p
+                      class={cardNotesClass}
+                      data-testid={`task-closing-note-${props.task.id}`}
+                    >
+                      Closed: {note()}
+                    </p>
+                  )}
+                </Show>
                 <Show when={props.task.notes}>
                   {(notes) => (
                     <TaskMarkdownPreview

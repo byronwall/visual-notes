@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { ActionEventItem } from "~/services/activity/activity.types";
 import {
   clockTimeFor,
+  closureOf,
   collapseRepeats,
   dayKeyFor,
   describeActivityEvent,
@@ -182,5 +183,19 @@ describe("day grouping", () => {
     expect(relativeLabelFor("2026-10-17T17:59:40.000Z", now)).toBe("just now");
     expect(relativeLabelFor("2026-10-17T17:48:00.000Z", now)).toBe("12m ago");
     expect(relativeLabelFor("2026-10-17T13:00:00.000Z", now)).toBe("5h ago");
+  });
+});
+
+describe("closureOf", () => {
+  it("reads the closing note of a task closed to complete or cancelled", () => {
+    const closed = event({
+      eventType: "task.updated",
+      entityId: "t1",
+      payload: { status: "complete", closingNote: "Paid on the 3rd" },
+    });
+    expect(closureOf(closed)).toEqual({ taskId: "t1", note: "Paid on the 3rd" });
+    expect(
+      closureOf(event({ eventType: "task.updated", entityId: "t1", payload: { status: "waiting" } })),
+    ).toBeNull();
   });
 });

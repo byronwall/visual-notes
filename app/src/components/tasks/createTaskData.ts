@@ -32,6 +32,7 @@ export const createTaskData = () => {
     done?: string;
     due?: string;
     tag?: string;
+    closed?: string;
   }>();
   // The app's zone, not the browser's or the server's: the server render and
   // hydration must rank against the same day, or the sections differ and
@@ -84,9 +85,13 @@ export const createTaskData = () => {
   let editedListId: string | null = null;
   const [tasks, { mutate }] = createResource<
     TaskItem[],
-    { listId: string | null; refresh: number }
+    { listId: string | null; refresh: number; closed: boolean }
   >(
-    () => ({ listId: selectedListId(), refresh: tasksNonce() }),
+    () => ({
+      listId: selectedListId(),
+      refresh: tasksNonce(),
+      closed: allLists() && searchParams.closed === "1",
+    }),
     async (source, info) => {
       const editsAtStart = localEdits;
       const rows = await fetchTaskTree(source);
@@ -129,6 +134,24 @@ export const createTaskData = () => {
     setRecentlyDone(new Set<string>());
     setSearchParams({ done: value ? "1" : undefined }, { replace: true });
   };
+
+  // All lists only: tasks closed in the last 14 days, newest first, below Later.
+  const showClosed = () => allLists() && searchParams.closed === "1";
+  const setShowClosed = (value: boolean) =>
+    setSearchParams({ closed: value ? "1" : undefined }, { replace: true });
+  const closedIds = createMemo(() => {
+    if (!showClosed()) return [];
+    return taskItems()
+      .filter(
+        (task) =>
+          isDoneStatus(task.status) &&
+          !recentlyDone().has(task.id) &&
+          !!task.closedAt &&
+          matchesTag(task),
+      )
+      .sort((a, b) => (b.closedAt ?? "").localeCompare(a.closedAt ?? ""))
+      .map((task) => task.id);
+  });
 
   const dueFilter = (): DueFilter | null =>
     searchParams.due === "overdue" || searchParams.due === "today"
@@ -242,7 +265,7 @@ export const createTaskData = () => {
     () =>
       new Set(
         allLists() || dueFilter() || tagFilter()
-          ? [...rootIds(), ...doneRootIds()]
+          ? [...rootIds(), ...doneRootIds(), ...closedIds()]
           : [],
       ),
   );
@@ -339,6 +362,9 @@ export const createTaskData = () => {
     mutateTasks,
     showDone,
     setShowDone,
+    showClosed,
+    setShowClosed,
+    closedIds,
     dueFilter,
     toggleDueFilter,
     todayKey,

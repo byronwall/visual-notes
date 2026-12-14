@@ -206,6 +206,12 @@ export const TaskListsWorkspace = () => {
             showDone={data.showDone()}
             doneCount={data.hiddenDoneCount()}
             onToggleDone={() => data.setShowDone(!data.showDone())}
+            showClosed={data.showClosed()}
+            onToggleClosed={
+              data.allLists()
+                ? () => data.setShowClosed(!data.showClosed())
+                : undefined
+            }
             dueFilter={data.dueFilter()}
             onToggleDue={data.toggleDueFilter}
             tagFilter={data.tagFilter()}
@@ -248,6 +254,17 @@ export const TaskListsWorkspace = () => {
                   laterIds={data.laterIds()}
                 />
               </Show>
+            </Show>
+
+            <Show when={data.closedIds().length > 0}>
+              <div class={sectionLabelClass} data-testid="task-section-closed">
+                Closed, last 14 days
+              </div>
+              <TaskTree
+                rootIds={data.closedIds()}
+                label="Closed tasks"
+                testId="task-tree-closed"
+              />
             </Show>
 
             <Show when={data.tasks.latest && data.taskItems().length === 0}>

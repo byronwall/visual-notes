@@ -186,6 +186,39 @@ describe.skipIf(!enabled)("task tools (database)", () => {
     });
   });
 
+  it("stores a closing note with closedAt, logs it, and clears both on reopen", async () => {
+    const { logActionEvent } = await import("~/server/events/action-events");
+    const client = await connect();
+    const list = await call(client, "tasks_create_list", { name: `Close ${suffix}` });
+    listIds.push(list.json.id);
+    const made = await call(client, "tasks_create", {
+      title: "Renew the permit",
+      list: list.json.id,
+    });
+    const id = made.json.id;
+    const closed = await call(client, "tasks_update", {
+      updates: [{ id, status: "cancelled", closingNote: "Not needed after the move" }],
+    });
+    expect(closed.json.tasks[0].closingNote).toBe("Not needed after the move");
+    const row = await prisma().taskItem.findUnique({ where: { id } });
+    expect(row?.closingNote).toBe("Not needed after the move");
+    expect(row?.closedAt).toBeInstanceOf(Date);
+    expect(logActionEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        eventType: "task.updated",
+        entityId: id,
+        payload: expect.objectContaining({
+          status: "cancelled",
+          closingNote: "Not needed after the move",
+        }),
+      }),
+    );
+
+    await call(client, "tasks_update", { updates: [{ id, status: "waiting" }] });
+    const reopened = await prisma().taskItem.findUnique({ where: { id } });
+    expect(reopened).toMatchObject({ closingNote: null, closedAt: null });
+  });
+
   it("finds the tasks a connector note created", async () => {
     const client = await connect();
     const note = await createNote(ctx, {

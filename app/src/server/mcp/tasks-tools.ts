@@ -27,7 +27,7 @@ import type { ToolRegistrar } from "./tool-registry";
 // user; agents mark work cancelled instead.
 
 export const TASK_INSTRUCTIONS =
-  "Tasks live in lists; Inbox also holds the task lines written in notes. tasks_query finds work (open tasks by default; inNotes for note task lines; sort \"now\" gives the order the user sees), tasks_create adds it, tasks_update changes status, title, notes, importance, dates, and tags (cancel instead of deleting), and tasks_move re-parents or files a task in another list. A task has a short title (at most 100 characters, aim for 60, read on a phone in two lines) and optional notes for context, steps, and links. importance is normal unless the user would act on it today: high for this week's must-dos, urgent only for today; at most 3 open urgent and 10 open high tasks. dueDate is a day with no time and no reminder: tell the user 'due October 23', never a time of day.";
+  "Tasks live in lists; Inbox also holds the task lines written in notes. tasks_query finds work (open tasks by default; inNotes for note task lines; sort \"now\" gives the order the user sees), tasks_create adds it, tasks_update changes status, title, notes, importance, dates, and tags (cancel instead of deleting), and tasks_move re-parents or files a task in another list. A task has a short title (at most 100 characters, aim for 60, read on a phone in two lines) and optional notes for context, steps, and links. importance is normal unless the user would act on it today: high for this week's must-dos, urgent only for today; at most 3 open urgent and 10 open high tasks. dueDate is a day with no time and no reminder: tell the user 'due October 23', never a time of day. When you close a task, say why in closingNote. For a task filed from an email, store the email's RFC 822 Message-ID header (without the angle brackets) in meta as message_id when you can read it, and the Gmail link as gmail_url; the task row then opens the message in Mail on a phone or Mac.";
 
 /** Longest title an agent may write; the rest belongs in notes. */
 export const TITLE_MAX = 100;
@@ -173,6 +173,7 @@ const taskView = (ctx: ConnectorContext, task: store.TaskRow) => ({
   durationMinutes: task.durationMinutes,
   tags: task.tags,
   meta: task.meta,
+  closingNote: task.closingNote,
   parentTaskId: task.parentTaskId,
   note: task.sourceDocId
     ? {
@@ -326,7 +327,7 @@ export function registerTaskTools(tools: ToolRegistrar): void {
     {
       title: "Update tasks",
       description:
-        "Change status, title, notes, importance, due date, duration, tags, or meta on up to 50 tasks. Fields you leave out stay as they are; pass null to clear notes, dueDate, durationMinutes, or meta.",
+        "Change status, title, notes, importance, due date, duration, tags, or meta on up to 50 tasks. When you set status complete or cancelled, pass closingNote (one or two sentences on why); the user sees it in Activity and can reopen the task. Fields you leave out stay as they are; pass null to clear notes, dueDate, durationMinutes, or meta.",
       input: {
         updates: z
           .array(
@@ -343,6 +344,13 @@ export function registerTaskTools(tools: ToolRegistrar): void {
               durationMinutes: durationArg.nullable().optional(),
               tags: z.array(z.string().max(80)).optional(),
               meta: metaArg.nullable().optional(),
+              closingNote: z
+                .string()
+                .max(2000)
+                .optional()
+                .describe(
+                  "With status complete or cancelled: one or two sentences on why it is closed, shown in Activity next to a Reopen button",
+                ),
             }),
           )
           .min(1)
@@ -370,6 +378,7 @@ export function registerTaskTools(tools: ToolRegistrar): void {
           title: update.title ?? rows.get(update.id)!.title,
           fieldsChanged: Object.keys(update).filter((key) => key !== "id"),
           ...(update.status ? { status: update.status } : {}),
+          ...(update.closingNote ? { closingNote: update.closingNote } : {}),
         });
       }
       return { tasks: (await store.getTasks(ids)).map(view) };

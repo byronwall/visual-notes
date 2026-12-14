@@ -397,6 +397,14 @@ const describeAnnotation = (
   };
 };
 
+/** A task closed (complete or cancelled): its note, and the id to reopen. */
+export const closureOf = (event: ActionEventItem) => {
+  if (event.eventType !== "task.updated" || !event.entityId) return null;
+  const status = str(event.payload, "status");
+  if (status !== "complete" && status !== "cancelled") return null;
+  return { taskId: event.entityId, note: str(event.payload, "closingNote") };
+};
+
 export const describeActivityEvent = (
   event: ActionEventItem,
 ): ActivityDescription => {
