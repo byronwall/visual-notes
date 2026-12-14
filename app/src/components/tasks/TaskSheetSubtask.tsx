@@ -3,8 +3,22 @@ import { createSignal, For, onMount } from "solid-js";
 import { css } from "styled-system/css";
 import { Button } from "~/components/ui/button";
 import type { TaskItem } from "~/services/tasks/tasks.service";
-import { sheetRowClass } from "./TaskSheetLists";
 import { useTaskTree } from "./TaskTreeContext";
+
+const sheetRowClass = css({
+  display: "flex",
+  alignItems: "center",
+  gap: "2",
+  w: "full",
+  minH: "11",
+  px: "2",
+  borderRadius: "l2",
+  fontSize: "md",
+  color: "fg.default",
+  textAlign: "left",
+  cursor: "pointer",
+  _active: { bg: "gray.a4" },
+});
 
 const inputClass = css({
   flex: "1",

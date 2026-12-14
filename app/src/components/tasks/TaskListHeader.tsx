@@ -10,12 +10,9 @@ type Props = {
   title: string;
   summary: ListSummary;
   error: string | null;
-  showDone: boolean;
-  doneCount: number;
-  onToggleDone: () => void;
-  /** All-lists view only: the closed-in-14-days toggle. */
-  showClosed?: boolean;
-  onToggleClosed?: () => void;
+  /** The closed-in-14-days toggle. */
+  showClosed: boolean;
+  onToggleClosed: () => void;
   dueFilter: DueFilter | null;
   onToggleDue: (filter: DueFilter) => void;
   tagFilter: string | null;
@@ -37,7 +34,7 @@ const summaryClass = css({
 export const TaskListHeader = (props: Props) => (
   <div
     class={css({
-      // Phones show the list name and filters in the list switcher row.
+      // Phones show the label and filters in the label switcher row.
       display: { base: "none", lg: "flex" },
       alignItems: "flex-start",
       gap: "3",
@@ -89,32 +86,16 @@ export const TaskListHeader = (props: Props) => (
     </div>
 
     <div class={css({ display: "flex", alignItems: "center", gap: "1", flexShrink: 0, pt: "0.5" })}>
-      <Show when={props.onToggleClosed}>
-        {(toggle) => (
-          <Button
-            size="xs"
-            variant="plain"
-            color="fg.muted"
-            aria-pressed={props.showClosed}
-            data-testid="task-toggle-closed"
-            onClick={toggle()}
-          >
-            {props.showClosed ? "Hide closed" : "Show closed"}
-          </Button>
-        )}
-      </Show>
-      <Show when={props.doneCount > 0 || props.showDone}>
-        <Button
-          size="xs"
-          variant="plain"
-          color="fg.muted"
-          aria-pressed={props.showDone}
-          data-testid="task-toggle-done"
-          onClick={props.onToggleDone}
-        >
-          {props.showDone ? "Hide done" : `Show done (${props.doneCount})`}
-        </Button>
-      </Show>
+      <Button
+        size="xs"
+        variant="plain"
+        color="fg.muted"
+        aria-pressed={props.showClosed}
+        data-testid="task-toggle-closed"
+        onClick={props.onToggleClosed}
+      >
+        {props.showClosed ? "Hide closed" : "Show closed"}
+      </Button>
       <TaskShortcutsPopover />
     </div>
   </div>

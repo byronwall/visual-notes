@@ -9,7 +9,7 @@ const LIMIT = 50;
 
 export type InboxLinks = {
   note: (id: string) => string;
-  tasks: (listId: string) => string;
+  tasks: () => string;
   research: (slug: string) => string;
 };
 
@@ -28,7 +28,7 @@ export async function readAgentInbox(input: { since?: Date; links: InboxLinks })
       type: true,
       messages: { orderBy: { createdAt: "asc" } },
       doc: { select: { id: true, title: true, path: true } },
-      task: { select: { id: true, title: true, listId: true, list: { select: { name: true } } } },
+      task: { select: { id: true, title: true } },
     },
   });
 
@@ -84,9 +84,7 @@ export async function readAgentInbox(input: { since?: Date; links: InboxLinks })
         ? {
             taskId: r.task.id,
             task: r.task.title,
-            listId: r.task.listId,
-            listName: r.task.list.name,
-            appUrl: input.links.tasks(r.task.listId),
+            appUrl: input.links.tasks(),
           }
         : {}),
       thread: r.messages.map((m) => ({ from: m.author, text: m.body, at: m.createdAt.toISOString() })),

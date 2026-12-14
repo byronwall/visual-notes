@@ -152,6 +152,7 @@ describe("summarizeTasks", () => {
   const task = (overrides: Partial<TaskItem>): TaskItem => ({
     id: "t",
     listId: "l",
+  createdVia: "ui",
     title: "x",
     notes: null,
     importance: "normal",

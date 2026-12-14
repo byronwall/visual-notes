@@ -121,18 +121,21 @@ Writes log `research.*` events. Leaving comments stays with the user; the board'
 
 ### Tasks
 
-| Tool                                      | Kind  | Notes                                                                                                                                                              |
-| ----------------------------------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `tasks_list_lists`                        | read  | Lists in rail order with open and total counts                                                                                                                     |
-| `tasks_query`                             | read  | Filter by list (id or name), status (open by default), due range, tag, `noteId`, `inNotes`, text (title or notes), top level only; `sort: "now"` for the Now order |
-| `tasks_create`                            | write | Title, then optional notes, importance, parent, due date, duration, tags, meta; Inbox when no list is given                                                        |
-| `tasks_update`                            | write | Up to 50 tasks: status, title, notes, importance, due date, duration, tags, meta                                                                                   |
-| `tasks_move`                              | write | To another list (with its subtasks), or to a new parent and position                                                                                               |
-| `tasks_create_list` / `tasks_rename_list` | write |                                                                                                                                                                    |
+| Tool                | Kind  | Notes                                                                                                                                               |
+| ------------------- | ----- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tasks_list_labels` | read  | The user's labels in order, each with its one-line meaning and open count                                                                           |
+| `tasks_query`       | read  | Filter by status (open by default), due range, `label`, `noteId`, `inNotes`, text (title or notes), top level only; `sort: "now"` for the Now order |
+| `tasks_create`      | write | Title, then optional notes, importance, parent, due date, duration, labels, meta; filed in Inbox, or under its parent                               |
+| `tasks_update`      | write | Up to 50 tasks: status, title, notes, importance, due date, duration, labels, meta; `closingNote` says why when it closes a task                    |
+| `tasks_move`        | write | To a new parent and position, with its subtasks                                                                                                     |
 
 A task has a short `title` and optional `notes`. A title over 100 characters is refused, and the refusal shows a title-plus-notes example. `importance` is `normal`, `high` or `urgent`. A write that would leave more than 3 open urgent or 10 open high tasks in the whole app is refused and names the open ones (the caps are provisional, and they count tasks the user raised too). `sort: "now"` uses `sortNow` in `services/tasks/rank-now.ts`, the same function as the Tasks page: urgent; overdue; due today; high; due in the next 7 days; then the rest by due date and age. Today is the day in `America/Indiana/Indianapolis`.
 
-Agents can change any task, including the text of a task block in a note the user wrote. `tasks_create` with `noteId` also adds the task to the end of that note as a task block, through the note write path (one revision). Agents set `cancelled` instead of deleting. A list named by a name several lists share is refused with their ids. Writes log `task.*` and `task_list.*` events. The Tasks page's own edits are not logged.
+Labels come only from the user's list (`TaskLabel`, edited on the Tasks page). A label name is kebab-case; a write folds case and spaces (`"Quick Win"` is `quick-win`). A name not on the list is refused, and the refusal lists every label with its meaning and asks the agent to call `feedback_submit` for a new one, so the request shows up in the user's feedback notes. Each task in a result carries `labels` and `source`: `note` when it was written in a note, else `agent` or `you` from `createdVia` (`unknown` for old tasks no `task.created` event marks as an agent's).
+
+Lists are internal now: a task's `listId` is Inbox unless it came from an old list or a pathway export, and no tool takes or returns a list.
+
+Agents can change any task, including the text of a task block in a note the user wrote. `tasks_create` with `noteId` also adds the task to the end of that note as a task block, through the note write path (one revision). Agents set `cancelled` instead of deleting. Writes log `task.*` events. The Tasks page's own edits are not logged.
 
 ### Pathways
 
@@ -267,16 +270,16 @@ Writes log `annotation.*` events (shown under Notes in the activity filter) and 
 
 `notes_get` and every note write use one markdown dialect, parsed by `fromNoteMarkdown` in `lib/note-content/note-markdown.ts` (the inverse of `toMarkdown`). Imports and legacy rows still go through plain `fromMarkdown`.
 
-| Markdown                                               | Becomes                                                                                                                                                         |
-| ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ` ^a1B2c3D4e5` at the end of a block (read only)       | The block id for `notes_edit_blocks`. Code blocks and tables have it on the next line. Agents never send these.                                                 |
-| `{{task:taskId}} text` on its own line                  | A task block backed by that `TaskItem`. The text is the task title; status lives on the task. A new line for a missing task is refused. `notes_get` lists each one under `tasks`. `{{task}} text` (no id) makes a new Inbox task; the server writes the feedback task this way. |
-| `- [ ] text` / `- [x] text` (top level)                | A plain checkbox, not a task. A checkbox written over a task block (same block id, else same text) keeps that task, and its checkbox sets the task's status. The write result says how to make a task (`tasks_create` with `noteId`). |
-| `[[Label\|noteId]]`, `[[Label\|noteId#blockId]]`       | A note link (and a `DocLink` backlink). New links to missing notes are refused.                                                                                 |
-| `#tag` (starting with a letter)                        | A tag on that block. `#42` stays text.                                                                                                                          |
-| `{{collection-view:viewId}}` on its own line           | An embedded collection view. `notes_get` names each one under `embeds`.                                                                                         |
-| `[name](/api/doc-files/<hash>/<name>)` on its own line | A file attachment card. The file must already be stored (`notes_attach_file`). `notes_get` lists each one under `attachments`.                                  |
-| `\#`, `\[`, `\]`, `\<`                                 | The literal character. `toMarkdown` escapes these itself (`\<` before text that looks like an HTML tag).                                                        |
+| Markdown                                               | Becomes                                                                                                                                                                                                                                                                         |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ` ^a1B2c3D4e5` at the end of a block (read only)       | The block id for `notes_edit_blocks`. Code blocks and tables have it on the next line. Agents never send these.                                                                                                                                                                 |
+| `{{task:taskId}} text` on its own line                 | A task block backed by that `TaskItem`. The text is the task title; status lives on the task. A new line for a missing task is refused. `notes_get` lists each one under `tasks`. `{{task}} text` (no id) makes a new Inbox task; the server writes the feedback task this way. |
+| `- [ ] text` / `- [x] text` (top level)                | A plain checkbox, not a task. A checkbox written over a task block (same block id, else same text) keeps that task, and its checkbox sets the task's status. The write result says how to make a task (`tasks_create` with `noteId`).                                           |
+| `[[Label\|noteId]]`, `[[Label\|noteId#blockId]]`       | A note link (and a `DocLink` backlink). New links to missing notes are refused.                                                                                                                                                                                                 |
+| `#tag` (starting with a letter)                        | A tag on that block. `#42` stays text.                                                                                                                                                                                                                                          |
+| `{{collection-view:viewId}}` on its own line           | An embedded collection view. `notes_get` names each one under `embeds`.                                                                                                                                                                                                         |
+| `[name](/api/doc-files/<hash>/<name>)` on its own line | A file attachment card. The file must already be stored (`notes_attach_file`). `notes_get` lists each one under `attachments`.                                                                                                                                                  |
+| `\#`, `\[`, `\]`, `\<`                                 | The literal character. `toMarkdown` escapes these itself (`\<` before text that looks like an HTML tag).                                                                                                                                                                        |
 
 ## Live updates
 

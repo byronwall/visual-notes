@@ -1,12 +1,14 @@
 tasks:
   title: Tasks
-  promise: Keep nested task lists, add tasks fast, and let an AI agent work on the same lists.
+  promise: Keep nested tasks with labels you control, add tasks fast, and let an AI agent work on the same tasks.
 
-task-lists:
+task-labels:
   parent: tasks
-  title: Task lists
+  title: Labels you control
   promise: >
-    Tasks live in named lists. You can create, rename and delete lists, switch between them, and see how many tasks are open, done and overdue. A tag on a task filters the list to that tag.
+    Tasks carry labels from one list you keep. The sidebar (a switcher on the phone) shows All tasks and each label with its open count, and one click on a label, or on a label chip on a row, filters to it. Quick add under a filter files the task with that label.
+    The label editor adds, renames, merges (rename to another label's name) and removes labels, rewriting the tasks that carry them, and holds a one-line meaning for agents. A label typed on a task joins the list.
+    The task_labels migration made a label from every list but Inbox and every tag in use, in kebab-case, and gave each list's tasks its label. You see how many tasks are open, overdue and due today.
   entry: [app/src/routes/tasks.tsx]
   implementation:
     - app/src/services/tasks/inline-tasks.actions.ts
@@ -14,19 +16,22 @@ task-lists:
     - app/src/services/tasks/tasks.queries.ts
     - app/src/services/tasks/tasks.service.ts
     - app/src/services/tasks/tasks.types.ts
+    - app/src/services/tasks/task-labels.ts
     - app/src/components/tasks/TaskListsWorkspace.tsx
-    - app/src/components/tasks/TaskListPanel.tsx
-    - app/src/components/tasks/TaskListSelector.tsx
+    - app/src/components/tasks/TaskLabelPanel.tsx
+    - app/src/components/tasks/TaskLabelSelector.tsx
+    - app/src/components/tasks/TaskLabelEditor.tsx
     - app/src/components/tasks/TaskListHeader.tsx
     - app/src/components/tasks/TaskTagFilter.tsx
-    - app/src/components/tasks/TaskListNameInput.tsx
-    - app/src/components/tasks/TaskListRowMenu.tsx
     - app/src/components/tasks/TaskEmptyState.tsx
     - app/src/components/tasks/createTaskData.ts
     - app/src/server/tasks/task-store.ts
+    - app/src/server/tasks/label-store.ts
   tests:
     - path: app/tests/e2e/task-lists.spec.ts
-      only: ["task lists"]
+      only: ["tasks page"]
+    - app/src/server/tasks/label-store.db.test.ts
+    - app/src/server/tasks/task-labels-seed.db.test.ts
     - app/src/server/mcp/tasks-tools.db.test.ts
     - app/tests/e2e/task-closures.spec.ts
     - app/src/components/tasks/taskFormat.test.ts
@@ -35,13 +40,15 @@ tasks-now-view:
   parent: tasks
   title: All tasks in the Now order
   promise: >
-    Without a chosen list, Tasks shows every open task from every list, on the phone too. Urgent, overdue, due-today and high tasks are in Now; the rest are in Later.
+    Tasks shows every open task in one view, on the phone too. Urgent, overdue, due-today and high tasks are in Now; the rest are in Later. Group by label puts a task under the first of its labels in your order; group by source splits tasks from agents, from you and from notes.
     Inside a section, the order is urgent, overdue, due today, high, due in the next 7 days, then the rest by due date and age; an agent's tasks_query with sort now gives the same order.
-    Each row names its list, and a click on it narrows the page to that list. A task's notes show in the title's hover card and the phone sheet.
-    "Today" is the day in the app's time zone wherever the server or browser runs, and an open tab moves to the new day. Add subtask works here too, and Edit details saves only the fields it changed and offers parents from the task's own list.
-  entry: [app/src/components/tasks/TaskNowSections.tsx]
+    A task's notes show in the title's hover card and the phone sheet.
+    "Today" is the day in the app's time zone wherever the server or browser runs, and an open tab moves to the new day. Add subtask works here too, and Edit details saves only the fields it changed and offers any other task as a parent.
+  entry: [app/src/components/tasks/TaskGroupSections.tsx]
   implementation:
     - app/src/services/tasks/rank-now.ts
+    - app/src/components/tasks/taskGroups.ts
+    - app/src/components/tasks/TaskGroupByControl.tsx
   tests:
     - app/src/services/tasks/rank-now.test.ts
     - app/src/components/tasks/taskFormat.test.ts
@@ -57,7 +64,7 @@ task-tree-editing:
   parent: tasks
   title: Nested tasks edited in place
   promise: >
-    Tasks nest under other tasks. A row shows at most two lines of the title, then its due day, tags, estimate and links. You edit a title inline, move a task up, down or into a parent with the keyboard or a swipe, and open a task in a sheet for notes and subtasks.
+    Tasks nest under other tasks. A row shows at most two lines of the title, then its due day, labels, estimate and links. You edit a title inline, pick a parent in Edit details, and open a task in a sheet for notes and subtasks.
     A done parent with open children still counts as open.
   entry: [app/src/components/tasks/TaskRow.tsx]
   implementation:
@@ -80,13 +87,12 @@ task-tree-editing:
     - app/src/components/tasks/TaskEditorDialog.tsx
     - app/src/components/tasks/TaskSheet.tsx
     - app/src/components/tasks/TaskSheetButtons.tsx
-    - app/src/components/tasks/TaskSheetLists.tsx
     - app/src/components/tasks/TaskSheetMain.tsx
     - app/src/components/tasks/TaskSheetSubtask.tsx
   tests:
     - app/src/components/tasks/taskTreeOps.test.ts
     - path: app/tests/e2e/task-lists.spec.ts
-      only: ["task lists"]
+      only: ["tasks page"]
 
 task-quick-add:
   parent: tasks
@@ -119,8 +125,9 @@ tasks-agent-sync:
   parent: tasks
   title: Tasks through the connector
   promise: >
-    An AI agent can list, create, update, move and query tasks and lists, and what it does shows up in the open Tasks page without a reload.
+    An AI agent can create, update, re-parent and query tasks, and what it does shows up in the open Tasks page without a reload.
     It can also update a task block inside an ordinary note, or create a task straight into a note with noteId. It writes a short title with notes and an importance; a title over 100 characters, or a fourth open urgent or eleventh open high task, is refused with the reason.
+    It reads the label list with meanings, and a label not on it is refused with the whole list and a pointer to feedback_submit. Lists are not part of what it sees.
   entry: [app/src/server/mcp/tasks-tools.ts]
   tests:
     - app/tests/e2e/task-agent-sync.spec.ts

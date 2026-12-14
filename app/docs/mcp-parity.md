@@ -106,16 +106,16 @@ Keep this file current when adding an action or a tool. A new action is either c
 
 ## Tasks
 
-| Action / query                 | MCP                 | Notes                                                                                                              |
-| ------------------------------ | ------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `fetchTaskLists`               | `tasks_list_lists`  |                                                                                                                    |
-| `fetchTaskTree`                | `tasks_query`       | Filters instead of a whole tree; `sort: "now"` gives the page's all-tasks order (both call `sortNow`)              |
-| `createTask`                   | `tasks_create`      | `noteId` also adds a task block to that note; a `- [ ]` line is only a checkbox                                    |
-| `updateTask`                   | `tasks_update`      | Titles over 100 characters and importance over the caps (3 urgent, 10 high open) are refused; the page has no caps |
-| `moveTask`, `moveTaskToList`   | `tasks_move`        |                                                                                                                    |
-| `createTaskList`               | `tasks_create_list` |                                                                                                                    |
-| `updateTaskList`               | `tasks_rename_list` |                                                                                                                    |
-| `deleteTask`, `deleteTaskList` | human-only          | Deletes; agents set `cancelled`                                                                                    |
+| Action / query                                          | MCP                 | Notes                                                                                                                                                        |
+| ------------------------------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `fetchTaskLabels`                                       | `tasks_list_labels` | With each label's meaning and open count                                                                                                                     |
+| `fetchTaskTree`                                         | `tasks_query`       | Filters instead of the whole page; `sort: "now"` gives the page's order (both call `sortNow`)                                                                |
+| `createTask`                                            | `tasks_create`      | `noteId` also adds a task block to that note; a `- [ ]` line is only a checkbox. A label not on the list is refused; the page adds a typed label to the list |
+| `updateTask`                                            | `tasks_update`      | Titles over 100 characters, importance over the caps (3 urgent, 10 high open) and unknown labels are refused; the page has no caps                           |
+| `moveTask`                                              | `tasks_move`        | Re-parents; a parent in another internal list takes the subtree with it                                                                                      |
+| `createTaskLabel`, `updateTaskLabel`, `deleteTaskLabel` | human-only          | The user keeps the label list; an agent asks for a label with `feedback_submit`                                                                              |
+| `fetchTaskLists`                                        | human-only          | Only the pathway export picker still names a list                                                                                                            |
+| `deleteTask`                                            | human-only          | Deletes; agents set `cancelled`                                                                                                                              |
 
 ## Pathways
 

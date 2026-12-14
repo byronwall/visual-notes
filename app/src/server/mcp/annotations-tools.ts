@@ -55,7 +55,7 @@ export function registerAnnotationTools(tools: ToolRegistrar): void {
         since: parseSince(args.since, "since") ?? undefined,
         links: {
           note: (id) => noteAppUrl(ctx, id),
-          tasks: (listId) => appLink(ctx, `/tasks?list=${listId}`),
+          tasks: () => appLink(ctx, "/tasks"),
           research: (slug) => appLink(ctx, `/research/${slug}`),
         },
       }),

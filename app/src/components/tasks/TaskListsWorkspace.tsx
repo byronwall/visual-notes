@@ -1,22 +1,15 @@
-import { useAction } from "@solidjs/router";
 import { createMemo, createSignal, onCleanup, onMount, Show } from "solid-js";
 import { css } from "styled-system/css";
-import { Button } from "~/components/ui/button";
-import {
-  createTaskList,
-  deleteTaskList,
-  updateTaskList,
-  type TaskItem,
-} from "~/services/tasks/tasks.service";
+import type { TaskItem } from "~/services/tasks/tasks.service";
 import { createTaskActions } from "./createTaskActions";
 import { createTaskData } from "./createTaskData";
 import { TaskEditorDialog } from "./TaskEditorDialog";
 import { TaskEmptyState } from "./TaskEmptyState";
+import { TaskGroupSections } from "./TaskGroupSections";
+import { TaskLabelEditor } from "./TaskLabelEditor";
+import { TaskLabelSelector } from "./TaskLabelSelector";
 import { TaskListHeader } from "./TaskListHeader";
-import { TaskListSelector } from "./TaskListSelector";
-import { TaskNowSections } from "./TaskNowSections";
 import { TaskQuickAdd } from "./TaskQuickAdd";
-import { TaskTree } from "./TaskTree";
 import { TaskTreeProvider } from "./TaskTreeContext";
 import { TaskDueFilters } from "./TaskDueFilters";
 import { TaskSheet } from "./TaskSheet";
@@ -34,28 +27,11 @@ const isInsideOverlay = (target: EventTarget | null) =>
   target instanceof Element &&
   !!target.closest('[role="menu"], [role="dialog"], [role="listbox"]');
 
-const sectionLabelClass = css({
-  display: "flex",
-  alignItems: "center",
-  gap: "2",
-  h: "8",
-  mt: "3",
-  pl: "2",
-  fontSize: "xs",
-  fontWeight: "medium",
-  color: "fg.subtle",
-  textTransform: "uppercase",
-  letterSpacing: "wider",
-});
-
 export const TaskListsWorkspace = () => {
   const data = createTaskData();
-  const runCreateList = useAction(createTaskList);
-  const runUpdateList = useAction(updateTaskList);
-  const runDeleteList = useAction(deleteTaskList);
+  const [editingLabels, setEditingLabels] = createSignal(false);
 
   const [editingTask, setEditingTask] = createSignal<TaskItem | null>(null);
-  const [rootDropActive, setRootDropActive] = createSignal(false);
   let quickAddRef: HTMLTextAreaElement | undefined;
 
   const actions = createTaskActions(data, {
@@ -66,9 +42,9 @@ export const TaskListsWorkspace = () => {
   const summary = createMemo(() =>
     summarizeTasks(data.taskItems(), actions.context.todayKey()),
   );
-  const listTitle = () => {
-    const list = data.selectedList();
-    return list ? list.name.trim() || "Untitled list" : "All tasks";
+  const title = () => {
+    const tag = data.tagFilter();
+    return tag ? `#${tag}` : "All tasks";
   };
   const topTags = createMemo(() => {
     const counts = new Map<string, number>();
@@ -80,15 +56,9 @@ export const TaskListsWorkspace = () => {
       .map(([tag]) => tag);
   });
 
-  const selectList = (listId: string | null) => {
+  const selectLabel = (label: string | null) => {
     actions.resetForListChange();
-    data.selectList(listId);
-  };
-
-  const createList = async (name: string) => {
-    const created = await runCreateList({ name });
-    data.refreshLists();
-    if (created?.id) selectList(created.id);
+    data.selectLabel(label);
   };
 
   onMount(() => {
@@ -135,26 +105,15 @@ export const TaskListsWorkspace = () => {
         minH: "0",
       })}
     >
-      <TaskListSelector
-        lists={data.mergedLists()}
-        selectedListId={data.selectedListId()}
-        selectedOpenCount={data.tasks.latest ? summary().open : null}
-        onSelect={selectList}
-        onCreate={createList}
-        onRename={(list, name) => {
-          data.mutateLists((current) =>
-            current?.map((item) =>
-              item.id === list.id ? { ...item, name } : item,
-            ),
-          );
-          runUpdateList({ id: list.id, name })
-            .catch((err) => console.error("[tasks] list rename failed", err))
-            .finally(() => data.refreshLists());
-        }}
-        onDelete={async (list) => {
-          await runDeleteList({ id: list.id });
-          data.refreshLists();
-        }}
+      <TaskLabelSelector
+        labels={data.labelItems()}
+        counts={data.labelCounts()}
+        total={data.openCount()}
+        selected={data.tagFilter()}
+        onSelect={selectLabel}
+        onEdit={() => setEditingLabels(true)}
+        groupBy={data.groupBy()}
+        onGroupBy={data.setGroupBy}
         phoneTrailing={
           <Show
             when={actions.error()}
@@ -200,18 +159,11 @@ export const TaskListsWorkspace = () => {
       >
         <TaskTreeProvider value={actions.context}>
           <TaskListHeader
-            title={listTitle()}
+            title={title()}
             summary={summary()}
             error={actions.error()}
-            showDone={data.showDone()}
-            doneCount={data.hiddenDoneCount()}
-            onToggleDone={() => data.setShowDone(!data.showDone())}
             showClosed={data.showClosed()}
-            onToggleClosed={
-              data.allLists()
-                ? () => data.setShowClosed(!data.showClosed())
-                : undefined
-            }
+            onToggleClosed={() => data.setShowClosed(!data.showClosed())}
             dueFilter={data.dueFilter()}
             onToggleDue={data.toggleDueFilter}
             tagFilter={data.tagFilter()}
@@ -238,32 +190,17 @@ export const TaskListsWorkspace = () => {
             })}
           >
             <Show
-              when={data.allLists()}
-              fallback={
-                <TaskTree
-                  rootIds={data.rootIds()}
-                  label={`${listTitle()} tasks`}
-                  hostsDraft
-                  testId="task-tree-active"
-                />
-              }
+              when={data.rootIds().length > 0 || data.closedIds().length > 0}
             >
-              <Show when={data.rootIds().length > 0}>
-                <TaskNowSections
-                  nowIds={data.nowIds()}
-                  laterIds={data.laterIds()}
-                />
-              </Show>
-            </Show>
-
-            <Show when={data.closedIds().length > 0}>
-              <div class={sectionLabelClass} data-testid="task-section-closed">
-                Closed, last 14 days
-              </div>
-              <TaskTree
-                rootIds={data.closedIds()}
-                label="Closed tasks"
-                testId="task-tree-closed"
+              <TaskGroupSections
+                groups={[
+                  ...data.groups(),
+                  {
+                    key: "closed",
+                    title: "Closed, last 14 days",
+                    ids: data.closedIds(),
+                  },
+                ]}
               />
             </Show>
 
@@ -279,91 +216,14 @@ export const TaskListsWorkspace = () => {
                 !actions.inlineCreate()
               }
             >
-              <Show
-                when={data.tagFilter()}
-                fallback={
-                  <Show when={!data.allLists()}>
-                    <TaskEmptyState title="All caught up" compact>
-                      {summary().done} done in this list.
-                    </TaskEmptyState>
-                  </Show>
-                }
-              >
+              <Show when={data.tagFilter()}>
                 {(tag) => (
                   <TaskEmptyState
-                    title={`No open tasks tagged #${tag()}`}
+                    title={`No open tasks labelled #${tag()}`}
                     compact
                   />
                 )}
               </Show>
-            </Show>
-
-            <Show when={actions.draggingTaskId()}>
-              <div
-                data-testid="task-drop-root"
-                data-active={rootDropActive() ? "true" : "false"}
-                class={css({
-                  mt: "1",
-                  h: "8",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  borderRadius: "l2",
-                  borderWidth: "1px",
-                  borderStyle: "dashed",
-                  borderColor: "border",
-                  fontSize: "xs",
-                  color: "fg.subtle",
-                  transitionProperty: "background-color, color",
-                  transitionDuration: "fast",
-                  "&[data-active=true]": {
-                    bg: "bg.selected",
-                    color: "fg.default",
-                  },
-                })}
-                onDragOver={(event) => {
-                  event.preventDefault();
-                  setRootDropActive(true);
-                  actions.setDropToRoot();
-                }}
-                onDragLeave={() => setRootDropActive(false)}
-                onDrop={(event) => {
-                  event.preventDefault();
-                  setRootDropActive(false);
-                  actions.dropToRoot(
-                    event.dataTransfer?.getData("text/plain")?.trim() || null,
-                  );
-                }}
-              >
-                Move to top level
-              </div>
-            </Show>
-
-            <Show when={data.hiddenDoneCount() > 0 || data.showDone()}>
-              <Button
-                variant="plain"
-                display={{ base: "inline-flex", lg: "none" }}
-                h="11"
-                px="2"
-                mt="1"
-                color="fg.muted"
-                aria-pressed={data.showDone()}
-                data-testid="task-toggle-done-phone"
-                onClick={() => data.setShowDone(!data.showDone())}
-              >
-                {data.showDone()
-                  ? "Hide done"
-                  : `Show done (${data.hiddenDoneCount()})`}
-              </Button>
-            </Show>
-
-            <Show when={data.showDone() && data.doneRootIds().length > 0}>
-              <div class={sectionLabelClass}>Done</div>
-              <TaskTree
-                rootIds={data.doneRootIds()}
-                label="Done tasks"
-                testId="task-tree-done"
-              />
             </Show>
           </div>
           <TaskSheet />
@@ -379,12 +239,10 @@ export const TaskListsWorkspace = () => {
           .taskItems()
           .filter((task) => {
             const editing = editingTask();
-            // A parent must be in the task's own list (All tasks shows every
-            // list), and a task cannot move under itself or its subtasks.
+            // A task cannot move under itself or its subtasks.
             return (
               !editing ||
-              (task.listId === editing.listId &&
-                task.id !== editing.id &&
+              (task.id !== editing.id &&
                 !isDescendantOf(data.tasksById(), task.id, editing.id))
             );
           })
@@ -417,11 +275,22 @@ export const TaskListsWorkspace = () => {
             });
           }
           data.refreshTasks();
-          data.refreshLists();
+          data.refreshLabels();
         }}
         onDelete={async () => {
           const task = editingTask();
           if (task) actions.context.deleteTask(task);
+        }}
+      />
+
+      <TaskLabelEditor
+        open={editingLabels()}
+        onOpenChange={setEditingLabels}
+        labels={data.labelItems()}
+        counts={data.labelCounts()}
+        onChanged={() => {
+          data.refreshLabels();
+          data.refreshTasks();
         }}
       />
     </div>

@@ -3,40 +3,24 @@ import { ensureAuthed } from "./helpers/auth";
 import { callMcpTool, mcpToken } from "./helpers/mcp";
 import { waitForAppReady } from "./helpers/readiness";
 
-// /tasks with no list shows every open task in the Now order, split into Now
-// (urgent, overdue, due today, high) and Later. A row's list chip narrows the
-// page to that list. Other specs leave tasks behind, so each check looks only
-// at this run's rows.
+// /tasks shows every open task in the Now order, split into Now (urgent,
+// overdue, due today, high) and Later, or by label or source. A label in the
+// sidebar or on a row narrows the page to that label. Other specs leave tasks
+// behind, so each check looks only at this run's rows.
 
 const rows = (page: Page, scope: string) =>
   page.getByTestId(scope).locator("[data-testid^='task-row-']");
 const rowByText = (page: Page, text: string) =>
   page.locator("[data-testid^='task-row-']").filter({ hasText: text }).first();
 const quickAdd = (page: Page) => page.getByTestId("task-quick-add-input");
-const listsNav = (page: Page) =>
-  page.getByRole("navigation", { name: "Task lists" });
+const labelsNav = (page: Page) =>
+  page.getByRole("navigation", { name: "Task labels" });
 
 /** This run's row titles in a tree, in screen order. */
 const titlesIn = async (page: Page, scope: string, suffix: string) =>
   (await rows(page, scope).allInnerTexts())
     .map((text) => text.split("\n")[0].trim())
     .filter((title) => title.includes(suffix));
-
-/**
- * Creates a list and opens it. Under parallel writes the new list is not
- * always selected on its own, so the test opens it from the rail.
- */
-const createList = async (page: Page, name: string) => {
-  await listsNav(page).getByRole("button", { name: "New list" }).click();
-  await listsNav(page).getByLabel("New list name").fill(name);
-  await listsNav(page).getByLabel("New list name").press("Enter");
-  await listsNav(page)
-    .locator("[data-testid^='task-list-item-']")
-    .filter({ hasText: name })
-    .first()
-    .click();
-  await expect(page.getByTestId("task-list-title")).toHaveText(name);
-};
 
 /** A tag for this run's rows that no parallel run shares. */
 const runSuffix = (prefix: string) =>
@@ -50,13 +34,13 @@ const addTask = async (page: Page, line: string, title: string) => {
 };
 
 test.describe("tasks now view", () => {
-  test("ranks every open task into Now and Later, and a list chip filters", async ({
+  test("ranks every open task into Now and Later, filters by label, and groups by label and source", async ({
     page,
     request,
   }) => {
     test.setTimeout(120_000);
     const suffix = runSuffix("n");
-    const listName = `E2E Now ${suffix}`;
+    const label = `e2e-${suffix}`;
     const overdue = `Overdue ${suffix}`;
     const today = `Today ${suffix}`;
     const later = `Later ${suffix}`;
@@ -66,14 +50,13 @@ test.describe("tasks now view", () => {
     await waitForAppReady(page);
     await expect(page.getByTestId("task-list-title")).toHaveText("All tasks");
 
-    // Fill a list of its own, then go back to every list.
-    await createList(page, listName);
-    await addTask(page, `${later}`, later);
-    await addTask(page, `${today} @today`, today);
-    await addTask(page, `${overdue} @2020-01-02`, overdue);
-    await page.getByTestId("task-list-item-all").click();
-    await expect(page.getByTestId("task-list-title")).toHaveText("All tasks");
-    await expect(page).not.toHaveURL(/list=/);
+    // A label typed in quick add joins the label list.
+    await addTask(page, `${later} #${label}`, later);
+    await addTask(page, `${today} @today #${label}`, today);
+    await addTask(page, `${overdue} @2020-01-02 #${label}`, overdue);
+    await expect(
+      labelsNav(page).getByTestId(`task-label-count-${label}`),
+    ).toHaveText("3");
 
     await expect
       .poll(() => titlesIn(page, "task-tree-now", suffix))
@@ -125,31 +108,60 @@ test.describe("tasks now view", () => {
         .toBe(3);
     }
 
-    // Quick add across lists files the task in Inbox.
-    const inboxed = `Inboxed ${suffix}`;
-    await addTask(page, inboxed, inboxed);
-    await expect(rowByText(page, inboxed)).toContainText("Inbox");
-
-    // A row's list chip narrows the page to that list.
-    await rowByText(page, today)
-      .locator("[data-testid^='task-list-chip-']")
-      .click();
-    await expect(page.getByTestId("task-list-title")).toHaveText(listName);
-    await expect(page).toHaveURL(/list=/);
-    await expect(rowByText(page, inboxed)).toHaveCount(0);
+    // A task with no label, then one click on the label narrows the page.
+    const loose = `Loose ${suffix}`;
+    await addTask(page, loose, loose);
+    await labelsNav(page).getByTestId(`task-label-item-${label}`).click();
+    await expect(page.getByTestId("task-list-title")).toHaveText(`#${label}`);
+    await expect(page).toHaveURL(new RegExp(`tag=${label}`));
+    await expect(rowByText(page, loose)).toHaveCount(0);
     await expect(rowByText(page, today)).toBeVisible();
+    // Quick add under a label filter files the task with that label.
+    const filed = `Filed ${suffix}`;
+    await addTask(page, filed, filed);
+    await expect(rowByText(page, filed)).toContainText(`#${label}`);
+    await labelsNav(page).getByTestId("task-label-item-all").click();
+    await expect(rowByText(page, loose)).toBeVisible();
 
-    // A phone gets the same view.
+    // Group by label: this run's labelled tasks share one section, in the
+    // Now order; the loose task sits under "No label".
+    await labelsNav(page).getByTestId("task-group-label").click();
+    await expect(page).toHaveURL(/group=label/);
+    await expect
+      .poll(() => titlesIn(page, `task-tree-label-${label}`, suffix))
+      .toEqual([later, overdue, today, filed]);
+    await expect
+      .poll(() => titlesIn(page, "task-tree-label-none", suffix))
+      .toEqual([loose]);
+
+    // Group by source: the page's own tasks are "From you".
+    await labelsNav(page).getByTestId("task-group-source").click();
+    await expect
+      .poll(() => titlesIn(page, "task-tree-source-you", suffix))
+      .toEqual([later, overdue, today, loose, filed]);
+    await labelsNav(page).getByTestId("task-group-when").click();
+    await expect(page).not.toHaveURL(/group=/);
+
+    // A phone gets the same view, and the switcher holds the labels.
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto("/tasks");
     await waitForAppReady(page);
-    await expect(page.getByTestId("task-list-switcher")).toContainText(
+    await expect(page.getByTestId("task-label-switcher")).toContainText(
       "All tasks",
     );
     await expect(page.getByTestId("task-section-now")).toBeVisible();
     await expect
       .poll(() => titlesIn(page, "task-tree-now", suffix))
       .toEqual([later, overdue, today]);
+    await page.getByTestId("task-label-switcher").click();
+    await page
+      .getByTestId("task-label-sheet")
+      .getByTestId(`task-label-item-${label}`)
+      .click();
+    await expect(page.getByTestId("task-label-switcher")).toContainText(
+      `#${label}`,
+    );
+    await expect(rowByText(page, loose)).toHaveCount(0);
   });
 });
 
@@ -176,20 +188,18 @@ test.describe("tasks now view in another time zone", () => {
     const tomorrow = `Tomorrow ${suffix}`;
     const child = `Child ${suffix}`;
     const elsewhere = `Elsewhere ${suffix}`;
+    const label = `z-${suffix}`;
 
     await ensureAuthed(page);
     await page.goto("/tasks");
     await waitForAppReady(page);
 
-    // A task in another list, for the parent choices below.
-    await createList(page, `E2E Zone ${suffix}`);
+    // Another task, for the parent choices below.
     await addTask(page, elsewhere, elsewhere);
-    await page.getByTestId("task-list-item-all").click();
-    await expect(page.getByTestId("task-list-title")).toHaveText("All tasks");
 
     // Due tomorrow in the app's zone is Later, on the server and in a browser
     // that is already on that day. The reload renders it on the server.
-    await addTask(page, `${tomorrow} @${appDay(1)}`, tomorrow);
+    await addTask(page, `${tomorrow} @${appDay(1)} #${label}`, tomorrow);
     await page.reload();
     await waitForAppReady(page);
     await expect(page.getByText("Something went wrong")).toHaveCount(0);
@@ -197,7 +207,7 @@ test.describe("tasks now view in another time zone", () => {
       .poll(() => titlesIn(page, "task-tree-later", suffix))
       .toContain(tomorrow);
 
-    // Add subtask opens a draft under the row across lists too.
+    // Add subtask opens a draft under the ranked row.
     await rowByText(page, tomorrow)
       .getByRole("button", { name: `Actions for ${tomorrow}` })
       .click();
@@ -233,7 +243,7 @@ test.describe("tasks now view in another time zone", () => {
     await expect(draft).toBeVisible();
     await draft.press("Escape");
 
-    // Edit details offers parents from the task's own list only.
+    // Edit details offers any task as a parent, but not the task itself.
     const childRow = rowByText(page, child);
     const childId = (await childRow.getAttribute("data-testid"))!.replace(
       "task-row-",
@@ -246,7 +256,8 @@ test.describe("tasks now view in another time zone", () => {
     const dialog = page.getByTestId("task-edit-dialog");
     await page.locator("#task-parent").click();
     await expect(page.getByRole("option", { name: tomorrow })).toBeVisible();
-    await expect(page.getByRole("option", { name: elsewhere })).toHaveCount(0);
+    await expect(page.getByRole("option", { name: elsewhere })).toBeVisible();
+    await expect(page.getByRole("option", { name: child })).toHaveCount(0);
     await page.keyboard.press("Escape");
     await expect(dialog).toBeVisible();
 
@@ -276,13 +287,13 @@ test.describe("tasks now view in another time zone", () => {
       expect(saved.dueDate).toBe(appDay(3));
     }
 
-    // On a phone the list chip is a full tap target.
+    // On a phone the label chip is a full tap target.
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto("/tasks");
     await waitForAppReady(page);
-    const chip = rowByText(page, tomorrow).locator(
-      "[data-testid^='task-list-chip-']",
-    );
+    const chip = rowByText(page, tomorrow).getByRole("button", {
+      name: `#${label}`,
+    });
     expect((await chip.boundingBox())!.height).toBeGreaterThanOrEqual(24);
   });
 });
@@ -321,7 +332,7 @@ test.describe("tasks now view overnight", () => {
 // those keys run row shortcuts on the task just made (Space completes it).
 // Only page.keyboard is used here: fill() would put focus back by itself.
 test.describe("task drafts by keyboard", () => {
-  test("keeps the caret in the next draft after each Enter, in a chosen list", async ({
+  test("keeps the caret in the next draft after each Enter", async ({
     page,
   }) => {
     test.setTimeout(120_000);
@@ -335,7 +346,6 @@ test.describe("task drafts by keyboard", () => {
     await ensureAuthed(page);
     await page.goto("/tasks");
     await waitForAppReady(page);
-    await createList(page, `E2E Keys ${suffix}`);
     await addTask(page, parent, parent);
 
     const typeTwo = async (pair: string[], input: Locator) => {
@@ -360,12 +370,12 @@ test.describe("task drafts by keyboard", () => {
     await typeTwo(titles.subtasks, draft);
     await page.keyboard.press("Escape");
 
-    // Two top-level tasks: `n` opens a draft below the selected row.
+    // Two top-level tasks: rows are ranked, so `n` opens quick add.
     // Escape selected the last subtask; ArrowLeft selects its parent.
     await page.keyboard.press("ArrowLeft");
     await expect(rowByText(page, parent)).toBeFocused();
     await page.keyboard.press("n");
-    await typeTwo(titles.topLevel, draft);
+    await typeTwo(titles.topLevel, quickAdd(page));
 
     for (const title of [...titles.subtasks, ...titles.topLevel]) {
       await expect(

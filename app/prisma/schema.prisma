@@ -452,6 +452,9 @@ model TaskItem {
   // complete or cancelled, cleared on reopen.
   closingNote     String?
   closedAt        DateTime?
+  // Who filed it: an agent over MCP or the user in the app. Null on rows
+  // from before this column that no ActionEvent marks as an agent's.
+  createdVia      TaskCreatedVia?
   createdAt       DateTime       @default(now())
   updatedAt       DateTime       @updatedAt
 
@@ -469,6 +472,26 @@ model TaskItem {
   @@index([dueDate])
   @@index([listId, parentTaskId, sortOrder])
   @@index([sourceDocId])
+}
+
+enum TaskCreatedVia {
+  mcp
+  ui
+}
+
+// The labels tasks may carry. Agents may only use these; the user edits them
+// on the Tasks page. A task stores label names in TaskItem.tags.
+model TaskLabel {
+  id        String   @id @default(cuid())
+  // Kebab-case, e.g. `to-buy`.
+  name      String   @unique
+  // One line that tells an agent when to use the label.
+  meaning   String   @default("")
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([sortOrder])
 }
 
 model TimeBlock {

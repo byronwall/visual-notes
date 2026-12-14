@@ -5,7 +5,6 @@ import {
   createTask,
   deleteTask,
   moveTask,
-  moveTaskToList,
   updateTask,
   type TaskItem,
   type TaskStatus,
@@ -22,7 +21,6 @@ import {
   insertTaskLocally,
   isDescendantOf,
   moveTaskLocally,
-  removeSubtreeLocally,
 } from "./taskTreeOps";
 import type {
   DropKind,
@@ -50,7 +48,6 @@ export const createTaskActions = (
   const runUpdateTask = local(useAction(updateTask));
   const runDeleteTask = local(useAction(deleteTask));
   const runMoveTask = local(useAction(moveTask));
-  const runMoveToList = local(useAction(moveTaskToList));
 
   const todayKey = data.todayKey;
   const [expandedIds, setExpandedIds] = createSignal<Set<string>>(new Set());
@@ -151,7 +148,6 @@ export const createTaskActions = (
       }
     };
     walk(data.rootIds());
-    if (data.showDone()) walk(data.doneRootIds());
     return ordered;
   };
 
@@ -166,8 +162,7 @@ export const createTaskActions = (
   const setStatus = (task: TaskItem, status: TaskStatus) => {
     if (task.status === status) return;
     setError(null);
-    if (isDoneStatus(status) && !data.showDone())
-      data.markRecentlyDone(task.id);
+    if (isDoneStatus(status)) data.markRecentlyDone(task.id);
     patchTask(task.id, { status });
     queueWrite("status update", "Could not update status", () =>
       runUpdateTask({ id: task.id, status }),
@@ -221,15 +216,16 @@ export const createTaskActions = (
     parentTaskId: string | null,
     targetIndex: number,
   ) => {
-    // A subtask joins its parent's list; a new top-level task goes to the
-    // narrowed list, or to Inbox (server side) when every list is shown.
-    const parentListId = parentTaskId
-      ? data.tasksById().get(parentTaskId)?.listId
-      : undefined;
+    // The server files a new task under its parent's list, or Inbox. With a
+    // label filter on, a new task takes that label so it stays in view.
+    const filter = data.tagFilter();
+    const tags =
+      filter && !parsed.tags.some(data.isFilterTag)
+        ? [...parsed.tags, filter]
+        : parsed.tags;
     const payload = {
-      listId: parentListId ?? data.selectedListId() ?? undefined,
       title: parsed.title,
-      tags: parsed.tags,
+      tags,
       dueDate: parsed.dueDate ?? null,
       durationMinutes: parsed.durationMinutes ?? null,
       parentTaskId,
@@ -243,9 +239,6 @@ export const createTaskActions = (
         {
           id: created.id,
           listId: created.listId,
-          listName: data
-            .mergedLists()
-            .find((list) => list.id === created.listId)?.name,
           title: payload.title,
           notes: null,
           importance: "normal",
@@ -256,6 +249,7 @@ export const createTaskActions = (
           meta: null,
           parentTaskId,
           sortOrder: targetIndex,
+          createdVia: "ui",
           createdAt: now,
           updatedAt: now,
         },
@@ -263,7 +257,8 @@ export const createTaskActions = (
       ),
     );
     scheduleReconcile();
-    data.refreshLists();
+    // A typed label the list lacks joins it on the server.
+    data.refreshLabels();
     return created.id;
   };
 
@@ -284,27 +279,8 @@ export const createTaskActions = (
     );
   };
 
-  const startInlineCreate = () => {
-    const active = activeTaskId()
-      ? data.tasksById().get(activeTaskId()!)
-      : undefined;
-    // Rows across lists are ranked, not placed, so a new task starts in quick add.
-    if (!active || data.allLists()) {
-      options.focusQuickAdd();
-      return;
-    }
-    batch(() => {
-      setInlineEdit(null);
-      setInlineCreate({
-        parentTaskId: active.parentTaskId,
-        afterTaskId: active.id,
-        targetIndex: indexOf(active) + 1,
-        value: "",
-        saving: false,
-        error: null,
-      });
-    });
-  };
+  // Rows are ranked, not placed, so a new task starts in quick add.
+  const startInlineCreate = () => options.focusQuickAdd();
 
   /** Rows the tree draws under a parent (null = top level), in order. */
   const drawnIds = (parentTaskId: string | null) =>
@@ -350,9 +326,8 @@ export const createTaskActions = (
       );
       if (!stillOpen()) return;
       // Stay in flow: the next draft opens right below the one just created,
-      // or stays put when the new row is drawn elsewhere (ranked across lists).
-      const drawnHere =
-        !data.allLists() || drawnIds(draft.parentTaskId).includes(id);
+      // or stays put when the new row is drawn elsewhere (ranked).
+      const drawnHere = drawnIds(draft.parentTaskId).includes(id);
       batch(() => {
         setActiveTaskId(id);
         setInlineCreate({
@@ -458,33 +433,7 @@ export const createTaskActions = (
     data.mutateTasks((current) => deleteTaskLocally(current ?? [], task.id));
     select(nextId);
     queueWrite("delete", "Could not delete task", () =>
-      runDeleteTask({ id: task.id }).then(() => data.refreshLists()),
-    );
-  };
-
-  /** Sends a task, with its subtasks, to the end of another list. */
-  const moveToList = (task: TaskItem, listId: string) => {
-    setError(null);
-    if (data.allLists()) {
-      // Every list is on screen, so the row stays and only its list changes.
-      const name = data.mergedLists().find((list) => list.id === listId)?.name;
-      patchTask(task.id, { listId, listName: name });
-      queueWrite("move to list", "Could not move task", () =>
-        runMoveToList({ taskId: task.id, listId }).then(() =>
-          data.refreshLists(),
-        ),
-      );
-      return;
-    }
-    const ids = visibleIds();
-    const nextId =
-      ids[ids.indexOf(task.id) + 1] ?? ids[ids.indexOf(task.id) - 1] ?? null;
-    data.mutateTasks((current) => removeSubtreeLocally(current ?? [], task.id));
-    select(nextId);
-    queueWrite("move to list", "Could not move task", () =>
-      runMoveToList({ taskId: task.id, listId }).then(() =>
-        data.refreshLists(),
-      ),
+      runDeleteTask({ id: task.id }),
     );
   };
 
@@ -508,10 +457,14 @@ export const createTaskActions = (
     );
   };
 
+  // Every view is ranked by sortNow, so hand reordering (drag, Alt+arrows)
+  // is off. The machinery stays for a ranked view that allows it.
+  const canReorder = () => false;
+
   const canMove = (taskId: string, direction: MoveDirection) => {
     const task = data.tasksById().get(taskId);
-    // Across lists the order is the Now rank, so rows cannot be moved by hand.
-    if (!task || data.allLists()) return false;
+    // The order is the Now rank, so rows cannot be moved by hand.
+    if (!task || !canReorder()) return false;
     if (direction === "left") return !!task.parentTaskId;
     const visible = data.visibleChildIds(task.parentTaskId);
     const index = visible.indexOf(taskId);
@@ -521,7 +474,7 @@ export const createTaskActions = (
 
   const moveByKeyboard = (taskId: string, direction: MoveDirection) => {
     const task = data.tasksById().get(taskId);
-    if (!task || data.allLists()) return;
+    if (!task || !canReorder()) return;
     const index = indexOf(task);
     if (index < 0) return;
     // Step over hidden (done) siblings so every press visibly moves the row.
@@ -565,7 +518,7 @@ export const createTaskActions = (
       setDraggingTaskId(null);
       setActiveDrop(null);
     });
-    if (!movingId || movingId === targetTaskId || data.allLists()) return;
+    if (!movingId || movingId === targetTaskId || !canReorder()) return;
     const target = data.tasksById().get(targetTaskId);
     if (!target || isDescendantOf(data.tasksById(), targetTaskId, movingId))
       return;
@@ -724,28 +677,7 @@ export const createTaskActions = (
     closeSheet: () => setSheetOpen(false),
     isFilterTag: data.isFilterTag,
     toggleTagFilter: data.toggleTagFilter,
-    otherLists: (task) =>
-      data
-        .mergedLists()
-        .filter((list) => list.id !== task.listId)
-        .map((list) => ({ id: list.id, name: list.name })),
-    moveToList,
-    canReorder: () => !data.allLists(),
-    listChip: (task) =>
-      data.allLists()
-        ? {
-            id: task.listId,
-            name:
-              task.listName ??
-              data.mergedLists().find((list) => list.id === task.listId)
-                ?.name ??
-              "",
-          }
-        : null,
-    filterList: (listId) => {
-      resetForListChange();
-      data.selectList(listId);
-    },
+    canReorder,
   };
 
   return {

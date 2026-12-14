@@ -22,7 +22,7 @@ const body: NoteDoc = {
   type: "doc",
   content: [{ type: "paragraph", attrs: { id: "p1" }, content: [{ type: "text", text: "Heat pumps lose capacity." }] }],
 };
-const links = { note: (id: string) => `/docs/${id}`, tasks: (id: string) => `/tasks?list=${id}`, research: (s: string) => `/research/${s}` };
+const links = { note: (id: string) => `/docs/${id}`, tasks: () => "/tasks", research: (s: string) => `/research/${s}` };
 
 describe.skipIf(!enabled)("requests (database)", () => {
   client.current = enabled ? new PrismaClient({ datasources: { db: { url } } }) : null;

@@ -52,7 +52,6 @@ import {
   type PaletteIcon,
 } from "~/components/command-palette/palette-commands";
 import { ALL_DESTINATIONS } from "~/components/sidebar/nav-items";
-import { isDoneStatus } from "~/components/tasks/taskFormat";
 import { onDemand } from "~/utils/kept-async";
 
 type CommandKMenuProps = {
@@ -312,9 +311,9 @@ export const CommandKMenu: VoidComponent<CommandKMenuProps> = (props) => {
       linkRow(
         "Tasks",
         ListTodoIcon,
-        `/tasks?list=${task.listId}${isDoneStatus(task.status) ? "&done=1" : ""}`,
+        "/tasks",
         task.title,
-        task.listName,
+        task.labels.map((label) => `#${label}`).join(" "),
       ),
     );
     const topics = (found?.topics ?? []).map((topic) =>

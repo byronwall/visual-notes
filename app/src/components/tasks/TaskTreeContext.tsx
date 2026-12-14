@@ -87,15 +87,8 @@ export type TaskTreeContextValue = {
   /** Whether the list is narrowed to this tag (`?tag=`). */
   isFilterTag: (tag: string) => boolean;
   toggleTagFilter: (tag: string) => void;
-  /** Lists other than the task's own, for "Move to list". */
-  otherLists: (task: TaskItem) => { id: string; name: string }[];
-  moveToList: (task: TaskItem, listId: string) => void;
-  /** False across lists, where the Now rank sets the order. */
+  /** False while the Now rank sets the order. */
   canReorder: () => boolean;
-  /** The task's list as a filter chip, shown only when every list is on screen. */
-  listChip: (task: TaskItem) => { id: string; name: string } | null;
-  /** Narrows the page to one list. */
-  filterList: (listId: string) => void;
 };
 
 const TaskTreeContext = createContext<TaskTreeContextValue>();

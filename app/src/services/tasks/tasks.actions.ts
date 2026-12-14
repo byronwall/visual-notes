@@ -1,34 +1,11 @@
 import { action } from "@solidjs/router";
 import type { z } from "zod";
 import { logActionEvent } from "~/server/events/action-events";
+import * as labels from "~/server/tasks/label-store";
 import * as store from "~/server/tasks/task-store";
 
 // Router actions for the Tasks page. The logic lives in
 // server/tasks/task-store.ts so the MCP connector writes the same way.
-
-export const createTaskList = action(
-  async (payload: z.infer<typeof store.createTaskListInput>) => {
-    "use server";
-    return store.createTaskList(payload);
-  },
-  "task-list-create",
-);
-
-export const updateTaskList = action(
-  async (payload: z.infer<typeof store.updateTaskListInput>) => {
-    "use server";
-    return store.updateTaskList(payload);
-  },
-  "task-list-update",
-);
-
-export const deleteTaskList = action(
-  async (payload: z.infer<typeof store.deleteTaskListInput>) => {
-    "use server";
-    return store.deleteTaskList(payload);
-  },
-  "task-list-delete",
-);
 
 export const createTask = action(
   async (payload: z.infer<typeof store.createTaskInput>) => {
@@ -78,10 +55,27 @@ export const moveTask = action(
   "task-move",
 );
 
-export const moveTaskToList = action(
-  async (payload: z.infer<typeof store.moveTaskToListInput>) => {
+export const createTaskLabel = action(
+  async (payload: z.input<typeof labels.createLabelInput>) => {
     "use server";
-    return store.moveTaskToList(payload);
+    return labels.createLabel(payload);
   },
-  "task-move-to-list",
+  "task-label-create",
+);
+
+/** Renames a label, or merges it into the label that has the new name. */
+export const updateTaskLabel = action(
+  async (payload: z.input<typeof labels.updateLabelInput>) => {
+    "use server";
+    return labels.updateLabel(payload);
+  },
+  "task-label-update",
+);
+
+export const deleteTaskLabel = action(
+  async (payload: z.input<typeof labels.deleteLabelInput>) => {
+    "use server";
+    return labels.deleteLabel(payload);
+  },
+  "task-label-delete",
 );

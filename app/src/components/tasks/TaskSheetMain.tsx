@@ -1,6 +1,5 @@
 import {
   ArrowDownIcon,
-  ArrowRightLeftIcon,
   ArrowUpIcon,
   IndentDecreaseIcon,
   IndentIncreaseIcon,
@@ -49,7 +48,6 @@ const dateInputClass = css({
 type Props = {
   task: TaskItem;
   onShowSubtask: () => void;
-  onShowLists: () => void;
 };
 
 /** Status, due date, time, order, and the other task actions. */
@@ -220,13 +218,6 @@ export const TaskSheetMain = (props: Props) => {
 
         <TaskSheetAction label="Subtask" onClick={props.onShowSubtask}>
           <ListPlusIcon size={18} />
-        </TaskSheetAction>
-        <TaskSheetAction
-          label="Move"
-          disabled={ctx.otherLists(props.task).length === 0}
-          onClick={props.onShowLists}
-        >
-          <ArrowRightLeftIcon size={18} />
         </TaskSheetAction>
         <TaskSheetAction
           label="Details"
