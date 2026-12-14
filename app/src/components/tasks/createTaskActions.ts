@@ -21,7 +21,6 @@ import {
   insertTaskLocally,
   isDescendantOf,
   moveTaskLocally,
-  removeSubtreeLocally,
 } from "./taskTreeOps";
 import type {
   DropKind,

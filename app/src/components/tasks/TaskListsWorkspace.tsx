@@ -10,7 +10,6 @@ import { TaskLabelEditor } from "./TaskLabelEditor";
 import { TaskLabelSelector } from "./TaskLabelSelector";
 import { TaskListHeader } from "./TaskListHeader";
 import { TaskQuickAdd } from "./TaskQuickAdd";
-import { TaskTree } from "./TaskTree";
 import { TaskTreeProvider } from "./TaskTreeContext";
 import { TaskDueFilters } from "./TaskDueFilters";
 import { TaskSheet } from "./TaskSheet";

@@ -1,4 +1,4 @@
-import { For, Show } from "solid-js";
+import { Index, Show } from "solid-js";
 import { css } from "styled-system/css";
 import type { TaskGroup } from "./taskGroups";
 import { TaskTree } from "./TaskTree";
@@ -38,25 +38,27 @@ const quietClass = css({
  * Every open task in the Now order, in sections: Now and Later by default,
  * or one per label or source. The order inside each comes from sortNow.
  */
+// Index, not For: the groups are rebuilt on every refetch, and keying them
+// by object would remount every row and close an open inline edit.
 export const TaskGroupSections = (props: Props) => (
-  <For each={props.groups}>
+  <Index each={props.groups}>
     {(group) => (
-      <Show when={group.ids.length > 0 || group.empty}>
-        <h2 class={headingClass} data-testid={`task-section-${group.key}`}>
-          {group.title} <span class={countClass}>{group.ids.length}</span>
+      <Show when={group().ids.length > 0 || group().empty}>
+        <h2 class={headingClass} data-testid={`task-section-${group().key}`}>
+          {group().title} <span class={countClass}>{group().ids.length}</span>
         </h2>
         <Show
-          when={group.ids.length > 0}
-          fallback={<p class={quietClass}>{group.empty}</p>}
+          when={group().ids.length > 0}
+          fallback={<p class={quietClass}>{group().empty}</p>}
         >
           <TaskTree
-            rootIds={group.ids}
-            label={group.title}
+            rootIds={group().ids}
+            label={group().title}
             hostsDraft
-            testId={`task-tree-${group.key}`}
+            testId={`task-tree-${group().key}`}
           />
         </Show>
       </Show>
     )}
-  </For>
+  </Index>
 );

@@ -332,7 +332,6 @@ check(!archived.isError, "research_update_topic archives the topic");
 const task = (
   await call("tasks_create", {
     title: `${fixture} task`,
-    tags: ["smoke"],
   })
 ).structuredContent;
 const tasks = await call("tasks_query", { text: fixture });

@@ -30,6 +30,7 @@ type Pending =
 
 // Phones: name and remove on one line, meaning below.
 const colsClass = css({
+  alignSelf: "stretch",
   columnGap: "2",
   gridTemplateColumns: {
     base: "minmax(0, 1fr) 0 auto",
