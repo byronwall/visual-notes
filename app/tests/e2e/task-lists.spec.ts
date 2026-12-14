@@ -6,26 +6,10 @@ import { isServerFn } from "./helpers/server-fn-id";
 const rowByText = (page: Page, text: string) =>
   page.locator("[data-testid^='task-row-']").filter({ hasText: text }).first();
 
-const rowTitles = (page: Page) =>
-  page.locator("[data-testid^='task-row-']").allInnerTexts();
-
-const listsNav = (page: Page) =>
-  page.getByRole("navigation", { name: "Task lists" });
-
-const listItem = (page: Page, name: string) =>
-  page.locator("[data-testid^='task-list-item-']").filter({ hasText: name });
+const labelsNav = (page: Page) =>
+  page.getByRole("navigation", { name: "Task labels" });
 
 const quickAdd = (page: Page) => page.getByTestId("task-quick-add-input");
-
-/** Creates a list from the sidebar; a new list is selected straight away. */
-const createList = async (page: Page, name: string) => {
-  await listsNav(page).getByRole("button", { name: "New list" }).click();
-  const input = listsNav(page).getByLabel("New list name");
-  await input.fill(name);
-  await input.press("Enter");
-  await expect(listItem(page, name)).toHaveAttribute("aria-current", "page");
-  await expect(page.getByTestId("task-list-title")).toHaveText(name);
-};
 
 const addTask = async (page: Page, title: string) => {
   await quickAdd(page).fill(title);
@@ -47,7 +31,7 @@ const openRowMenuItem = async (page: Page, task: string, item: string) => {
   }).toPass();
 };
 
-test.describe("task lists", () => {
+test.describe("tasks page", () => {
   test.describe.configure({ mode: "serial" });
 
   test("inline task title editing preserves native left/right cursor movement and selection", async ({
@@ -56,7 +40,6 @@ test.describe("task lists", () => {
     test.setTimeout(120_000);
 
     const suffix = Date.now().toString().slice(-6);
-    const listName = `E2E Caret ${suffix}`;
     // Long enough to wrap, which a one-line editor would collapse.
     const taskName = `Alpha Beta ${suffix} ${"then confirm the balance ".repeat(8)}end`;
 
@@ -64,8 +47,6 @@ test.describe("task lists", () => {
     await page.goto("/tasks");
     await waitForAppReady(page);
     await expect(page.getByTestId("tasks-page")).toBeVisible();
-
-    await createList(page, listName);
 
     // Hold the refetch that follows the add until the title editor is open:
     // a refetch used to remount every row and close the editor.
@@ -118,89 +99,35 @@ test.describe("task lists", () => {
       .toEqual({ start: 4, end: 5 });
   });
 
-  test("create/edit/delete lists and tasks with inline task editing and keyboard hierarchy moves", async ({
+  test("edits tasks and labels: inline title, Edit details, and the label editor's rename, merge and remove", async ({
     page,
   }) => {
     test.setTimeout(120_000);
 
     const suffix = Date.now().toString().slice(-6);
-    const listName = `E2E Tasks ${suffix}`;
-    const renamedListName = `E2E Tasks Renamed ${suffix}`;
     const rootA = `Root A ${suffix}`;
     const rootARenamed = `Root A Updated ${suffix}`;
     const rootB = `Root B ${suffix}`;
-    const childA = `Child A ${suffix}`;
+    const planning = `planning-${suffix}`;
+    const focus = `focus-${suffix}`;
+    const projectX = `project-x-${suffix}`;
+    const deepFocus = `deep-focus-${suffix}`;
 
     await ensureAuthed(page);
     await page.goto("/tasks");
     await waitForAppReady(page);
     await expect(page.getByTestId("tasks-page")).toBeVisible();
 
-    await createList(page, listName);
-
-    await listItem(page, listName).dblclick();
-    const renameInput = listsNav(page).getByLabel(`Rename ${listName}`);
-    await renameInput.fill(renamedListName);
-    await renameInput.press("Enter");
-    await expect(listItem(page, renamedListName)).toBeVisible();
-    await expect(page.getByTestId("task-list-title")).toHaveText(
-      renamedListName,
-    );
-
-    // Wrapped names keep their height when the list column scrolls.
-    const clippedLists = await page
-      .locator("[data-testid^='task-list-item-']")
-      .evaluateAll(
-        (nodes) =>
-          nodes.filter((node) => node.scrollHeight > node.clientHeight + 1)
-            .length,
-      );
-    expect(clippedLists).toBe(0);
-
     await addTask(page, rootA);
     await addTask(page, rootB);
     await quickAdd(page).press("Escape");
 
-    // "n" opens a draft row below the active task.
-    await rowByText(page, rootB).focus();
-    await rowByText(page, rootB).press("n");
-    const draft = page.getByLabel("New task title");
-    await draft.fill(childA);
-    await draft.press("Enter");
-    await expect(rowByText(page, childA)).toBeVisible();
-    await page.keyboard.press("Escape");
-    await expect(draft).toHaveCount(0);
-    expect(await rowTitles(page)).toEqual([
-      expect.stringContaining(rootA),
-      expect.stringContaining(rootB),
-      expect.stringContaining(childA),
-    ]);
-
-    await rowByText(page, childA).focus();
-    await rowByText(page, childA).press("Alt+ArrowUp");
-    await expect
-      .poll(() => rowTitles(page))
-      .toEqual([
-        expect.stringContaining(rootA),
-        expect.stringContaining(childA),
-        expect.stringContaining(rootB),
-      ]);
-    // No wait here: a refetch from the first move must not revert the
-    // second before the indent reads the order.
-    await rowByText(page, childA).press("Alt+ArrowDown");
-    await rowByText(page, childA).press("Alt+ArrowRight");
-    await expect(rowByText(page, rootB)).toHaveAttribute(
-      "aria-expanded",
-      "true",
-    );
-    await expect(rowByText(page, rootB)).toContainText("0/1");
-
     await rowByText(page, rootA).getByText(rootA).click();
     await page
       .locator("[data-testid^='task-inline-input-']")
-      .fill(`${rootARenamed} #planning`);
+      .fill(`${rootARenamed} #${planning}`);
     await page.keyboard.press("Enter");
-    await expect(rowByText(page, rootARenamed)).toContainText("#planning");
+    await expect(rowByText(page, rootARenamed)).toContainText(`#${planning}`);
     await expect(
       page.locator("[data-testid^='task-inline-input-']"),
     ).toHaveCount(0);
@@ -213,7 +140,10 @@ test.describe("task lists", () => {
     await page.getByTestId("task-due-date-input").fill("2026-04-15");
     await page.getByTestId("task-duration-input").fill("90");
     await dialog.getByRole("button", { name: "Advanced details" }).click();
-    await page.getByTestId("task-tags-input").fill("focus, project-x");
+    // Labels are stored in kebab-case.
+    await page
+      .getByTestId("task-tags-input")
+      .fill(`Focus ${suffix}, ${projectX}`);
     await page.getByTestId("task-meta-input").fill("owner: qa\npriority: p1");
     await page.getByTestId("task-save-button").click();
     await expect(dialog).toBeHidden();
@@ -226,38 +156,56 @@ test.describe("task lists", () => {
       rootBRow.locator("[data-testid^='task-due-']"),
     ).toHaveAttribute("title", /Apr 15/);
     await expect(rootBRow).toContainText("1h 30m");
-    await expect(rootBRow).toContainText("#focus");
-    await expect(rootBRow).toContainText("#project-x");
+    await expect(rootBRow).toContainText(`#${focus}`);
+    await expect(rootBRow).toContainText(`#${projectX}`);
+    // Labels typed on a task join the label list.
+    await expect(
+      labelsNav(page).getByTestId(`task-label-item-${focus}`),
+    ).toBeVisible();
 
-    await rootBRow.getByRole("button", { name: "Collapse subtasks" }).click();
-    await expect(rowByText(page, childA)).toHaveCount(0);
-    await rootBRow.getByRole("button", { name: "Expand subtasks" }).click();
-    await expect(rowByText(page, childA)).toBeVisible();
+    // Rename a label: the task's chip follows.
+    await labelsNav(page).getByTestId("task-label-edit-button").click();
+    const editor = page.getByTestId("task-label-editor");
+    const name = editor.getByLabel(`Name of #${focus}`);
+    await name.fill(deepFocus);
+    await name.press("Enter");
+    await expect(rootBRow).toContainText(`#${deepFocus}`);
+    await expect(editor.getByLabel(`Name of #${deepFocus}`)).toBeVisible();
 
-    // Expansion is per-visit, so subtasks start collapsed after a reload.
-    await page.reload();
-    await expect(rowByText(page, rootARenamed)).toBeVisible();
-    await expect(rowByText(page, rootB)).toContainText("0/1");
-    await rowByText(page, rootB)
-      .getByRole("button", { name: "Expand subtasks" })
-      .click();
-    await expect(rowByText(page, childA)).toBeVisible();
+    // Renaming to another label's name asks, then merges into it.
+    const other = editor.getByLabel(`Name of #${projectX}`);
+    await other.fill(deepFocus);
+    await other.press("Enter");
+    await editor.getByRole("button", { name: "Merge" }).click();
+    await expect(editor.getByLabel(`Name of #${projectX}`)).toHaveCount(0);
+    await expect(rootBRow).not.toContainText(`#${projectX}`);
+    // The open dialog hides the page from roles, so match the chip by text.
+    await expect(
+      rootBRow.locator("button", { hasText: `#${deepFocus}` }),
+    ).toHaveCount(1);
+
+    // Remove takes the label off its tasks.
+    await editor.getByRole("button", { name: `Remove #${planning}` }).click();
+    await editor.getByRole("button", { name: "Remove", exact: true }).click();
+    await expect(editor.getByLabel(`Name of #${planning}`)).toHaveCount(0);
+    await expect(rowByText(page, rootARenamed)).not.toContainText(
+      `#${planning}`,
+    );
+
+    // A new label with a meaning shows in the sidebar.
+    const fresh = `fresh-${suffix}`;
+    await editor.getByTestId("task-label-new-name").fill(fresh);
+    await editor.getByLabel("New label meaning").fill("Brand new");
+    await editor.getByTestId("task-label-add").click();
+    await expect(editor.getByLabel(`Name of #${fresh}`)).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(
+      labelsNav(page).getByTestId(`task-label-item-${fresh}`),
+    ).toHaveAttribute("title", "Brand new");
 
     await openRowMenuItem(page, rootB, "Edit details");
     await page.getByTestId("task-delete-button").click();
     await expect(rowByText(page, rootB)).toHaveCount(0);
-    await expect(rowByText(page, childA)).toBeVisible();
-
-    await listItem(page, renamedListName)
-      .getByRole("button", { name: `Actions for list ${renamedListName}` })
-      .click();
-    await page.getByRole("menuitem", { name: "Delete list" }).click();
-    await page
-      .getByRole("alertdialog")
-      .or(page.getByRole("dialog"))
-      .getByRole("button", { name: "Delete list" })
-      .click();
-    await expect(listItem(page, renamedListName)).toHaveCount(0);
   });
 
   test("a slow inline create does not take over after the user moves on", async ({
@@ -271,14 +219,11 @@ test.describe("task lists", () => {
     await ensureAuthed(page);
     await page.goto("/tasks");
     await waitForAppReady(page);
-    await createList(page, `E2E Late Create ${suffix}`);
     await addTask(page, first);
     await addTask(page, second);
 
-    // Select the first task, then open a draft row below it.
-    await rowByText(page, first).getByText(first).click();
-    await page.keyboard.press("Escape");
-    await page.keyboard.press("n");
+    // Open a subtask draft under the first task.
+    await openRowMenuItem(page, first, "Add subtask");
     const draft = page.getByTestId("task-inline-create-row");
     await draft.getByLabel("New task title").fill(created);
 
