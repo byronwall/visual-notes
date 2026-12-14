@@ -66,7 +66,7 @@ export const TaskTree = (props: Props) => {
       {draftAt(parentTaskId, null)}
       <For each={ids()}>
         {(taskId) => {
-          const childIds = () => ctx.childIds(taskId);
+          const childIds = () => ctx.treeChildIds(taskId);
           const expanded = () => ctx.expandedIds().has(taskId);
           const draftInside = () =>
             !!props.hostsDraft && ctx.inlineCreate()?.parentTaskId === taskId;

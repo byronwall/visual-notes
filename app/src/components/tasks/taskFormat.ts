@@ -22,6 +22,18 @@ const MONTHS = [
 export const isDoneStatus = (status: TaskStatus) =>
   status === "complete" || status === "cancelled";
 
+// Task meta is written by agents, so only these schemes become links.
+const LINK_VALUE = /^(https?:\/\/|mailto:|message:)\S+$/i;
+
+/** The URL values in a task's meta, labelled from their keys. */
+export const taskLinks = (meta: TaskItem["meta"]) =>
+  Object.entries(meta ?? {}).flatMap(([key, value]) => {
+    const href = String(value).trim();
+    if (!LINK_VALUE.test(href)) return [];
+    const label = key.replace(/_(url|link)$/i, "").replace(/[_-]+/g, " ");
+    return [{ key, href, label: label || key }];
+  });
+
 /** Local calendar date as `YYYY-MM-DD`, matching the due-date wire format. */
 export const toDateKey = (date: Date) => {
   const y = date.getFullYear();

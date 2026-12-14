@@ -6,6 +6,8 @@ export const rowSwipeClass = css({
   position: "relative",
   overflow: "hidden",
   borderRadius: "l2",
+  // The title editor may hang over the rows below.
+  "&[data-editing=true]": { overflow: "visible" },
 });
 
 const backClass = css({

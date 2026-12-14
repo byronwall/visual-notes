@@ -4,6 +4,7 @@ import { Button } from "~/components/ui/button";
 import { TaskDueFilters } from "./TaskDueFilters";
 import { formatDuration, type DueFilter, type ListSummary } from "./taskFormat";
 import { TaskShortcutsPopover } from "./TaskShortcutsPopover";
+import { TaskTagFilter } from "./TaskTagFilter";
 
 type Props = {
   title: string;
@@ -14,6 +15,9 @@ type Props = {
   onToggleDone: () => void;
   dueFilter: DueFilter | null;
   onToggleDue: (filter: DueFilter) => void;
+  tagFilter: string | null;
+  tagCount: number;
+  onClearTag: (tag: string) => void;
 };
 
 const summaryClass = css({
@@ -65,6 +69,11 @@ export const TaskListHeader = (props: Props) => (
               <span data-sep>·</span>
               <span>{formatDuration(props.summary.plannedMinutes)} planned</span>
             </Show>
+            <TaskTagFilter
+              tag={props.tagFilter}
+              count={props.tagCount}
+              onClear={props.onClearTag}
+            />
           </p>
         }
       >

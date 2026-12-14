@@ -26,6 +26,8 @@ export type TaskTreeContextValue = {
   task: (taskId: string) => TaskItem | undefined;
   /** Visible child ids for a parent (null = roots), already filtered for done. */
   childIds: (parentTaskId: string | null) => string[];
+  /** `childIds` without the rows a filter already lists at the top level. */
+  treeChildIds: (parentTaskId: string) => string[];
   /** Count of all descendants and finished descendants, ignoring filters. */
   progress: (taskId: string) => { done: number; total: number };
   expandedIds: () => Set<string>;
@@ -82,6 +84,9 @@ export type TaskTreeContextValue = {
   sheetTask: () => TaskItem | null;
   openSheet: (task: TaskItem) => void;
   closeSheet: () => void;
+  /** Whether the list is narrowed to this tag (`?tag=`). */
+  isFilterTag: (tag: string) => boolean;
+  toggleTagFilter: (tag: string) => void;
   /** Lists other than the open one, for "Move to list". */
   otherLists: () => { id: string; name: string }[];
   moveToList: (task: TaskItem, listId: string) => void;

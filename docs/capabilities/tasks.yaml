@@ -6,7 +6,7 @@ task-lists:
   parent: tasks
   title: Task lists
   promise: >
-    Tasks live in named lists. You can create, rename and delete lists, switch between them, and see how many tasks are open, done and overdue.
+    Tasks live in named lists. You can create, rename and delete lists, switch between them, and see how many tasks are open, done and overdue. A tag on a task filters the list to that tag.
   entry: [app/src/routes/tasks.tsx]
   implementation:
     - app/src/services/tasks/inline-tasks.actions.ts
@@ -18,6 +18,7 @@ task-lists:
     - app/src/components/tasks/TaskListPanel.tsx
     - app/src/components/tasks/TaskListSelector.tsx
     - app/src/components/tasks/TaskListHeader.tsx
+    - app/src/components/tasks/TaskTagFilter.tsx
     - app/src/components/tasks/TaskListNameInput.tsx
     - app/src/components/tasks/TaskListRowMenu.tsx
     - app/src/components/tasks/TaskEmptyState.tsx
@@ -32,7 +33,7 @@ task-tree-editing:
   parent: tasks
   title: Nested tasks edited in place
   promise: >
-    Tasks nest under other tasks. You edit a title inline, move a task up, down or into a parent with the keyboard or a swipe, and open a task in a sheet for notes and subtasks.
+    Tasks nest under other tasks. A row shows at most two lines of the title, then its due day, tags, estimate and links. You edit a title inline, move a task up, down or into a parent with the keyboard or a swipe, and open a task in a sheet for notes and subtasks.
     A done parent with open children still counts as open.
   entry: [app/src/components/tasks/TaskRow.tsx]
   implementation:
@@ -42,6 +43,8 @@ task-tree-editing:
     - app/src/components/tasks/TaskDraftRow.tsx
     - app/src/components/tasks/TaskRowMenu.tsx
     - app/src/components/tasks/TaskRowMeta.tsx
+    - app/src/components/tasks/TaskRowTitle.tsx
+    - app/src/components/tasks/TaskTitleEditor.tsx
     - app/src/components/tasks/TaskRowSwipeBack.tsx
     - app/src/components/tasks/TaskStatusIcon.tsx
     - app/src/components/tasks/TaskShortcutsPopover.tsx

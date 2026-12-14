@@ -25,7 +25,8 @@ const contentClass = css({
 const titleClass = css({
   flex: "1",
   minW: "0",
-  maxH: "6.5rem",
+  // The row clamps long titles, so the sheet is where a phone reads all of one.
+  maxH: "40dvh",
   minH: "11",
   fontSize: "md",
   fontWeight: "medium",

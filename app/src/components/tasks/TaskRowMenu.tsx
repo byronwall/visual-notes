@@ -7,7 +7,7 @@ import {
   SquarePenIcon,
   Trash2Icon,
 } from "lucide-solid";
-import { For, Show } from "solid-js";
+import { batch, createSignal, For, Show } from "solid-js";
 import { Portal } from "solid-js/web";
 import { HStack } from "styled-system/jsx";
 import { IconButton } from "~/components/ui/icon-button";
@@ -21,7 +21,13 @@ import {
   statusColorClass,
 } from "./TaskStatusIcon";
 
+export type TaskRowMenuHandle = {
+  /** Opens this menu at a pointer position, for a right-click on the row. */
+  openAt: (x: number, y: number) => void;
+};
+
 type Props = {
+  ref?: (handle: TaskRowMenuHandle) => void;
   taskLabel: string;
   status: TaskStatus;
   class?: string;
@@ -41,11 +47,53 @@ export const TaskRowMenu = (props: Props) => {
   // when it loses focus, so Add subtask waits for that.
   let afterClose: (() => void) | undefined;
 
+  const [open, setOpen] = createSignal(false);
+  /** Where a right-click opened the menu; null hangs it off the "…" button. */
+  const [point, setPoint] = createSignal<{ x: number; y: number } | null>(null);
+  // A right-click on the row of an open menu closes it, then opens it again at
+  // the new point. The library cannot move an open menu, and it drops one that
+  // reopens before the old one has left.
+  const [moving, setMoving] = createSignal(false);
+  props.ref?.({
+    openAt: (x, y) => {
+      const wasOpen = open();
+      batch(() => {
+        setPoint({ x, y });
+        setMoving(wasOpen);
+        setOpen(!wasOpen);
+      });
+    },
+  });
+
+  // `overlap` lets the menu slide over its anchor near a screen edge, so it
+  // shows whole instead of scrolling.
+  const positioning = () => {
+    const at = point();
+    return at
+      ? {
+          placement: "bottom-start" as const,
+          overlap: true,
+          getAnchorRect: () => ({ ...at, width: 0, height: 0 }),
+        }
+      : { placement: "bottom-end" as const, overlap: true };
+  };
+
   return (
     <Menu.Root
       size="sm"
-      positioning={{ placement: "bottom-end" }}
+      open={open()}
+      onOpenChange={(details) => setOpen(details.open)}
+      positioning={positioning()}
       onExitComplete={() => {
+        if (moving()) {
+          batch(() => {
+            setMoving(false);
+            setOpen(true);
+          });
+          return;
+        }
+        // The next open hangs off the "…" button unless a right-click says else.
+        setPoint(null);
         afterClose?.();
         afterClose = undefined;
       }}
@@ -66,7 +114,13 @@ export const TaskRowMenu = (props: Props) => {
       />
       <Portal>
         <Menu.Positioner zIndex="popover">
-          <Menu.Content zIndex="popover">
+          {/* The recipe caps menus at 24rem, which cuts this one off. */}
+          <Menu.Content
+            zIndex="popover"
+            maxH="var(--available-height)"
+            // A moving menu skips its fade out, so it lands at once.
+            style={moving() ? { animation: "none" } : undefined}
+          >
             <Menu.RadioItemGroup
               value={props.status}
               onValueChange={(details) =>
