@@ -38,6 +38,9 @@ export type TaskItem = {
   meta: Record<string, string> | null;
   parentTaskId: string | null;
   sortOrder: number;
+  /** Why it was closed, and when (ISO), for complete or cancelled tasks. */
+  closingNote?: string | null;
+  closedAt?: string | null;
   /** Note block this task was written in, when it lives inline in a note. */
   source?: { docId: string; blockId: string | null; title: string } | null;
   /** Pathways this task was exported from. */

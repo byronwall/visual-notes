@@ -13,6 +13,9 @@ type Props = {
   showDone: boolean;
   doneCount: number;
   onToggleDone: () => void;
+  /** All-lists view only: the closed-in-14-days toggle. */
+  showClosed?: boolean;
+  onToggleClosed?: () => void;
   dueFilter: DueFilter | null;
   onToggleDue: (filter: DueFilter) => void;
   tagFilter: string | null;
@@ -86,6 +89,20 @@ export const TaskListHeader = (props: Props) => (
     </div>
 
     <div class={css({ display: "flex", alignItems: "center", gap: "1", flexShrink: 0, pt: "0.5" })}>
+      <Show when={props.onToggleClosed}>
+        {(toggle) => (
+          <Button
+            size="xs"
+            variant="plain"
+            color="fg.muted"
+            aria-pressed={props.showClosed}
+            data-testid="task-toggle-closed"
+            onClick={toggle()}
+          >
+            {props.showClosed ? "Hide closed" : "Show closed"}
+          </Button>
+        )}
+      </Show>
       <Show when={props.doneCount > 0 || props.showDone}>
         <Button
           size="xs"

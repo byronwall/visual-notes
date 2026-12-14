@@ -40,6 +40,8 @@ const mapTaskItem = (row: {
   sortOrder: number;
   sourceDocId?: string | null;
   sourceBlockId?: string | null;
+  closingNote?: string | null;
+  closedAt?: Date | null;
   sourceDoc?: { title: string } | null;
   createdAt: Date;
   updatedAt: Date;
@@ -60,6 +62,8 @@ const mapTaskItem = (row: {
       : null,
   parentTaskId: row.parentTaskId,
   sortOrder: row.sortOrder,
+  closingNote: row.closingNote ?? null,
+  closedAt: row.closedAt?.toISOString() ?? null,
   source:
     row.sourceDocId && row.sourceDoc
       ? {
@@ -105,6 +109,8 @@ export const fetchTaskTree = query(
   async (input: {
     listId?: string | null;
     refresh?: number;
+    /** All-lists view: also tasks closed in the last 14 days. */
+    closed?: boolean;
   }): Promise<TaskItem[]> => {
     "use server";
     const listId = String(input?.listId || "").trim();
@@ -116,6 +122,14 @@ export const fetchTaskTree = query(
             OR: [
               { status: { in: [...OPEN] } },
               { parentTask: { status: { in: [...OPEN] } } },
+              ...(input?.closed
+                ? [
+                    {
+                      status: { in: ["complete", "cancelled"] as ("complete" | "cancelled")[] },
+                      closedAt: { gte: new Date(Date.now() - 14 * 86_400_000) },
+                    },
+                  ]
+                : []),
             ],
           },
       include: {

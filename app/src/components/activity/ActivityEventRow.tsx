@@ -12,11 +12,17 @@ import {
   SparklesIcon,
   WrenchIcon,
 } from "lucide-solid";
-import { Show } from "solid-js";
+import { createSignal, Show } from "solid-js";
+import { useAction } from "@solidjs/router";
+import { updateTask } from "~/services/tasks/tasks.service";
 import { Dynamic } from "solid-js/web";
 import { Box, HStack, styled } from "styled-system/jsx";
 import type { ActionEventItem } from "~/services/activity/activity.types";
-import { type ActivityDomain, describeActivityEvent } from "./activity-format";
+import {
+  type ActivityDomain,
+  closureOf,
+  describeActivityEvent,
+} from "./activity-format";
 
 const domainIcon: Record<ActivityDomain, typeof ActivityIcon> = {
   doc: FileTextIcon,
@@ -43,6 +49,20 @@ type ActivityEventRowProps = {
 export const ActivityEventRow = (props: ActivityEventRowProps) => {
   const description = () => describeActivityEvent(props.event);
   const isDanger = () => description().tone === "danger";
+  const closure = () => closureOf(props.event);
+  const runUpdate = useAction(updateTask);
+  const [reopen, setReopen] = createSignal<"idle" | "saving" | "done" | "error">(
+    "idle",
+  );
+  const reopenTask = async (taskId: string) => {
+    setReopen("saving");
+    try {
+      await runUpdate({ id: taskId, status: "waiting" });
+      setReopen("done");
+    } catch {
+      setReopen("error");
+    }
+  };
 
   return (
     <HStack
@@ -157,6 +177,43 @@ export const ActivityEventRow = (props: ActivityEventRowProps) => {
               {" · via "}
               {via()}
             </styled.span>
+          )}
+        </Show>
+        <Show when={closure()}>
+          {(c) => (
+            <>
+              <Show when={c().note}>
+                {(note) => (
+                  <styled.span
+                    display="block"
+                    color="fg.muted"
+                    fontSize="xs"
+                    data-testid="activity-closing-note"
+                  >
+                    {note()}
+                  </styled.span>
+                )}
+              </Show>
+              <styled.button
+                type="button"
+                ml="2"
+                fontSize="xs"
+                color="fg.muted"
+                textDecoration="underline"
+                cursor="pointer"
+                minH={{ base: "8", md: "auto" }}
+                _hover={{ color: "fg.link" }}
+                disabled={reopen() === "saving" || reopen() === "done"}
+                data-testid="activity-reopen"
+                onClick={() => void reopenTask(c().taskId)}
+              >
+                {reopen() === "done"
+                  ? "Reopened"
+                  : reopen() === "error"
+                    ? "Reopen failed, retry"
+                    : "Reopen"}
+              </styled.button>
+            </>
           )}
         </Show>
         <Show when={props.count > 1}>

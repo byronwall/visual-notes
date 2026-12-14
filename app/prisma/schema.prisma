@@ -448,6 +448,10 @@ model TaskItem {
   // The note block this task lives in when it was written inline in a note.
   sourceDocId     String?
   sourceBlockId   String?
+  // Why an agent or the user closed it; set with closedAt when status turns
+  // complete or cancelled, cleared on reopen.
+  closingNote     String?
+  closedAt        DateTime?
   createdAt       DateTime       @default(now())
   updatedAt       DateTime       @updatedAt
 

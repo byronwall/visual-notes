@@ -25,14 +25,35 @@ export const isDoneStatus = (status: TaskStatus) =>
 // Task meta is written by agents, so only these schemes become links.
 const LINK_VALUE = /^(https?:\/\/|mailto:|message:)\S+$/i;
 
-/** The URL values in a task's meta, labelled from their keys. */
-export const taskLinks = (meta: TaskItem["meta"]) =>
-  Object.entries(meta ?? {}).flatMap(([key, value]) => {
+/**
+ * The Mail link for an RFC 822 Message-ID: `message://%3C<id>%3E`, with the
+ * angle brackets and `@` encoded. Text outside the brackets (a pasted header
+ * line) is dropped. Null when no usable id remains.
+ */
+export const messageLink = (messageId: string | null | undefined) => {
+  const raw = (messageId ?? "").trim();
+  const inner = /<([^<>]*)>/.exec(raw)?.[1] ?? raw;
+  const id = inner.trim();
+  if (!id || /\s/.test(id)) return null;
+  return `message://%3C${encodeURIComponent(id)}%3E`;
+};
+
+/**
+ * The links in a task's meta, labelled from their keys. A `message_id` becomes
+ * a "mail" chip that opens the message in Mail; any Gmail URL stays beside it.
+ */
+export const taskLinks = (meta: TaskItem["meta"]) => {
+  const links = Object.entries(meta ?? {}).flatMap(([key, value]) => {
     const href = String(value).trim();
     if (!LINK_VALUE.test(href)) return [];
     const label = key.replace(/_(url|link)$/i, "").replace(/[_-]+/g, " ");
     return [{ key, href, label: label || key }];
   });
+  const mail = messageLink(meta?.message_id);
+  return mail
+    ? [{ key: "message_id", href: mail, label: "mail" }, ...links]
+    : links;
+};
 
 const keyToUtc = (key: string) => {
   const [y, m, d] = key.split("-").map(Number);

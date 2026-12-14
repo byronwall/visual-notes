@@ -1,5 +1,6 @@
 import { action } from "@solidjs/router";
 import type { z } from "zod";
+import { logActionEvent } from "~/server/events/action-events";
 import * as store from "~/server/tasks/task-store";
 
 // Router actions for the Tasks page. The logic lives in
@@ -40,7 +41,23 @@ export const createTask = action(
 export const updateTask = action(
   async (payload: z.infer<typeof store.updateTaskInput>) => {
     "use server";
-    return store.updateTask(payload);
+    const result = await store.updateTask(payload);
+    // The Tasks page's own status changes show in Activity like an agent's.
+    if (payload.status) {
+      const [row] = await store.getTasks([payload.id]);
+      await logActionEvent({
+        eventType: "task.updated",
+        entityType: "task",
+        entityId: payload.id,
+        payload: {
+          title: row?.title ?? "",
+          fieldsChanged: Object.keys(payload).filter((k) => k !== "id"),
+          status: payload.status,
+          ...(payload.closingNote ? { closingNote: payload.closingNote } : {}),
+        },
+      });
+    }
+    return result;
   },
   "task-update",
 );
