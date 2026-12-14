@@ -8,11 +8,15 @@ import {
   TASK_IMPORTANCES,
   todayKeyAt,
 } from "~/services/tasks/rank-now";
+import { labelSlug, normalizeLabels } from "~/services/tasks/task-labels";
 import { TASK_STATUSES } from "~/services/tasks/tasks.types";
+import { ensureLabels } from "./label-store";
 
-// Task and task-list writes shared by the Tasks page (router actions in
+// Task writes shared by the Tasks page (router actions in
 // services/tasks/tasks.actions.ts) and the MCP connector. Every write tells
-// open tabs through an `app:changed` tasks event.
+// open tabs through an `app:changed` tasks event. Tags are label names: a
+// write stores them in kebab-case and adds any the label list lacks, so the
+// MCP connector checks them against the list before it calls in here.
 
 type Tx = Prisma.TransactionClient;
 
@@ -30,24 +34,11 @@ const idString = z.string().min(1);
 
 const metaInput = z.record(z.string().max(128), z.string().max(4000));
 
-export const createTaskListInput = z.object({
-  name: z.string().min(1).max(200),
-});
-
-export const updateTaskListInput = z.object({
-  id: idString,
-  name: z.string().min(1).max(200),
-});
-
-export const deleteTaskListInput = z.object({ id: idString });
-
-export const reorderTaskListsInput = z.object({
-  ids: z.array(idString).min(1),
-});
-
 export const createTaskInput = z.object({
   /** Inbox when omitted. */
   listId: idString.optional(),
+  /** Who files it; the page's actions leave it out. */
+  createdVia: z.enum(["mcp", "ui"]).optional(),
   title: z.string().min(1).max(4000),
   notes: notesInput.optional().nullable(),
   importance: importanceEnum.optional(),
@@ -94,17 +85,6 @@ export const moveTaskInput = z.object({
   targetIndex: z.number().int().min(0),
 });
 
-const normalizeTags = (tags: string[] | undefined): string[] => {
-  if (!tags) return [];
-  const deduped = new Set<string>();
-  for (const tag of tags) {
-    const normalized = tag.trim();
-    if (!normalized) continue;
-    deduped.add(normalized);
-  }
-  return [...deduped];
-};
-
 const parseDueDate = (value: string | null | undefined): Date | null => {
   if (value === undefined) return null;
   if (value === null) return null;
@@ -139,18 +119,23 @@ const toPrismaMeta = (meta: Record<string, string> | null) =>
 const clampIndex = (index: number, size: number) =>
   Math.max(0, Math.min(index, size));
 
-const ensureParentInList = async (
-  listId: string,
+/**
+ * The list a new task joins: its parent's, then the one asked for, then
+ * Inbox. A subtask must share its parent's list.
+ */
+const listForNewTask = async (
+  listId: string | undefined,
   parentTaskId: string | null,
-): Promise<void> => {
-  if (!parentTaskId) return;
+): Promise<string> => {
+  if (!parentTaskId) return listId ?? (await ensureInboxList());
   const parent = await prisma.taskItem.findUnique({
     where: { id: parentTaskId },
     select: { id: true, listId: true },
   });
-  if (!parent || parent.listId !== listId) {
+  if (!parent || (listId && parent.listId !== listId)) {
     throw new Error("Invalid parent task");
   }
+  return parent.listId;
 };
 
 const assertNoCycle = async (
@@ -172,102 +157,21 @@ const assertNoCycle = async (
   }
 };
 
-const normalizeListSortOrders = async () => {
-  const lists = await prisma.taskList.findMany({
-    select: { id: true },
-    orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
-  });
-
-  await prisma.$transaction(
-    lists.map((list, index) =>
-      prisma.taskList.update({
-        where: { id: list.id },
-        data: { sortOrder: index },
-        select: { id: true },
-      }),
-    ),
-  );
-};
-
-export async function createTaskList(
-  payload: z.infer<typeof createTaskListInput>,
-) {
-  const input = createTaskListInput.parse(payload);
-  const count = await prisma.taskList.count();
-  const created = await prisma.taskList.create({
-    data: {
-      name: input.name.trim(),
-      sortOrder: count,
-    },
-    select: { id: true },
-  });
-  publishAppChange("tasks", [created.id]);
-  return created;
-}
-
-export async function updateTaskList(
-  payload: z.infer<typeof updateTaskListInput>,
-) {
-  const input = updateTaskListInput.parse(payload);
-  const updated = await prisma.taskList.update({
-    where: { id: input.id },
-    data: { name: input.name.trim() },
-    select: { id: true, updatedAt: true },
-  });
-  publishAppChange("tasks", [updated.id]);
-  return { id: updated.id, updatedAt: updated.updatedAt.toISOString() };
-}
-
-export async function deleteTaskList(
-  payload: z.infer<typeof deleteTaskListInput>,
-) {
-  const input = deleteTaskListInput.parse(payload);
-
-  await prisma.taskList.delete({
-    where: { id: input.id },
-    select: { id: true },
-  });
-  await normalizeListSortOrders();
-  publishAppChange("tasks", null);
-
-  return { ok: true };
-}
-
-export async function reorderTaskLists(
-  payload: z.infer<typeof reorderTaskListsInput>,
-) {
-  const input = reorderTaskListsInput.parse(payload);
-
-  await prisma.$transaction(
-    input.ids.map((id, index) =>
-      prisma.taskList.updateMany({
-        where: { id },
-        data: { sortOrder: index },
-      }),
-    ),
-  );
-
-  await normalizeListSortOrders();
-  publishAppChange("tasks", null);
-
-  return { ok: true };
-}
-
 export async function createTask(
   payload: z.infer<typeof createTaskInput>,
   guard?: WriteGuard,
 ) {
   const input = createTaskInput.parse(payload);
-  const listId = input.listId ?? (await ensureInboxList());
   const parentTaskId = input.parentTaskId?.trim() || null;
-  await ensureParentInList(listId, parentTaskId);
+  const listId = await listForNewTask(input.listId, parentTaskId);
 
   const dueDate = parseDueDate(input.dueDate);
-  const tags = normalizeTags(input.tags);
+  const tags = normalizeLabels(input.tags);
   const meta = normalizeMeta(input.meta);
 
   const created = await prisma.$transaction(async (tx) => {
     await guard?.(tx);
+    await ensureLabels(tx, tags);
     const siblings = await tx.taskItem.findMany({
       where: { listId, parentTaskId },
       select: { id: true },
@@ -282,6 +186,7 @@ export async function createTask(
     const createdTask = await tx.taskItem.create({
       data: {
         listId,
+        createdVia: input.createdVia ?? "ui",
         title: input.title.trim(),
         notes: input.notes?.trim() || null,
         importance: input.importance ?? "normal",
@@ -381,7 +286,10 @@ async function applyTaskUpdate(tx: Tx, input: z.infer<typeof updateTaskInput>) {
   if (input.durationMinutes !== undefined) {
     updates.durationMinutes = input.durationMinutes;
   }
-  if (input.tags !== undefined) updates.tags = normalizeTags(input.tags);
+  if (input.tags !== undefined) {
+    updates.tags = normalizeLabels(input.tags);
+    await ensureLabels(tx, updates.tags);
+  }
   if (input.meta !== undefined) {
     updates.meta = toPrismaMeta(normalizeMeta(input.meta));
   }
@@ -473,19 +381,36 @@ export async function moveTask(payload: z.infer<typeof moveTaskInput>) {
   });
   if (!moving) throw new Error("Task not found");
 
+  // Lists are internal now, so a task can move under a parent in another
+  // list; it takes everything under it to that list.
+  let targetListId = moving.listId;
   if (targetParentTaskId) {
     const targetParent = await prisma.taskItem.findUnique({
       where: { id: targetParentTaskId },
       select: { id: true, listId: true },
     });
-    if (!targetParent || targetParent.listId !== moving.listId) {
-      throw new Error("Invalid target parent");
-    }
+    if (!targetParent) throw new Error("Invalid target parent");
+    targetListId = targetParent.listId;
   }
 
-  await assertNoCycle(moving.id, targetParentTaskId, moving.listId);
+  await assertNoCycle(moving.id, targetParentTaskId, targetListId);
 
   await prisma.$transaction(async (tx) => {
+    if (targetListId !== moving.listId) {
+      const subtree = [moving.id];
+      for (let frontier = [moving.id]; frontier.length; ) {
+        const kids = await tx.taskItem.findMany({
+          where: { parentTaskId: { in: frontier } },
+          select: { id: true },
+        });
+        frontier = kids.map((kid) => kid.id);
+        subtree.push(...frontier);
+      }
+      await tx.taskItem.updateMany({
+        where: { id: { in: subtree } },
+        data: { listId: targetListId },
+      });
+    }
     const sameParent = moving.parentTaskId === targetParentTaskId;
 
     if (sameParent) {
@@ -540,7 +465,7 @@ export async function moveTask(payload: z.infer<typeof moveTaskInput>) {
 
     const targetSiblings = await tx.taskItem.findMany({
       where: {
-        listId: moving.listId,
+        listId: targetListId,
         parentTaskId: targetParentTaskId,
         id: { not: moving.id },
       },
@@ -564,73 +489,8 @@ export async function moveTask(payload: z.infer<typeof moveTaskInput>) {
     }
   });
 
-  publishAppChange("tasks", [moving.listId]);
+  publishAppChange("tasks", [...new Set([moving.listId, targetListId])]);
   return { ok: true };
-}
-
-export const moveTaskToListInput = z.object({
-  taskId: idString,
-  listId: idString,
-});
-
-/**
- * Moves a task, with everything under it, to the end of another list's top
- * level. Its old siblings close the gap.
- */
-export async function moveTaskToList(
-  payload: z.infer<typeof moveTaskToListInput>,
-) {
-  const input = moveTaskToListInput.parse(payload);
-  const moving = await prisma.taskItem.findUnique({
-    where: { id: input.taskId },
-    select: { id: true, listId: true, parentTaskId: true },
-  });
-  if (!moving) throw new Error("Task not found");
-  if (moving.listId === input.listId) return { ok: true, moved: 0 };
-  const target = await prisma.taskList.findUnique({
-    where: { id: input.listId },
-    select: { id: true },
-  });
-  if (!target) throw new Error("List not found");
-
-  const moved = await prisma.$transaction(async (tx) => {
-    const subtree = [moving.id];
-    for (let frontier = [moving.id]; frontier.length; ) {
-      const kids = await tx.taskItem.findMany({
-        where: { parentTaskId: { in: frontier } },
-        select: { id: true },
-      });
-      frontier = kids.map((kid) => kid.id);
-      subtree.push(...frontier);
-    }
-    const roots = await tx.taskItem.count({
-      where: { listId: input.listId, parentTaskId: null },
-    });
-    await tx.taskItem.updateMany({
-      where: { id: { in: subtree } },
-      data: { listId: input.listId },
-    });
-    await tx.taskItem.update({
-      where: { id: moving.id },
-      data: { parentTaskId: null, sortOrder: roots },
-      select: { id: true },
-    });
-    const oldSiblings = await tx.taskItem.findMany({
-      where: { listId: moving.listId, parentTaskId: moving.parentTaskId },
-      select: { id: true },
-      orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
-    });
-    for (const [index, item] of oldSiblings.entries()) {
-      await tx.taskItem.update({
-        where: { id: item.id },
-        data: { sortOrder: index },
-        select: { id: true },
-      });
-    }
-    return subtree.length;
-  });
-  publishAppChange("tasks", [moving.listId, input.listId]);
-  return { ok: true, moved };
 }
 
 export const OPEN_STATUSES = ["waiting", "started", "deferred"] as const;
@@ -639,7 +499,6 @@ export const OPEN_STATUSES = ["waiting", "started", "deferred"] as const;
 export const serverTodayKey = () => todayKeyAt();
 
 export type TaskQuery = {
-  listId?: string;
   status?: (typeof TASK_STATUSES)[number][];
   /** Shorthand for status waiting/started/deferred. Ignored when status is set. */
   openOnly?: boolean;
@@ -674,9 +533,9 @@ const taskSelect = {
   sourceBlockId: true,
   closingNote: true,
   closedAt: true,
+  createdVia: true,
   createdAt: true,
   updatedAt: true,
-  list: { select: { name: true } },
   sourceDoc: { select: { title: true } },
 } as const;
 
@@ -697,7 +556,6 @@ export async function queryTasks(query: TaskQuery): Promise<TaskRow[]> {
   const limit = Math.max(1, Math.min(query.limit ?? 100, 500));
   const rows = await prisma.taskItem.findMany({
     where: {
-      ...(query.listId ? { listId: query.listId } : {}),
       ...(statuses ? { status: { in: statuses } } : {}),
       ...(dueBefore || dueAfter
         ? {
@@ -708,7 +566,7 @@ export async function queryTasks(query: TaskQuery): Promise<TaskRow[]> {
           }
         : {}),
       ...(query.tag
-        ? { tags: { has: query.tag.trim().replace(/^#/, "") } }
+        ? { tags: { has: labelSlug(query.tag) } }
         : {}),
       ...(query.sourceDocId
         ? { sourceDocId: query.sourceDocId }
@@ -756,26 +614,4 @@ export async function getTasks(ids: string[]): Promise<TaskRow[]> {
     where: { id: { in: ids } },
     select: taskSelect,
   });
-}
-
-/** Lists in rail order with open and total task counts. */
-export async function listTaskListsWithCounts() {
-  const [lists, open] = await Promise.all([
-    prisma.taskList.findMany({
-      include: { _count: { select: { tasks: true } } },
-      orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
-    }),
-    prisma.taskItem.groupBy({
-      by: ["listId"],
-      where: { status: { in: [...OPEN_STATUSES] } },
-      _count: { _all: true },
-    }),
-  ]);
-  const openBy = new Map(open.map((row) => [row.listId, row._count._all]));
-  return lists.map((list) => ({
-    id: list.id,
-    name: list.name,
-    openCount: openBy.get(list.id) ?? 0,
-    totalCount: list._count.tasks,
-  }));
 }

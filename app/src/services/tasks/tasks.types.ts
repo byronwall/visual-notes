@@ -1,4 +1,5 @@
 import type { TaskImportance } from "./rank-now";
+import type { TaskCreatedVia } from "./task-labels";
 
 export const TASK_STATUSES = [
   "waiting",
@@ -12,6 +13,7 @@ export type TaskStatus = (typeof TASK_STATUSES)[number];
 
 export type { TaskImportance };
 
+/** A list now only names where a pathway exports its tasks. */
 export type TaskListItem = {
   id: string;
   name: string;
@@ -25,8 +27,6 @@ export type TaskListItem = {
 export type TaskItem = {
   id: string;
   listId: string;
-  /** Name of the task's list, for rows shown outside their list. */
-  listName?: string;
   title: string;
   /** Long text kept off the row: shown in the hover card and the sheet. */
   notes: string | null;
@@ -45,6 +45,8 @@ export type TaskItem = {
   source?: { docId: string; blockId: string | null; title: string } | null;
   /** Pathways this task was exported from. */
   pathways?: { id: string; title: string }[];
+  /** Who filed it; null on old tasks no event marks as an agent's. */
+  createdVia: TaskCreatedVia | null;
   createdAt: string;
   updatedAt: string;
 };

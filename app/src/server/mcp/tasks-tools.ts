@@ -1,8 +1,9 @@
 import { z } from "zod";
 import { prisma } from "~/server/db";
 import { logActionEvent } from "~/server/events/action-events";
-import { ensureInboxList, INBOX_LIST_NAME } from "~/server/notes/inline-tasks";
+import * as labelStore from "~/server/tasks/label-store";
 import * as store from "~/server/tasks/task-store";
+import { taskSource } from "~/services/tasks/task-labels";
 import {
   TASK_IMPORTANCES,
   type TaskImportance,
@@ -16,19 +17,18 @@ import {
   limitArg,
   noteAppUrl,
   nothingWritten,
-  resolveByIdOrName,
   type ConnectorContext,
 } from "./shared";
 import type { ToolRegistrar } from "./tool-registry";
 import { appendToNote } from "./notes-write";
 
-// Task lists and tasks over the connector, through the same store the Tasks
-// page uses. Agents can create, update, and move any task, including the
-// text of a task block in a note the user wrote. Deleting stays with the
-// user; agents mark work cancelled instead.
+// Tasks over the connector, through the same store the Tasks page uses.
+// Agents can create, update, and re-parent any task, including the text of a
+// task block in a note the user wrote. Deleting stays with the user; agents
+// mark work cancelled instead. Labels come only from the user's list.
 
 export const TASK_INSTRUCTIONS =
-  "Tasks live in lists; a task can also sit in a note as a task block ({{task:id}} line). tasks_query finds work (open tasks by default; inNotes for tasks in notes; sort \"now\" gives the order the user sees), tasks_create adds it (with noteId, also to the end of that note; a - [ ] line in a note is only a checkbox, not a task), tasks_update changes status, title, notes, importance, dates, and tags (cancel instead of deleting), and tasks_move re-parents or files a task in another list. A task has a short title (at most 100 characters, aim for 60, read on a phone in two lines) and optional notes for context, steps, and links. importance is normal unless the user would act on it today: high for this week's must-dos, urgent only for today; at most 3 open urgent and 10 open high tasks. dueDate is a day with no time and no reminder: tell the user 'due October 23', never a time of day. When you close a task, say why in closingNote. For a task filed from an email, store the email's RFC 822 Message-ID header (without the angle brackets) in meta as message_id when you can read it, and the Gmail link as gmail_url; the task row then opens the message in Mail on a phone or Mac.";
+  "Tasks: a task can also sit in a note as a task block ({{task:id}} line). tasks_query finds work (open tasks by default; inNotes for tasks in notes; sort \"now\" gives the order the user sees), tasks_create adds it (with noteId, also to the end of that note; a - [ ] line in a note is only a checkbox, not a task), tasks_update changes status, title, notes, importance, dates, and labels (cancel instead of deleting), and tasks_move re-parents a task. A task has a short title (at most 100 characters, aim for 60, read on a phone in two lines) and optional notes for context, steps, and links. Labels come only from the user's list: read it with tasks_list_labels and pick by each label's meaning. A label not on the list is refused; when none fits, leave labels off and call feedback_submit to ask for the label. importance is normal unless the user would act on it today: high for this week's must-dos, urgent only for today; at most 3 open urgent and 10 open high tasks. dueDate is a day with no time and no reminder: tell the user 'due October 23', never a time of day. When you close a task, say why in closingNote. For a task filed from an email, store the email's RFC 822 Message-ID header (without the angle brackets) in meta as message_id when you can read it, and the Gmail link as gmail_url; the task row then opens the message in Mail on a phone or Mac.";
 
 /** Longest title an agent may write; the rest belongs in notes. */
 export const TITLE_MAX = 100;
@@ -139,10 +139,9 @@ export const importanceCapGuard =
   };
 
 const statusArg = z.enum(TASK_STATUSES);
-const listArg = z
-  .string()
-  .min(1)
-  .describe("List id or exact name (case-insensitive)");
+const labelsArg = z
+  .array(z.string().max(80))
+  .describe("Label names from tasks_list_labels; any other name is refused");
 const metaArg = z.record(z.string().max(128), z.string().max(4000));
 const durationArg = z.number().int().min(1).max(43_200);
 const titleArg = z
@@ -162,17 +161,32 @@ const importanceArg = z
     "normal (default); high = must do this week (at most 10 open); urgent = today (at most 3 open)",
   );
 
+/**
+ * Refuses label names that are not on the user's list. The refusal names
+ * every label with its meaning, so the agent can pick again or ask for one.
+ */
+async function labelProblem(names: string[]): Promise<string | null> {
+  const unknown = await labelStore.unknownLabels(names);
+  if (!unknown.length) return null;
+  const labels = await labelStore.listLabels();
+  const listed = labels.length
+    ? labels
+        .map((l) => (l.meaning ? `${l.name} (${l.meaning})` : l.name))
+        .join("; ")
+    : "none yet";
+  return `${unknown.length === 1 ? "label" : "labels"} ${unknown.map((n) => `"${n}"`).join(", ")} ${unknown.length === 1 ? "is" : "are"} not on the user's list. Use only these labels: ${listed}. If none fits, leave it off and call feedback_submit (kind "missing", tool "tasks_create") with the label you want and why, so the user can add it.`;
+}
+
 const taskView = (ctx: ConnectorContext, task: store.TaskRow) => ({
   id: task.id,
-  listId: task.listId,
-  list: task.list.name,
   title: task.title,
   notes: task.notes,
   importance: task.importance,
   status: task.status,
   dueDate: task.dueDate ? task.dueDate.toISOString().slice(0, 10) : null,
   durationMinutes: task.durationMinutes,
-  tags: task.tags,
+  labels: task.tags,
+  source: taskSource(task),
   meta: task.meta,
   closingNote: task.closingNote,
   parentTaskId: task.parentTaskId,
@@ -186,26 +200,6 @@ const taskView = (ctx: ConnectorContext, task: store.TaskRow) => ({
     : null,
 });
 
-async function resolveList(
-  ref: string | undefined,
-): Promise<{ id: string; name: string }> {
-  if (!ref?.trim()) {
-    const id = await ensureInboxList();
-    return { id, name: INBOX_LIST_NAME };
-  }
-  const select = { id: true, name: true } as const;
-  return resolveByIdOrName(ref, {
-    kind: "task list",
-    byId: (id) => prisma.taskList.findUnique({ where: { id }, select }),
-    byName: (name) =>
-      prisma.taskList.findMany({
-        where: { name: { equals: name, mode: "insensitive" } },
-        select,
-      }),
-    listTool: "tasks_list_lists or tasks_create_list",
-  });
-}
-
 export function registerTaskTools(tools: ToolRegistrar): void {
   const { ctx } = tools;
   const log = (
@@ -215,7 +209,7 @@ export function registerTaskTools(tools: ToolRegistrar): void {
   ) =>
     logActionEvent({
       eventType,
-      entityType: eventType.startsWith("task_list") ? "task_list" : "task",
+      entityType: "task",
       entityId,
       payload,
       context: agentContext(ctx),
@@ -224,14 +218,14 @@ export function registerTaskTools(tools: ToolRegistrar): void {
   const reload = async (id: string) => view((await store.getTasks([id]))[0]!);
 
   tools.read(
-    "tasks_list_lists",
+    "tasks_list_labels",
     {
-      title: "List task lists",
+      title: "List task labels",
       description:
-        "Task lists in the order the user keeps them, with open and total counts.",
+        "The labels the user keeps, in their order, each with a one-line meaning and its count of open tasks. tasks_create and tasks_update accept only these names.",
     },
     async () => ({
-      lists: await store.listTaskListsWithCounts(),
+      labels: await labelStore.listLabelsWithCounts(),
       appUrl: appLink(ctx, "/tasks"),
     }),
   );
@@ -241,13 +235,12 @@ export function registerTaskTools(tools: ToolRegistrar): void {
     {
       title: "Query tasks",
       description:
-        'Tasks across lists, filtered. Defaults to open tasks (waiting/started/deferred); pass status to see others. sort "now" returns the order of the Tasks page: urgent, overdue, due today, high, due in 7 days, then the rest by due date and age (closed tasks last). Each task names the note it was written in, if any.',
+        'Tasks, filtered. Defaults to open tasks (waiting/started/deferred); pass status to see others. sort "now" returns the order of the Tasks page: urgent, overdue, due today, high, due in 7 days, then the rest by due date and age (closed tasks last). Each task names the note it was written in, if any.',
       input: {
-        list: listArg.optional(),
         status: z.array(statusArg).optional(),
         dueBefore: dayArg.optional().describe("Due on or before this day"),
         dueAfter: dayArg.optional().describe("Due on or after this day"),
-        tag: z.string().optional(),
+        label: z.string().optional().describe("Only tasks with this label"),
         noteId: z
           .string()
           .optional()
@@ -261,19 +254,17 @@ export function registerTaskTools(tools: ToolRegistrar): void {
         sort: z
           .enum(["list", "now"])
           .optional()
-          .describe("list (default): by list and position; now: the Now order"),
+          .describe("list (default): the stored order; now: the Now order"),
         limit: limitArg(500, 100),
       },
     },
     async (args) => {
-      const list = args.list ? await resolveList(args.list) : null;
       const rows = await store.queryTasks({
-        listId: list?.id,
         status: args.status,
         openOnly: !args.status?.length,
         dueBefore: args.dueBefore,
         dueAfter: args.dueAfter,
-        tag: args.tag,
+        tag: args.label,
         sourceDocId: args.noteId,
         inNotes: args.inNotes,
         text: args.text,
@@ -290,19 +281,18 @@ export function registerTaskTools(tools: ToolRegistrar): void {
     {
       title: "Create task",
       description:
-        "Add a task to a list (Inbox when list is omitted), optionally under a parent task. Give a short title and put detail in notes; a title over 100 characters is refused. For a task that belongs in a note, pass noteId: the task is also added to the end of that note as a task block. A `- [ ]` line in a note is a plain checkbox, not a task.",
+        "Add a task, optionally under a parent task. Give a short title and put detail in notes; a title over 100 characters is refused. Labels must come from tasks_list_labels. For a task that belongs in a note, pass noteId: the task is also added to the end of that note as a task block. A `- [ ]` line in a note is a plain checkbox, not a task.",
       input: {
         title: titleArg,
         notes: notesArg.optional(),
         importance: importanceArg.optional(),
-        list: listArg.optional(),
         parentTaskId: z.string().optional(),
         status: statusArg.optional(),
         dueDate: dayArg
           .optional()
           .describe("Day it is due; tasks store no time"),
         durationMinutes: durationArg.optional(),
-        tags: z.array(z.string().max(80)).optional(),
+        labels: labelsArg.optional(),
         meta: metaArg.optional(),
         noteId: z
           .string()
@@ -312,23 +302,26 @@ export function registerTaskTools(tools: ToolRegistrar): void {
           ),
       },
     },
-    async ({ list, noteId, ...input }) => {
-      const long = titleProblem(input.title, "");
-      if (long) throw new ConnectorError("invalid", nothingWritten([long]));
+    async ({ labels, noteId, ...input }) => {
+      const problems = [
+        titleProblem(input.title, ""),
+        await labelProblem(labels ?? []),
+      ].filter((p): p is string => !!p);
+      if (problems.length)
+        throw new ConnectorError("invalid", nothingWritten(problems));
       if (
         noteId &&
         !(await prisma.doc.findUnique({ where: { id: noteId }, select: { id: true } }))
       ) {
         throw new ConnectorError("not_found", `No note with id ${noteId}`);
       }
-      const target = await resolveList(list);
       const created = await store.createTask(
-        { ...input, listId: target.id },
+        { ...input, tags: labels, createdVia: "mcp" },
         importanceCapGuard([], input),
       );
       await log("task.created", created.id, {
         title: input.title,
-        list: target.name,
+        ...(labels?.length ? { labels } : {}),
         ...(input.importance ? { importance: input.importance } : {}),
       });
       if (noteId) {
@@ -343,7 +336,7 @@ export function registerTaskTools(tools: ToolRegistrar): void {
     {
       title: "Update tasks",
       description:
-        "Change status, title, notes, importance, due date, duration, tags, or meta on up to 50 tasks. When you set status complete or cancelled, pass closingNote (one or two sentences on why); the user sees it in Activity and can reopen the task. Fields you leave out stay as they are; pass null to clear notes, dueDate, durationMinutes, or meta.",
+        "Change status, title, notes, importance, due date, duration, labels (from tasks_list_labels; the list replaces the task's labels), or meta on up to 50 tasks. When you set status complete or cancelled, pass closingNote (one or two sentences on why); the user sees it in Activity and can reopen the task. Fields you leave out stay as they are; pass null to clear notes, dueDate, durationMinutes, or meta.",
       input: {
         updates: z
           .array(
@@ -358,7 +351,7 @@ export function registerTaskTools(tools: ToolRegistrar): void {
                 .optional()
                 .describe("Day it is due; tasks store no time"),
               durationMinutes: durationArg.nullable().optional(),
-              tags: z.array(z.string().max(80)).optional(),
+              labels: labelsArg.optional(),
               meta: metaArg.nullable().optional(),
               closingNote: z
                 .string()
@@ -386,9 +379,16 @@ export function registerTaskTools(tools: ToolRegistrar): void {
         const long = titleProblem(update.title, `task "${update.id}": `);
         if (long) problems.push(long);
       }
+      const labelled = await labelProblem(
+        updates.flatMap((u) => u.labels ?? []),
+      );
+      if (labelled) problems.push(labelled);
       if (problems.length)
         throw new ConnectorError("invalid", nothingWritten(problems));
-      await store.updateTasks(updates, importanceCapGuard(updates));
+      await store.updateTasks(
+        updates.map(({ labels, ...u }) => ({ ...u, tags: labels })),
+        importanceCapGuard(updates),
+      );
       for (const update of updates) {
         await log("task.updated", update.id, {
           title: update.title ?? rows.get(update.id)!.title,
@@ -406,10 +406,9 @@ export function registerTaskTools(tools: ToolRegistrar): void {
     {
       title: "Move task",
       description:
-        "Move a task (and everything under it) to another list, or within its list under a new parent at a position. Pass list to change lists; otherwise parentTaskId (null = top level) and index.",
+        "Move a task (and everything under it) under a new parent at a position: parentTaskId (null = top level) and index.",
       input: {
         id: z.string().min(1),
-        list: listArg.optional(),
         parentTaskId: z.string().nullable().optional(),
         index: z
           .number()
@@ -419,73 +418,20 @@ export function registerTaskTools(tools: ToolRegistrar): void {
           .describe("Position among the new siblings; defaults to the end"),
       },
     },
-    async ({ id, list, parentTaskId, index }) => {
+    async ({ id, parentTaskId, index }) => {
       const [row] = await store.getTasks([id]);
       if (!row) throw new ConnectorError("not_found", `No task "${id}".`);
-      const target = list ? await resolveList(list) : null;
-      if (target && target.id !== row.listId) {
-        await store.moveTaskToList({ taskId: id, listId: target.id });
-        await log("task.moved", id, {
-          title: row.title,
-          list: target.name,
-        });
-      }
-      if (parentTaskId !== undefined || index !== undefined) {
-        const parent =
-          parentTaskId === undefined
-            ? target
-              ? null
-              : row.parentTaskId
-            : parentTaskId;
-        const siblings = await prisma.taskItem.count({
-          where: { listId: target?.id ?? row.listId, parentTaskId: parent },
-        });
-        await store.moveTask({
-          taskId: id,
-          targetParentTaskId: parent,
-          targetIndex: index ?? siblings,
-        });
-        if (!target)
-          await log("task.moved", id, {
-            title: row.title,
-            list: row.list.name,
-          });
-      }
-      return reload(id);
-    },
-  );
-
-  tools.write(
-    "tasks_create_list",
-    {
-      title: "Create task list",
-      description: "Add a task list at the end of the rail.",
-      input: { name: z.string().min(1).max(200) },
-    },
-    async ({ name }) => {
-      const created = await store.createTaskList({ name });
-      await log("task_list.created", created.id, { name });
-      return { id: created.id, name: name.trim() };
-    },
-  );
-
-  tools.write(
-    "tasks_rename_list",
-    {
-      title: "Rename task list",
-      description:
-        "Rename a task list. Deleting and reordering lists stay with the user.",
-      input: { list: listArg, name: z.string().min(1).max(200) },
-      idempotent: true,
-    },
-    async ({ list, name }) => {
-      const target = await resolveList(list);
-      await store.updateTaskList({ id: target.id, name });
-      await log("task_list.renamed", target.id, {
-        name,
-        previousName: target.name,
+      const parent = parentTaskId === undefined ? row.parentTaskId : parentTaskId;
+      const siblings = await prisma.taskItem.count({
+        where: { listId: row.listId, parentTaskId: parent },
       });
-      return { id: target.id, name: name.trim() };
+      await store.moveTask({
+        taskId: id,
+        targetParentTaskId: parent,
+        targetIndex: index ?? siblings,
+      });
+      await log("task.moved", id, { title: row.title });
+      return reload(id);
     },
   );
 }

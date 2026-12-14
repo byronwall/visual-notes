@@ -1,15 +1,19 @@
-export { fetchTaskLists, fetchTaskTree } from "./tasks.queries";
+export {
+  fetchTaskLabels,
+  fetchTaskLists,
+  fetchTaskTree,
+} from "./tasks.queries";
 
 export {
   createTask,
-  createTaskList,
+  createTaskLabel,
   deleteTask,
-  deleteTaskList,
+  deleteTaskLabel,
   moveTask,
-  moveTaskToList,
   updateTask,
-  updateTaskList,
+  updateTaskLabel,
 } from "./tasks.actions";
 
 export type { TaskItem, TaskListItem, TaskStatus } from "./tasks.types";
+export type { TaskLabel } from "./task-labels";
 export { TASK_STATUSES } from "./tasks.types";

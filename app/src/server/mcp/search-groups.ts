@@ -70,7 +70,7 @@ async function searchTasks(ctx: ConnectorContext, text: string, limit: number) {
     id: task.id,
     title: task.title,
     status: task.status,
-    list: task.list.name,
+    labels: task.tags,
     dueDate: task.dueDate ? task.dueDate.toISOString().slice(0, 10) : null,
     note: noteRef(ctx, task.sourceDocId, task.sourceDoc?.title),
   }));

@@ -1,6 +1,8 @@
 import { query } from "@solidjs/router";
 import { pathwaysForTasks } from "~/server/pathways/pathway-tasks";
 import { prisma } from "~/server/db";
+import { listLabels } from "~/server/tasks/label-store";
+import type { TaskLabel } from "./task-labels";
 import type { TaskItem, TaskListItem } from "./tasks.types";
 
 const toDateOnlyIso = (value: Date | null): string | null => {
@@ -27,7 +29,6 @@ const mapTaskList = (row: {
 const mapTaskItem = (row: {
   id: string;
   listId: string;
-  list?: { name: string };
   title: string;
   notes: string | null;
   importance: TaskItem["importance"];
@@ -43,12 +44,12 @@ const mapTaskItem = (row: {
   closingNote?: string | null;
   closedAt?: Date | null;
   sourceDoc?: { title: string } | null;
+  createdVia: TaskItem["createdVia"];
   createdAt: Date;
   updatedAt: Date;
 }): TaskItem => ({
   id: row.id,
   listId: row.listId,
-  ...(row.list ? { listName: row.list.name } : {}),
   title: row.title,
   notes: row.notes,
   importance: row.importance,
@@ -72,10 +73,21 @@ const mapTaskItem = (row: {
           title: row.sourceDoc.title,
         }
       : null,
+  createdVia: row.createdVia,
   createdAt: row.createdAt.toISOString(),
   updatedAt: row.updatedAt.toISOString(),
 });
 
+/** The label list, in the user's order. */
+export const fetchTaskLabels = query(
+  async (_input?: { refresh?: number }): Promise<TaskLabel[]> => {
+    "use server";
+    return listLabels();
+  },
+  "task-labels",
+);
+
+/** Lists remain only as where a pathway exports its tasks. */
 export const fetchTaskLists = query(
   async (_input?: { refresh?: number }): Promise<TaskListItem[]> => {
     "use server";
@@ -101,41 +113,33 @@ export const fetchTaskLists = query(
 const OPEN = ["waiting", "started", "deferred"] as const;
 
 /**
- * One list's tasks, all statuses. Without a list: every open task across
- * lists, plus the closed subtasks of open tasks so their progress counts stay
- * true. The page orders the all-lists view with sortNow.
+ * Every open task, plus the closed subtasks of open tasks so their progress
+ * counts stay true, and with `closed` the tasks closed in the last 14 days.
+ * The page orders them with sortNow.
  */
 export const fetchTaskTree = query(
-  async (input: {
-    listId?: string | null;
+  async (input?: {
     refresh?: number;
-    /** All-lists view: also tasks closed in the last 14 days. */
+    /** Also tasks closed in the last 14 days. */
     closed?: boolean;
   }): Promise<TaskItem[]> => {
     "use server";
-    const listId = String(input?.listId || "").trim();
-
     const rows = await prisma.taskItem.findMany({
-      where: listId
-        ? { listId }
-        : {
-            OR: [
-              { status: { in: [...OPEN] } },
-              { parentTask: { status: { in: [...OPEN] } } },
-              ...(input?.closed
-                ? [
-                    {
-                      status: { in: ["complete", "cancelled"] as ("complete" | "cancelled")[] },
-                      closedAt: { gte: new Date(Date.now() - 14 * 86_400_000) },
-                    },
-                  ]
-                : []),
-            ],
-          },
-      include: {
-        sourceDoc: { select: { title: true } },
-        list: { select: { name: true } },
+      where: {
+        OR: [
+          { status: { in: [...OPEN] } },
+          { parentTask: { status: { in: [...OPEN] } } },
+          ...(input?.closed
+            ? [
+                {
+                  status: { in: ["complete", "cancelled"] as ("complete" | "cancelled")[] },
+                  closedAt: { gte: new Date(Date.now() - 14 * 86_400_000) },
+                },
+              ]
+            : []),
+        ],
       },
+      include: { sourceDoc: { select: { title: true } } },
       orderBy: [
         { parentTaskId: "asc" },
         { sortOrder: "asc" },
