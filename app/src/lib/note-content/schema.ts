@@ -12,6 +12,7 @@ import { createLowlight, common } from "lowlight";
 import { BlockIds } from "./block-ids";
 import { NoteLink } from "./note-link";
 import { TaskRef } from "./task-ref";
+import { CheckItem } from "./check-item";
 import { Tag } from "./tag";
 import { CollectionView } from "./collection-view";
 import { FileAttachment } from "./file-attachment";
@@ -96,6 +97,7 @@ type NoteExtensionOverrides = {
   table?: AnyExtension;
   noteLink?: AnyExtension;
   taskRef?: AnyExtension;
+  checkItem?: AnyExtension;
   collectionView?: AnyExtension;
   fileAttachment?: AnyExtension;
 };
@@ -120,6 +122,7 @@ export function buildNoteExtensions(
     overrides.tableCell ?? TableCell,
     overrides.noteLink ?? NoteLink,
     overrides.taskRef ?? TaskRef,
+    overrides.checkItem ?? CheckItem,
     overrides.collectionView ?? CollectionView,
     overrides.fileAttachment ?? FileAttachment,
     Tag,

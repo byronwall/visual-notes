@@ -26,8 +26,8 @@ function escapeText(text: string): string {
     text
       .replace(/([\\`*_[\]])/g, "\\$1")
       .replace(/(^|[\s(])#(?=[A-Za-z])/g, "$1\\#")
-      // A paragraph that reads like an embed placeholder stays text.
-      .replace(/^\{\{collection-view:/, "\\{{collection-view:")
+      // A paragraph that reads like an embed or task placeholder stays text.
+      .replace(/^\{\{(collection-view:|task[:}])/, "\\{{$1")
   );
 }
 
@@ -183,10 +183,14 @@ function blockToMarkdown(node: NoteNode, ctx: Ctx, topLevel: boolean): string {
         ? `[${escapeLinkLabel(String(node.attrs.name || "file"))}](${node.attrs.src})${tag}`
         : "";
     case "taskRef": {
-      const done =
-        node.attrs?.status === "complete" || node.attrs?.status === "cancelled";
-      return `- [${done ? "x" : " "}] ${inlineToMarkdown(node.content)}${tag}`;
+      // `{{task:id}} text`; `{{task}} text` before the task exists (a block
+      // just typed in the editor). Status lives on the task, not the line.
+      const text = inlineToMarkdown(node.content);
+      const ref = node.attrs?.taskId ? `task:${node.attrs.taskId}` : "task";
+      return `{{${ref}}}${text ? ` ${text}` : ""}${tag}`;
     }
+    case "checkItem":
+      return `- [${node.attrs?.checked ? "x" : " "}] ${inlineToMarkdown(node.content)}${tag}`;
     default: {
       const custom = blockSerializers[node.type];
       if (custom) return custom(node, ctx);

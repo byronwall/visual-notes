@@ -8,14 +8,16 @@ import { parseDocFileSrc } from "~/services/doc-files/doc-files.shared";
 // The inverse of `toMarkdown`: reads the markdown an AI client gets from
 // notes_get back into the same node types. Unlike `fromMarkdown` (used for
 // imports and legacy rows), it turns these back into real nodes:
-//   - [ ] text / - [x] text      top-level task line  -> taskRef
+//   {{task:taskId}} text / {{task}} text  (own line) -> taskRef
+//   - [ ] text / - [x] text      top-level line       -> checkItem (not a task)
 //   [[Label|docId]] / [[Label|docId#blockId]]          -> noteLink
 //   #tag (starting with a letter)                      -> tag
 //   {{collection-view:viewId}} on its own line         -> collectionView
 //   [name](/api/doc-files/…) on its own line           -> fileAttachment
 // Write `\#`, `\[` to keep a literal character.
 
-const TASK_LINE = /^[-*+] \[( |x|X)\] (.*)$/;
+const CHECK_LINE = /^[-*+] \[( |x|X)\] (.*)$/;
+const TASK_LINE = /^\{\{task(?::([A-Za-z0-9_-]{1,64}))?\}\}(?:[ \t]+(.*))?$/;
 const VIEW_LINE = /^\{\{collection-view:([A-Za-z0-9_-]{1,64})\}\}\s*$/;
 const LINK_LINE = /^\[((?:\\.|[^\]\\])+)\]\((\S+?)\)\s*$/;
 const FENCE = /^\s{0,3}(`{3,}|~{3,})/;
@@ -59,6 +61,9 @@ function fileAttachmentHtml(line: string): string | null {
   return `<div data-file-attachment="" data-src="${escapeAttr(src)}" data-name="${escapeAttr(name)}"></div>`;
 }
 
+const inlineHtml = (text: string) =>
+  marked.parseInline(protectEscapes(text), { breaks: true }) as string;
+
 function preprocess(markdown: string): string {
   const out: string[] = [];
   let fence: string | null = null;
@@ -91,13 +96,21 @@ function preprocess(markdown: string): string {
     }
     const task = line.match(TASK_LINE);
     if (task) {
-      const status = task[1] === " " ? "waiting" : "complete";
-      const inline = marked.parseInline(protectEscapes(task[2]), {
-        breaks: true,
-      }) as string;
+      // Status is not in the line; the write path reads it from the task.
+      const id = task[1] ? ` data-task-id="${escapeAttr(task[1])}"` : "";
       out.push(
         "",
-        `<div data-task-ref="" data-status="${status}"><span data-task-text="">${inline}</span></div>`,
+        `<div data-task-ref=""${id}><span data-task-text="">${inlineHtml(task[2] ?? "")}</span></div>`,
+        "",
+      );
+      continue;
+    }
+    const check = line.match(CHECK_LINE);
+    if (check) {
+      const checked = check[1] === " " ? "false" : "true";
+      out.push(
+        "",
+        `<div data-check-item="" data-checked="${checked}"><span data-check-text="">${inlineHtml(check[2])}</span></div>`,
         "",
       );
       continue;
@@ -158,12 +171,15 @@ const NODE_ATTRIBUTES: Record<string, string[]> = {
   div: [
     "data-collection-view",
     "data-task-ref",
+    "data-task-id",
     "data-status",
+    "data-check-item",
+    "data-checked",
     "data-file-attachment",
     "data-src",
     "data-name",
   ],
-  span: ["class", "style", "data-task-text", "data-tag"],
+  span: ["class", "style", "data-task-text", "data-check-text", "data-tag"],
 };
 
 function noteMarkdownToHtml(markdown: string): string {
@@ -204,6 +220,18 @@ export function fileAttachmentNodes(nodes: NoteNode[]): NoteNode[] {
     });
   }
   return found;
+}
+
+/** Task ids that taskRef blocks in these blocks point at. */
+export function taskRefIds(nodes: NoteNode[]): string[] {
+  const ids = new Set<string>();
+  for (const node of nodes) {
+    walk(node, (n) => {
+      if (n.type === "taskRef" && n.attrs?.taskId)
+        ids.add(String(n.attrs.taskId));
+    });
+  }
+  return [...ids];
 }
 
 /** Collection view ids embedded in these blocks. */
