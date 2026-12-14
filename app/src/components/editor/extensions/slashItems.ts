@@ -115,8 +115,14 @@ export const SLASH_ITEMS: SlashItem[] = [
   {
     title: "Task",
     glyph: "☐",
-    keywords: ["todo", "checkbox", "check", "task", "action"],
+    keywords: ["todo", "task", "action", "inbox"],
     run: (e, r) => chainFor(e, r).setNode("taskRef").run(),
+  },
+  {
+    title: "Checkbox",
+    glyph: "☑",
+    keywords: ["checkbox", "check", "checklist"],
+    run: (e, r) => chainFor(e, r).setNode("checkItem").run(),
   },
   {
     title: "Link to note",

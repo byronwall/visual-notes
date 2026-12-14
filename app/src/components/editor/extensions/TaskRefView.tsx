@@ -1,7 +1,5 @@
-import { InputRule } from "@tiptap/core";
 import { Plugin, PluginKey } from "prosemirror-state";
 import { createMemo } from "solid-js";
-import { css } from "styled-system/css";
 import { DONE_STATUSES, TaskRef } from "~/lib/note-content/task-ref";
 import {
   createInlineTask,
@@ -13,28 +11,14 @@ import {
   NodeViewWrapper,
   useSolidNodeView,
 } from "../nodeviews";
+import {
+  lineBlockShortcuts,
+  lineCheckboxClass,
+  lineRowClass,
+  lineTextClass,
+} from "./CheckItemView";
 
 type TaskAttrs = { id: string | null; taskId: string | null; status: string };
-
-const rowClass = css({
-  display: "flex",
-  alignItems: "flex-start",
-  gap: "2",
-  my: "1",
-});
-const checkboxClass = css({
-  mt: "0.35em",
-  w: "4",
-  h: "4",
-  flexShrink: "0",
-  cursor: "pointer",
-  accentColor: "var(--colors-blue-9)",
-});
-const textClass = css({
-  flex: "1",
-  minW: "0",
-  "&[data-done=true]": { color: "fg.muted", textDecorationLine: "line-through" },
-});
 
 function TaskRefNodeView() {
   const { state } = useSolidNodeView<TaskAttrs>();
@@ -70,14 +54,14 @@ function TaskRefNodeView() {
 
   return (
     <NodeViewWrapper
-      class={rowClass}
+      class={lineRowClass}
       data-id={attrs().id ?? undefined}
       data-task-ref=""
     >
       <input
         type="checkbox"
         contentEditable={false}
-        class={checkboxClass}
+        class={lineCheckboxClass}
         checked={done()}
         aria-label={done() ? "Mark task not done" : "Mark task done"}
         title={attrs().taskId ? "Task in Inbox" : "Creating task…"}
@@ -85,7 +69,7 @@ function TaskRefNodeView() {
         onMouseDown={(e) => e.preventDefault()}
         onChange={() => void toggle()}
       />
-      <NodeViewContent as="div" class={textClass} data-done={done()} />
+      <NodeViewContent as="div" class={lineTextClass} data-done={done()} />
     </NodeViewWrapper>
   );
 }
@@ -94,9 +78,9 @@ const docIdFromLocation = () =>
   /^\/docs\/([^/]+)/.exec(window.location.pathname)?.[1] ?? null;
 
 /**
- * Editor version of the task line: a live checkbox, `[] ` / `[x] ` at the
- * start of a line to make one, Enter for the next task, and a background
- * step that creates the TaskItem once the line has text.
+ * Editor version of the task block: a live checkbox, `/task` to make one
+ * (`[ ] ` makes a plain checkbox line instead), Enter for the next task, and
+ * a background step that creates the TaskItem once the line has text.
  */
 export const TaskRefEditor = TaskRef.extend({
   addAttributes() {
@@ -116,52 +100,11 @@ export const TaskRefEditor = TaskRef.extend({
     });
   },
 
-  addInputRules() {
-    return [
-      new InputRule({
-        find: /^\s*\[( |x|X)?\]\s$/,
-        handler: ({ state, range, match }) => {
-          const $from = state.doc.resolve(range.from);
-          if ($from.parent.type.name !== "paragraph") return null;
-          const done = (match[1] ?? "").toLowerCase() === "x";
-          state.tr
-            .delete(range.from, range.to)
-            .setBlockType(range.from, range.from, this.type, {
-              status: done ? "complete" : "waiting",
-            });
-        },
-      }),
-    ];
-  },
-
   addKeyboardShortcuts() {
-    const isEmptyTask = () => {
-      const { $from, empty } = this.editor.state.selection;
-      return (
-        empty &&
-        $from.parent.type.name === this.name &&
-        $from.parent.content.size === 0
-      );
-    };
-    return {
-      // Enter continues with a new task; on an empty task line it ends them.
-      Enter: () => {
-        const { $from } = this.editor.state.selection;
-        if ($from.parent.type.name !== this.name) return false;
-        if (isEmptyTask()) return this.editor.commands.setParagraph();
-        return this.editor
-          .chain()
-          .splitBlock()
-          .setNode(this.name, { taskId: null, status: "waiting" })
-          .run();
-      },
-      Backspace: () => {
-        const { $from, empty } = this.editor.state.selection;
-        if (!empty || $from.parent.type.name !== this.name) return false;
-        if ($from.parentOffset !== 0) return false;
-        return this.editor.commands.setParagraph();
-      },
-    };
+    return lineBlockShortcuts(this.editor, this.name, {
+      taskId: null,
+      status: "waiting",
+    });
   },
 
   addProseMirrorPlugins() {
