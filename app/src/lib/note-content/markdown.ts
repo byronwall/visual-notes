@@ -48,7 +48,14 @@ function applyMarks(text: string, marks: NoteNode["marks"]): string {
   return out;
 }
 
-export function inlineToMarkdown(nodes: NoteNode[] | undefined): string {
+/**
+ * Inline nodes as markdown. `br` is the hard break: a line break by default,
+ * `<br>` inside a one-line block (task and checkbox lines).
+ */
+export function inlineToMarkdown(
+  nodes: NoteNode[] | undefined,
+  br = "  \n",
+): string {
   if (!nodes) return "";
   return nodes
     .map((node) => {
@@ -59,7 +66,7 @@ export function inlineToMarkdown(nodes: NoteNode[] | undefined): string {
           return applyMarks(isCode ? raw : escapeText(raw), node.marks);
         }
         case "hardBreak":
-          return "  \n";
+          return br;
         case "emoji":
           return node.attrs?.name ? `:${node.attrs.name}:` : "";
         case "image":
@@ -78,7 +85,7 @@ export function inlineToMarkdown(nodes: NoteNode[] | undefined): string {
         case "tag":
           return node.attrs?.name ? `#${node.attrs.name}` : "";
         default:
-          return inlineToMarkdown(node.content);
+          return inlineToMarkdown(node.content, br);
       }
     })
     .join("");
@@ -185,12 +192,12 @@ function blockToMarkdown(node: NoteNode, ctx: Ctx, topLevel: boolean): string {
     case "taskRef": {
       // `{{task:id}} text`; `{{task}} text` before the task exists (a block
       // just typed in the editor). Status lives on the task, not the line.
-      const text = inlineToMarkdown(node.content);
+      const text = inlineToMarkdown(node.content, "<br>");
       const ref = node.attrs?.taskId ? `task:${node.attrs.taskId}` : "task";
       return `{{${ref}}}${text ? ` ${text}` : ""}${tag}`;
     }
     case "checkItem":
-      return `- [${node.attrs?.checked ? "x" : " "}] ${inlineToMarkdown(node.content)}${tag}`;
+      return `- [${node.attrs?.checked ? "x" : " "}] ${inlineToMarkdown(node.content, "<br>")}${tag}`;
     default: {
       const custom = blockSerializers[node.type];
       if (custom) return custom(node, ctx);

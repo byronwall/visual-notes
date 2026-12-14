@@ -22,6 +22,19 @@ export const lineCheckboxClass = css({
   cursor: "pointer",
   accentColor: "var(--colors-blue-9)",
 });
+/** A task block's box is round, so it reads apart from a plain checkbox. */
+export const taskCheckboxClass = css({
+  appearance: "none",
+  borderRadius: "full",
+  borderWidth: "1.5px",
+  borderColor: "fg.muted",
+  bg: "bg.default",
+  "&:checked": {
+    bg: "var(--colors-blue-9)",
+    borderColor: "var(--colors-blue-9)",
+    boxShadow: "inset 0 0 0 2px white",
+  },
+});
 export const lineTextClass = css({
   flex: "1",
   minW: "0",

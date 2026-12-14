@@ -16,6 +16,7 @@ import {
   lineCheckboxClass,
   lineRowClass,
   lineTextClass,
+  taskCheckboxClass,
 } from "./CheckItemView";
 
 type TaskAttrs = { id: string | null; taskId: string | null; status: string };
@@ -61,7 +62,7 @@ function TaskRefNodeView() {
       <input
         type="checkbox"
         contentEditable={false}
-        class={lineCheckboxClass}
+        class={`${lineCheckboxClass} ${taskCheckboxClass}`}
         checked={done()}
         aria-label={done() ? "Mark task not done" : "Mark task done"}
         title={attrs().taskId ? "Task in Inbox" : "Creating task…"}
