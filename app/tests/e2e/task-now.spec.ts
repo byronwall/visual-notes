@@ -22,6 +22,22 @@ const titlesIn = async (page: Page, scope: string, suffix: string) =>
     .map((text) => text.split("\n")[0].trim())
     .filter((title) => title.includes(suffix));
 
+/**
+ * Creates a list and opens it. Under parallel writes the new list is not
+ * always selected on its own, so the test opens it from the rail.
+ */
+const createList = async (page: Page, name: string) => {
+  await listsNav(page).getByRole("button", { name: "New list" }).click();
+  await listsNav(page).getByLabel("New list name").fill(name);
+  await listsNav(page).getByLabel("New list name").press("Enter");
+  await listsNav(page)
+    .locator("[data-testid^='task-list-item-']")
+    .filter({ hasText: name })
+    .first()
+    .click();
+  await expect(page.getByTestId("task-list-title")).toHaveText(name);
+};
+
 /** A tag for this run's rows that no parallel run shares. */
 const runSuffix = (prefix: string) =>
   `${prefix}${Math.random().toString(36).slice(2, 8)}`;
@@ -51,10 +67,7 @@ test.describe("tasks now view", () => {
     await expect(page.getByTestId("task-list-title")).toHaveText("All tasks");
 
     // Fill a list of its own, then go back to every list.
-    await listsNav(page).getByRole("button", { name: "New list" }).click();
-    await listsNav(page).getByLabel("New list name").fill(listName);
-    await listsNav(page).getByLabel("New list name").press("Enter");
-    await expect(page.getByTestId("task-list-title")).toHaveText(listName);
+    await createList(page, listName);
     await addTask(page, `${later}`, later);
     await addTask(page, `${today} @today`, today);
     await addTask(page, `${overdue} @2020-01-02`, overdue);
@@ -169,12 +182,7 @@ test.describe("tasks now view in another time zone", () => {
     await waitForAppReady(page);
 
     // A task in another list, for the parent choices below.
-    await listsNav(page).getByRole("button", { name: "New list" }).click();
-    await listsNav(page).getByLabel("New list name").fill(`E2E Zone ${suffix}`);
-    await listsNav(page).getByLabel("New list name").press("Enter");
-    await expect(page.getByTestId("task-list-title")).toHaveText(
-      `E2E Zone ${suffix}`,
-    );
+    await createList(page, `E2E Zone ${suffix}`);
     await addTask(page, elsewhere, elsewhere);
     await page.getByTestId("task-list-item-all").click();
     await expect(page.getByTestId("task-list-title")).toHaveText("All tasks");
@@ -327,12 +335,7 @@ test.describe("task drafts by keyboard", () => {
     await ensureAuthed(page);
     await page.goto("/tasks");
     await waitForAppReady(page);
-    await listsNav(page).getByRole("button", { name: "New list" }).click();
-    await listsNav(page).getByLabel("New list name").fill(`E2E Keys ${suffix}`);
-    await listsNav(page).getByLabel("New list name").press("Enter");
-    await expect(page.getByTestId("task-list-title")).toHaveText(
-      `E2E Keys ${suffix}`,
-    );
+    await createList(page, `E2E Keys ${suffix}`);
     await addTask(page, parent, parent);
 
     const typeTwo = async (pair: string[], input: Locator) => {
