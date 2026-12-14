@@ -22,6 +22,10 @@ const titlesIn = async (page: Page, scope: string, suffix: string) =>
     .map((text) => text.split("\n")[0].trim())
     .filter((title) => title.includes(suffix));
 
+/** A tag for this run's rows that no parallel run shares. */
+const runSuffix = (prefix: string) =>
+  `${prefix}${Math.random().toString(36).slice(2, 8)}`;
+
 const addTask = async (page: Page, line: string, title: string) => {
   await quickAdd(page).fill(line);
   await quickAdd(page).press("Enter");
@@ -35,7 +39,7 @@ test.describe("tasks now view", () => {
     request,
   }) => {
     test.setTimeout(120_000);
-    const suffix = Date.now().toString().slice(-6);
+    const suffix = runSuffix("n");
     const listName = `E2E Now ${suffix}`;
     const overdue = `Overdue ${suffix}`;
     const today = `Today ${suffix}`;
@@ -61,7 +65,9 @@ test.describe("tasks now view", () => {
     await expect
       .poll(() => titlesIn(page, "task-tree-now", suffix))
       .toEqual([overdue, today]);
-    expect(await titlesIn(page, "task-tree-later", suffix)).toEqual([later]);
+    await expect
+      .poll(() => titlesIn(page, "task-tree-later", suffix))
+      .toEqual([later]);
 
     // Raising importance moves the task to the top of Now.
     await rowByText(page, later)
@@ -80,23 +86,30 @@ test.describe("tasks now view", () => {
     await expect(rowByText(page, later)).toContainText("urgent");
 
     // The page and an agent's tasks_query (sort "now") agree on the order.
+    // Other specs write tasks meanwhile, so compare this run's rows.
     if (mcpToken()) {
-      const ranked = await callMcpTool<{ tasks: { id: string }[] }>(
-        request,
-        "tasks_query",
-        { sort: "now", limit: 500 },
-      );
       const ids = (scope: string) =>
-        rows(page, scope).evaluateAll((nodes) =>
-          nodes.map((node) =>
-            node.getAttribute("data-testid")!.replace("task-row-", ""),
-          ),
-        );
-      const pageOrder = [
-        ...(await ids("task-tree-now")),
-        ...(await ids("task-tree-later")),
-      ];
-      expect(pageOrder).toEqual(ranked.tasks.map((task) => task.id));
+        rows(page, scope)
+          .filter({ hasText: suffix })
+          .evaluateAll((nodes) =>
+            nodes.map((node) =>
+              node.getAttribute("data-testid")!.replace("task-row-", ""),
+            ),
+          );
+      await expect
+        .poll(async () => {
+          const ranked = await callMcpTool<{
+            tasks: { id: string; title: string }[];
+          }>(request, "tasks_query", { sort: "now", text: suffix });
+          const pageOrder = [
+            ...(await ids("task-tree-now")),
+            ...(await ids("task-tree-later")),
+          ];
+          return pageOrder.join() === ranked.tasks.map((t) => t.id).join()
+            ? pageOrder.length
+            : -1;
+        })
+        .toBe(3);
     }
 
     // Quick add across lists files the task in Inbox.
@@ -124,5 +137,131 @@ test.describe("tasks now view", () => {
     await expect
       .poll(() => titlesIn(page, "task-tree-now", suffix))
       .toEqual([later, overdue, today]);
+  });
+});
+
+// The app's day, not the browser's: a browser far east of the app's zone is
+// often a day ahead, and the server render and hydration must still agree.
+const appDay = (offsetDays: number) => {
+  const today = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Indiana/Indianapolis",
+  }).format(new Date());
+  const date = new Date(`${today}T12:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + offsetDays);
+  return date.toISOString().slice(0, 10);
+};
+
+test.describe("tasks now view in another time zone", () => {
+  test.use({ timezoneId: "Pacific/Kiritimati" });
+
+  test("renders the app's day, adds subtasks, and saves only edited fields", async ({
+    page,
+    request,
+  }) => {
+    test.setTimeout(120_000);
+    const suffix = runSuffix("z");
+    const tomorrow = `Tomorrow ${suffix}`;
+    const child = `Child ${suffix}`;
+    const elsewhere = `Elsewhere ${suffix}`;
+
+    await ensureAuthed(page);
+    await page.goto("/tasks");
+    await waitForAppReady(page);
+
+    // A task in another list, for the parent choices below.
+    await listsNav(page).getByRole("button", { name: "New list" }).click();
+    await listsNav(page).getByLabel("New list name").fill(`E2E Zone ${suffix}`);
+    await listsNav(page).getByLabel("New list name").press("Enter");
+    await expect(page.getByTestId("task-list-title")).toHaveText(
+      `E2E Zone ${suffix}`,
+    );
+    await addTask(page, elsewhere, elsewhere);
+    await page.getByTestId("task-list-item-all").click();
+    await expect(page.getByTestId("task-list-title")).toHaveText("All tasks");
+
+    // Due tomorrow in the app's zone is Later, on the server and in a browser
+    // that is already on that day. The reload renders it on the server.
+    await addTask(page, `${tomorrow} @${appDay(1)}`, tomorrow);
+    await page.reload();
+    await waitForAppReady(page);
+    await expect(page.getByText("Something went wrong")).toHaveCount(0);
+    await expect
+      .poll(() => titlesIn(page, "task-tree-later", suffix))
+      .toContain(tomorrow);
+
+    // Add subtask opens a draft under the row across lists too.
+    await rowByText(page, tomorrow)
+      .getByRole("button", { name: `Actions for ${tomorrow}` })
+      .click();
+    await page.getByRole("menuitem", { name: "Add subtask" }).click();
+    const draft = page
+      .getByTestId("task-inline-create-row")
+      .locator("input, textarea")
+      .first();
+    await draft.fill(child);
+    await draft.press("Enter");
+    await expect(rowByText(page, child)).toBeVisible();
+    // The draft stays open for the next subtask.
+    await expect(draft).toBeVisible();
+    await draft.press("Escape");
+    // And it opens again on a parent that already has a subtask.
+    await rowByText(page, tomorrow)
+      .getByRole("button", { name: `Actions for ${tomorrow}` })
+      .click();
+    await page.getByRole("menuitem", { name: "Add subtask" }).click();
+    await expect(draft).toBeVisible();
+    await draft.press("Escape");
+
+    // Edit details offers parents from the task's own list only.
+    const childRow = rowByText(page, child);
+    const childId = (await childRow.getAttribute("data-testid"))!.replace(
+      "task-row-",
+      "",
+    );
+    await childRow
+      .getByRole("button", { name: `Actions for ${child}` })
+      .click();
+    await page.getByRole("menuitem", { name: "Edit details" }).click();
+    const dialog = page.getByTestId("task-edit-dialog");
+    await page.locator("#task-parent").click();
+    await expect(page.getByRole("option", { name: tomorrow })).toBeVisible();
+    await expect(page.getByRole("option", { name: elsewhere })).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeVisible();
+
+    // A dialog error shows in the dialog.
+    await page.locator("#task-title").fill("");
+    await page.getByTestId("task-save-button").click();
+    await expect(page.getByTestId("task-edit-error")).toHaveText(
+      "Title is required",
+    );
+    await page.locator("#task-title").fill(child);
+
+    // An agent adds notes while the dialog is open; saving a due date keeps them.
+    if (mcpToken()) {
+      await callMcpTool(request, "tasks_update", {
+        updates: [{ id: childId, notes: "Agent note" }],
+      });
+    }
+    await page.getByTestId("task-due-date-input").fill(appDay(3));
+    await page.getByTestId("task-save-button").click();
+    await expect(dialog).toBeHidden();
+    if (mcpToken()) {
+      const found = await callMcpTool<{
+        tasks: { id: string; notes: string | null; dueDate: string | null }[];
+      }>(request, "tasks_query", { text: child });
+      const saved = found.tasks.find((task) => task.id === childId)!;
+      expect(saved.notes).toBe("Agent note");
+      expect(saved.dueDate).toBe(appDay(3));
+    }
+
+    // On a phone the list chip is a full tap target.
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto("/tasks");
+    await waitForAppReady(page);
+    const chip = rowByText(page, tomorrow).locator(
+      "[data-testid^='task-list-chip-']",
+    );
+    expect((await chip.boundingBox())!.height).toBeGreaterThanOrEqual(24);
   });
 });

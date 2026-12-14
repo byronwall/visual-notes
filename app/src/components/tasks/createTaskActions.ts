@@ -306,8 +306,14 @@ export const createTaskActions = (
     });
   };
 
+  /** Rows the tree draws under a parent (null = top level), in order. */
+  const drawnIds = (parentTaskId: string | null) =>
+    parentTaskId ? data.treeChildIds(parentTaskId) : data.rootIds();
+
   const addSubtask = (task: TaskItem) => {
-    const visible = data.visibleChildIds(task.id);
+    // Anchor the draft to a child the tree draws here. Across lists, open
+    // children are ranked at the top level instead, so the draft opens first.
+    const visible = drawnIds(task.id);
     batch(() => {
       expand(task.id);
       setInlineEdit(null);
@@ -343,12 +349,15 @@ export const createTaskActions = (
         draft.targetIndex,
       );
       if (!stillOpen()) return;
-      // Stay in flow: the next draft opens right below the one just created.
+      // Stay in flow: the next draft opens right below the one just created,
+      // or stays put when the new row is drawn elsewhere (ranked across lists).
+      const drawnHere =
+        !data.allLists() || drawnIds(draft.parentTaskId).includes(id);
       batch(() => {
         setActiveTaskId(id);
         setInlineCreate({
           ...draft,
-          afterTaskId: id,
+          afterTaskId: drawnHere ? id : draft.afterTaskId,
           targetIndex: draft.targetIndex + 1,
           value: "",
           saving: false,

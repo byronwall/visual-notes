@@ -37,7 +37,11 @@ const tagClass = css({
   borderRadius: "l1",
   color: "fg.subtle",
   cursor: "pointer",
-  // A taller tap target that does not change the line's height.
+  // A taller tap target that does not change the line's height. On a phone
+  // the box itself is 24px tall (padding, cancelled by a negative margin).
+  py: { base: "0.5", md: "0" },
+  my: { base: "-0.5", md: "0" },
+  minW: { base: "6", md: "0" },
   _after: { content: '""', position: "absolute", insetX: "0", insetY: "-1" },
   _hover: { color: "fg.link" },
   "&[aria-pressed=true]": { bg: "bg.selected", color: "fg.selected" },
