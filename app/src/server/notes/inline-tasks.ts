@@ -105,11 +105,14 @@ export async function resolveTaskRefs(doc: NoteDoc): Promise<NoteDoc> {
 const isDone = (status: unknown) => status === "complete" || status === "cancelled";
 
 /**
- * Backs task lines an AI client wrote as markdown (`- [ ] …`, parsed into
- * taskRefs without a taskId) with real TaskItems. A line that replaced a task
- * line keeps that task (same block id, or else the same text), and its
- * checkbox sets the task's status. Lines that already carry a taskId were not
- * rewritten and are left alone. Returns the document with every taskId set.
+ * Backs the task blocks of a note write with real TaskItems. A
+ * `{{task}} text` block (no taskId yet) keeps the task of the task block it
+ * replaced (same block id, else same text), or else gets a new Inbox task.
+ * A plain checkbox (`- [ ] text`) never makes a task, but one written over a
+ * task block (same block id, else same text, and that task is not still in
+ * the note) stays that task, and its checkbox sets the task's status: an
+ * agent that rewrites a note in the old dialect keeps its tasks. Last, every
+ * task block takes its status from its task, and an empty one its title.
  */
 export async function materializeTaskRefs(
   tx: Tx,
@@ -136,10 +139,10 @@ export async function materializeTaskRefs(
   const pending: NoteNode[] = [];
   const visit = (node: NoteNode) => {
     if (node.type === "taskRef" && !node.attrs?.taskId) pending.push(node);
+    if (node.type === "checkItem" && byText.size) pending.push(node);
     node.content?.forEach(visit);
   };
   visit(input.next);
-  if (!pending.length) return input.next;
 
   const claim = (node: NoteNode): string | null => {
     const fromBlock = node.attrs?.id ? byBlock.get(String(node.attrs.id)) : undefined;
@@ -151,13 +154,16 @@ export async function materializeTaskRefs(
   let listId: string | null = null;
   const assigned = new Map<NoteNode, { taskId: string; status: string }>();
   for (const node of pending) {
-    const want = isDone(node.attrs?.status) ? "complete" : "waiting";
+    const checkbox = node.type === "checkItem";
+    const done = checkbox ? Boolean(node.attrs?.checked) : isDone(node.attrs?.status);
+    const want = done ? "complete" : "waiting";
     const reused = claim(node);
     if (reused) {
       kept.add(reused);
       const row = await tx.taskItem.findUnique({ where: { id: reused }, select: { status: true } });
       if (row) {
-        const status = isDone(row.status) === isDone(want) ? row.status : want;
+        // A `{{task}}` line carries no status, so it keeps the task's.
+        const status = !checkbox || isDone(row.status) === done ? row.status : want;
         if (status !== row.status) {
           await tx.taskItem.update({ where: { id: reused }, data: { status } });
         }
@@ -165,12 +171,13 @@ export async function materializeTaskRefs(
         continue;
       }
     }
+    if (checkbox || !taskText(node)) continue;
     listId ??= await ensureInboxList();
     const count = await tx.taskItem.count({ where: { listId, parentTaskId: null } });
     const created = await tx.taskItem.create({
       data: {
         listId,
-        title: taskText(node) || "Untitled task",
+        title: taskText(node),
         status: want,
         sortOrder: count,
         sourceDocId: input.docId ?? null,
@@ -180,12 +187,36 @@ export async function materializeTaskRefs(
     kept.add(created.id);
     assigned.set(node, { taskId: created.id, status: want });
   }
-  console.info("[inline-tasks] materialized %d task line(s)", assigned.size);
+  if (assigned.size) console.info("[inline-tasks] materialized %d task line(s)", assigned.size);
 
+  const ids = [...kept];
+  const rows = ids.length
+    ? await tx.taskItem.findMany({
+        where: { id: { in: ids } },
+        select: { id: true, status: true, title: true },
+      })
+    : [];
+  const byId = new Map(rows.map((r) => [r.id, r]));
   const rewrite = (node: NoteNode): NoteNode => {
     const hit = assigned.get(node);
-    if (hit) return { ...node, attrs: { ...node.attrs, taskId: hit.taskId, status: hit.status } };
-    return node.content ? { ...node, content: node.content.map(rewrite) } : node;
+    const taskNode: NoteNode | null = hit
+      ? {
+          type: "taskRef",
+          attrs: { id: node.attrs?.id ?? null, taskId: hit.taskId, status: hit.status },
+          ...(node.content ? { content: node.content } : {}),
+        }
+      : node.type === "taskRef" && node.attrs?.taskId
+        ? node
+        : null;
+    if (!taskNode) return node.content ? { ...node, content: node.content.map(rewrite) } : node;
+    const row = byId.get(String(taskNode.attrs?.taskId));
+    if (!row) return taskNode;
+    const empty = !taskNode.content?.length && row.title.trim();
+    return {
+      ...taskNode,
+      attrs: { ...taskNode.attrs, status: row.status },
+      ...(empty ? { content: [{ type: "text", text: row.title }] } : {}),
+    };
   };
   return rewrite(input.next) as NoteDoc;
 }

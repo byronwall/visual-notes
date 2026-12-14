@@ -20,14 +20,15 @@ import {
   type ConnectorContext,
 } from "./shared";
 import type { ToolRegistrar } from "./tool-registry";
+import { appendToNote } from "./notes-write";
 
 // Task lists and tasks over the connector, through the same store the Tasks
 // page uses. Agents can create, update, and move any task, including the
-// text of a task line in a note the user wrote. Deleting stays with the
+// text of a task block in a note the user wrote. Deleting stays with the
 // user; agents mark work cancelled instead.
 
 export const TASK_INSTRUCTIONS =
-  "Tasks live in lists; Inbox also holds the task lines written in notes. tasks_query finds work (open tasks by default; inNotes for note task lines; sort \"now\" gives the order the user sees), tasks_create adds it, tasks_update changes status, title, notes, importance, dates, and tags (cancel instead of deleting), and tasks_move re-parents or files a task in another list. A task has a short title (at most 100 characters, aim for 60, read on a phone in two lines) and optional notes for context, steps, and links. importance is normal unless the user would act on it today: high for this week's must-dos, urgent only for today; at most 3 open urgent and 10 open high tasks. dueDate is a day with no time and no reminder: tell the user 'due October 23', never a time of day. When you close a task, say why in closingNote. For a task filed from an email, store the email's RFC 822 Message-ID header (without the angle brackets) in meta as message_id when you can read it, and the Gmail link as gmail_url; the task row then opens the message in Mail on a phone or Mac.";
+  "Tasks live in lists; a task can also sit in a note as a task block ({{task:id}} line). tasks_query finds work (open tasks by default; inNotes for tasks in notes; sort \"now\" gives the order the user sees), tasks_create adds it (with noteId, also to the end of that note; a - [ ] line in a note is only a checkbox, not a task), tasks_update changes status, title, notes, importance, dates, and tags (cancel instead of deleting), and tasks_move re-parents or files a task in another list. A task has a short title (at most 100 characters, aim for 60, read on a phone in two lines) and optional notes for context, steps, and links. importance is normal unless the user would act on it today: high for this week's must-dos, urgent only for today; at most 3 open urgent and 10 open high tasks. dueDate is a day with no time and no reminder: tell the user 'due October 23', never a time of day. When you close a task, say why in closingNote. For a task filed from an email, store the email's RFC 822 Message-ID header (without the angle brackets) in meta as message_id when you can read it, and the Gmail link as gmail_url; the task row then opens the message in Mail on a phone or Mac.";
 
 /** Longest title an agent may write; the rest belongs in notes. */
 export const TITLE_MAX = 100;
@@ -289,7 +290,7 @@ export function registerTaskTools(tools: ToolRegistrar): void {
     {
       title: "Create task",
       description:
-        "Add a task to a list (Inbox when list is omitted), optionally under a parent task. Give a short title and put detail in notes; a title over 100 characters is refused. For a task that belongs in a note, write a `- [ ] …` line in the note instead.",
+        "Add a task to a list (Inbox when list is omitted), optionally under a parent task. Give a short title and put detail in notes; a title over 100 characters is refused. For a task that belongs in a note, pass noteId: the task is also added to the end of that note as a task block. A `- [ ]` line in a note is a plain checkbox, not a task.",
       input: {
         title: titleArg,
         notes: notesArg.optional(),
@@ -303,11 +304,23 @@ export function registerTaskTools(tools: ToolRegistrar): void {
         durationMinutes: durationArg.optional(),
         tags: z.array(z.string().max(80)).optional(),
         meta: metaArg.optional(),
+        noteId: z
+          .string()
+          .optional()
+          .describe(
+            "Also add the task to the end of this note as a task block ({{task:id}} line)",
+          ),
       },
     },
-    async ({ list, ...input }) => {
+    async ({ list, noteId, ...input }) => {
       const long = titleProblem(input.title, "");
       if (long) throw new ConnectorError("invalid", nothingWritten([long]));
+      if (
+        noteId &&
+        !(await prisma.doc.findUnique({ where: { id: noteId }, select: { id: true } }))
+      ) {
+        throw new ConnectorError("not_found", `No note with id ${noteId}`);
+      }
       const target = await resolveList(list);
       const created = await store.createTask(
         { ...input, listId: target.id },
@@ -318,6 +331,9 @@ export function registerTaskTools(tools: ToolRegistrar): void {
         list: target.name,
         ...(input.importance ? { importance: input.importance } : {}),
       });
+      if (noteId) {
+        await appendToNote(ctx, { id: noteId, markdown: `{{task:${created.id}}}` });
+      }
       return reload(created.id);
     },
   );

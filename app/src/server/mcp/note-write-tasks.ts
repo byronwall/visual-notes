@@ -1,11 +1,12 @@
 import { prisma } from "~/server/db";
 import type { NoteDoc, NoteNode } from "~/lib/note-content/types";
 
-// What a note write did to the Inbox. Every top-level `- [ ]` line is a real
-// task, so the write's answer lists them with what was stored (a due day, no
-// time) and warns when one write files a whole procedure as separate tasks.
+// What a note write did to the Inbox. A task block (`{{task:id}} text`) is a
+// real task, so the write's answer lists them with what was stored (a due
+// day, no time). A `- [ ]` line is a plain checkbox; when a write adds some,
+// the answer says how to make a real task instead.
 
-/** One write adding more new task lines than this gets a notice. */
+/** One write adding more new tasks than this gets a notice. */
 export const MANY_NEW_TASKS = 3;
 const MAX_LISTED = 50;
 
@@ -35,20 +36,20 @@ export function taskIdsIn(doc: NoteDoc | null): string[] {
   return ids;
 }
 
-/** The note's task lines after a write, in note order. Empty when it has none. */
-export async function reportNoteTasks(
-  previous: NoteDoc | null,
-  next: NoteDoc,
-): Promise<NoteTaskReport> {
-  const ids = taskIdsIn(next);
-  if (!ids.length) return {};
-  const before = new Set(taskIdsIn(previous));
+function checkboxIdsIn(doc: NoteDoc | null): string[] {
+  return (doc?.content ?? []).flatMap((node) =>
+    node.type === "checkItem" ? [String(node.attrs?.id ?? "")] : [],
+  );
+}
+
+/** The tasks behind these ids, in this order, without missing ones. */
+export async function noteTasks(ids: string[]) {
   const rows = await prisma.taskItem.findMany({
     where: { id: { in: ids.slice(0, MAX_LISTED) } },
     select: { id: true, title: true, status: true, dueDate: true },
   });
   const byId = new Map(rows.map((row) => [row.id, row]));
-  const tasks = ids.slice(0, MAX_LISTED).flatMap((id) => {
+  return ids.slice(0, MAX_LISTED).flatMap((id) => {
     const row = byId.get(id);
     if (!row) return [];
     return [
@@ -57,14 +58,39 @@ export async function reportNoteTasks(
         title: row.title,
         status: row.status,
         dueDate: row.dueDate ? row.dueDate.toISOString().slice(0, 10) : null,
-        created: !before.has(id),
       },
     ];
   });
+}
+
+const checkboxNotice = (count: number) =>
+  `This write has ${count} new checkbox line${count === 1 ? "" : "s"} ("- [ ]"). A checkbox is not a task and is not in Tasks. To track one as a task, call tasks_create with noteId: it adds a task block to the end of the note; move its {{task:id}} line with notes_edit_blocks if it belongs elsewhere.`;
+
+/** The note's task blocks after a write, in note order, plus any notices. */
+export async function reportNoteTasks(
+  previous: NoteDoc | null,
+  next: NoteDoc,
+): Promise<NoteTaskReport> {
+  const notices: string[] = [];
+  const hadBox = new Set(checkboxIdsIn(previous));
+  const newBoxes = checkboxIdsIn(next).filter((id) => !hadBox.has(id)).length;
+  if (newBoxes) notices.push(checkboxNotice(newBoxes));
+  const ids = taskIdsIn(next);
+  const before = new Set(taskIdsIn(previous));
+  const tasks = ids.length
+    ? (await noteTasks(ids)).map((task) => ({
+        ...task,
+        created: !before.has(task.id),
+      }))
+    : [];
   const created = ids.filter((id) => !before.has(id)).length;
-  if (created <= MANY_NEW_TASKS) return { tasks };
+  if (created > MANY_NEW_TASKS) {
+    notices.unshift(
+      `This write added ${created} tasks to the Inbox. If they are steps of one job, keep one task for the job, write the steps as a numbered list (notes_edit_blocks), and cancel the extra tasks with tasks_update. Set a due day with tasks_update using the ids above.`,
+    );
+  }
   return {
-    tasks,
-    notice: `This write added ${created} tasks to the Inbox, one per top-level "- [ ]" line. If they are steps of one job, keep one task line for the job, write the steps as a numbered list (notes_edit_blocks), and cancel the extra tasks with tasks_update. Set a due day with tasks_update using the ids above.`,
+    ...(tasks.length ? { tasks } : {}),
+    ...(notices.length ? { notice: notices.join(" ") } : {}),
   };
 }

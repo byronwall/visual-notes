@@ -223,7 +223,7 @@ describe.skipIf(!enabled)("task tools (database)", () => {
     const client = await connect();
     const note = await createNote(ctx, {
       title: `Agent note ${suffix}`,
-      markdown: "- [ ] Agent line task",
+      markdown: "{{task}} Agent line task",
     });
     docIds.push(note.id);
     const found = await call(client, "tasks_query", { noteId: note.id });
@@ -239,6 +239,44 @@ describe.skipIf(!enabled)("task tools (database)", () => {
       ],
     });
     expect(renamed.error).toBe(false);
+  });
+
+  it("adds a task to the end of a note with noteId, through the note write path", async () => {
+    const client = await connect();
+    const note = await createNote(ctx, {
+      title: `Note for tasks ${suffix}`,
+      markdown: "Intro\n\n- [ ] Just a checkbox",
+    });
+    docIds.push(note.id);
+    const made = await call(client, "tasks_create", {
+      title: "Call Will about the roof",
+      noteId: note.id,
+    });
+    expect(made.error).toBe(false);
+    expect(made.json).toMatchObject({
+      title: "Call Will about the roof",
+      list: "Inbox",
+      note: { id: note.id },
+    });
+    const doc = await prisma().doc.findUniqueOrThrow({
+      where: { id: note.id },
+      select: { content: true },
+    });
+    const blocks = (doc.content as Json).content as Json[];
+    expect(blocks.map((b) => b.type)).toEqual(["paragraph", "checkItem", "taskRef"]);
+    expect(blocks[2]).toMatchObject({
+      attrs: { taskId: made.json.id, id: made.json.note.blockId },
+      content: [{ type: "text", text: "Call Will about the roof" }],
+    });
+    const revisions = await prisma().docRevision.count({ where: { docId: note.id } });
+    expect(revisions).toBe(1);
+
+    const missing = await call(client, "tasks_create", {
+      title: "Nowhere",
+      noteId: "no_such_note",
+    });
+    expect(missing.error).toBe(true);
+    expect(await prisma().taskItem.count({ where: { title: "Nowhere", listId: made.json.listId } })).toBe(0);
   });
 
   it("returns the Now order for sort now, before the limit", async () => {
