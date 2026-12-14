@@ -482,5 +482,14 @@ describe.skipIf(!enabled)("task tools (database)", () => {
       updates: [{ id: plain.id, importance: "urgent" }],
     });
     expect(raise.error).toBe(true);
+    // A refused batch names a task it lowers too: it is open until the write.
+    const lowered = await call(client, "tasks_update", {
+      updates: [
+        { id: filled.ids[0], importance: "normal" },
+        { id: plain.id, importance: "urgent" },
+      ],
+    });
+    expect(lowered.error).toBe(true);
+    expect(lowered.text).toContain(filled.ids[0]);
   });
 });

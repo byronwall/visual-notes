@@ -126,10 +126,8 @@ export const importanceCapGuard =
       const cap = IMPORTANCE_CAPS[level];
       const after = changes.filter((c) => at(c.after)).length;
       if (others.length + after <= cap) continue;
-      const open = [
-        ...others,
-        ...changes.filter((c) => at(c.before) && at(c.after)),
-      ];
+      // Name every task open at this level now, including one being lowered.
+      const open = [...others, ...changes.filter((c) => at(c.before))];
       const named = open.map((t) => `"${t.title}" (${t.id})`).join(", ");
       problems.push(
         `at most ${cap} open ${level} tasks are allowed, and ${open.length} are open: ${named}. Lower one of them with tasks_update, or use a lower importance.`,
