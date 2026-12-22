@@ -28,8 +28,9 @@ test("sidebar new-note modal keeps a sequential path draft and saves it", async 
     .locator('[data-scope="popover"][data-part="content"]')
     .filter({ has: input });
   await expect(input).toBeVisible();
-  await input.click();
-  await input.pressSequentially(typedPath);
+  // Ready to type as it opens, with no click in the box.
+  await expect(input).toBeFocused();
+  await page.keyboard.type(typedPath);
 
   await expect(input).toBeFocused();
   await expect(input).toHaveValue(lastSegment);
