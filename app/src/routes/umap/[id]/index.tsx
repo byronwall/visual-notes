@@ -1,6 +1,14 @@
-import { type VoidComponent, Show, createSignal, Suspense } from "solid-js";
+import {
+  type VoidComponent,
+  Show,
+  createEffect,
+  createSignal,
+  onCleanup,
+  Suspense,
+} from "solid-js";
 import {
   createAsync,
+  query,
   revalidate,
   useAction,
   useNavigate,
@@ -31,6 +39,22 @@ const UmapDetail: VoidComponent = () => {
   const [busy, setBusy] = createSignal(false);
   const [regeneratingRegions, setRegeneratingRegions] = createSignal(false);
 
+  // Keys of reads that failed. The router keeps a failed read and hands it to
+  // the next visit, so drop it when the page leaves that run. Dropping it
+  // sooner would leave "Refresh points" nothing to revalidate.
+  const failedReads = new Set<string>();
+  createEffect(() => {
+    const id = params.id;
+    onCleanup(() => {
+      for (const key of [
+        fetchUmapRun.keyFor(id),
+        fetchUmapPoints.keyFor(id),
+      ]) {
+        if (failedReads.delete(key)) query.delete(key);
+      }
+    });
+  });
+
   const detail = createAsync<UmapDetailData | null>(async (prev) => {
     const id = params.id;
     if (!id) return null;
@@ -43,6 +67,7 @@ const UmapDetail: VoidComponent = () => {
     const runRead = fetchUmapRun(id);
     const pointsRead = fetchUmapPoints(id).catch((error) => {
       console.warn("[UmapDetail] points read failed", error);
+      failedReads.add(fetchUmapPoints.keyFor(id));
       return null;
     });
 
@@ -54,6 +79,7 @@ const UmapDetail: VoidComponent = () => {
       return { meta: run, points: points ?? [] };
     } catch (error) {
       console.warn("[UmapDetail] run read failed", error);
+      failedReads.add(fetchUmapRun.keyFor(id));
       if (!kept) throw error;
       return kept;
     }
