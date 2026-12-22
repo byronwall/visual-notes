@@ -115,4 +115,15 @@ describe.skipIf(!enabled)("action events (database)", () => {
       { entityId: row, payload: { docTitle: `Row ${suffix}` } },
     ]);
   });
+
+  it("logs one delete when two bulk deletes of a row overlap", async () => {
+    const coll = await collection(`Twice ${suffix}`);
+    const row = await doc(`Twice ${suffix}`, coll);
+    const input = { collectionId: coll, docIds: [row] };
+    const results = await Promise.all([deleteRows(input), deleteRows(input)]);
+    expect(results.map((r) => (r as { deleted: number }).deleted).sort()).toEqual(
+      [0, 1],
+    );
+    expect(await eventsFor([row], "doc.delete")).toHaveLength(1);
+  });
 });
