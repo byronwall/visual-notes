@@ -5,6 +5,7 @@ import {
   createEffect,
   createMemo,
   createSignal,
+  onMount,
 } from "solid-js";
 import type { JSX, VoidComponent } from "solid-js";
 import { createKeptAsync } from "~/utils/kept-async";
@@ -37,6 +38,8 @@ type PathEditorProps = {
   /** Enter on an empty segment finished the edit. */
   onSubmit?: () => void;
   actions?: JSX.Element;
+  /** Take the cursor when the editor appears, so a person can type at once. */
+  autoFocus?: boolean;
 };
 
 /**
@@ -103,6 +106,12 @@ const PathEditorBody: VoidComponent<PathEditorProps> = (props) => {
     if (!shouldEmitDraftChange) return;
     const value = serializePathDraft(draft());
     if (props.onChange) props.onChange(value);
+  });
+
+  // The first load of the suggestions holds the input back, so a popover or
+  // dialog that opens finds nothing to focus. Take focus once it is on screen.
+  onMount(() => {
+    if (props.autoFocus) requestAnimationFrame(() => inputRef?.focus());
   });
 
   const nextSegmentSuggestions = createMemo(() =>
