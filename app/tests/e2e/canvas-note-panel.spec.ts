@@ -17,8 +17,8 @@ import { holdNextServerAction, settled } from "./helpers/server-actions";
 // note that replaced it.
 //
 // Canvas only lists notes inside a UMAP region, so each test seeds a one-region
-// projection into the audit database. Without an audit run (or in CI, which has
-// no app server) the file is skipped rather than writing to another database.
+// projection into the audit database. Without an audit run
+// the file is skipped rather than writing to another database.
 
 const panel = (page: Page) =>
   page.getByRole("dialog", { name: "Document details" });

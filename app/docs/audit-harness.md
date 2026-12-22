@@ -127,7 +127,7 @@ Then clean up every recorded ID with `audit:fixtures cleanup`. Do not delete a f
 
 `AUDIT_ENV_FILE` is needed only by `canvas-note-panel`: Canvas lists notes only inside a UMAP region, and no endpoint can build one without OpenAI and the Python UMAP step, so the spec seeds a one-region projection directly into the run manifest's synthetic database and records its `EmbeddingRun`. Without an audit run the canvas file skips. The canvas reads the newest UMAP run, so its cases run one at a time. Do not run two canvas suites against one database at once.
 
-CI's `Browser regressions` job runs every spec against a production build and a throwaway Postgres, then smokes each route on the dev server. `canvas-note-panel` skips there because no audit run manifest exists. A spec that is broken on main goes in `tests/e2e/known-broken.ts` with a reason, and the PR that fixes it removes the entry. The specs do not cover native clipboard (share Copy) or OS drag-and-drop.
+CI's `Browser regressions` job has two legs with a throwaway Postgres each. One runs every spec against a production build. The other smokes each route on the dev server and runs the specs that import `helpers/mcp`, because a production build refuses `MCP_DEV_TOKEN`. CI writes its own run manifest, so the specs that seed rows directly run there too. A spec that is broken on main goes in `tests/e2e/known-broken.ts` with a reason, and the PR that fixes it removes the entry. The specs do not cover native clipboard (share Copy) or OS drag-and-drop.
 
 ## Screenshots and layout report
 

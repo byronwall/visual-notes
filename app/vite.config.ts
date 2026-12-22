@@ -11,6 +11,13 @@ const pureOnClient = /\/src\/(server|lib\/note-content)\//;
 
 export default defineConfig({
   resolve: { tsconfigPaths: true },
+  // Scan every route before the dev server answers. Without this, Vite finds a
+  // route's packages on its first visit, re-bundles, and reloads the open page.
+  optimizeDeps: {
+    entries: ["src/routes/**/*.tsx", "src/app.tsx"],
+    // Plugins add these imports, so the scan cannot see them.
+    include: ["solid-devtools/setup", "@solidjs/start/fns/client"],
+  },
   // vinxi read PORT and HOST; CI, Playwright, and the audit harness still set them.
   server: {
     port: Number(process.env.PORT) || 3000,
