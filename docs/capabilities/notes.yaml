@@ -360,10 +360,12 @@ note-checkboxes:
   implementation:
     - app/src/lib/note-content/check-item.ts
     - app/src/components/editor/extensions/CheckItemView.tsx
+    - app/src/components/editor/extensions/lineBlockShortcuts.ts
   tests:
     - path: app/src/lib/note-content/note-markdown.test.ts
       only:
         - "reads top-level - [ ] lines as plain checkboxes, not tasks"
+    - app/src/components/editor/extensions/lineBlockShortcuts.test.ts
     - path: app/src/server/mcp/note-write-tasks.test.ts
       only:
         - tells the writer that new checkboxes are not tasks and how to make one
