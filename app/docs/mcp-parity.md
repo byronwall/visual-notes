@@ -77,7 +77,7 @@ Keep this file current when adding an action or a tool. A new action is either c
 | Action / query                          | MCP        | Notes                              |
 | --------------------------------------- | ---------- | ---------------------------------- |
 | `upsertDocShare`, `deleteDocShare`      | human-only | Publishes a note on a public URL   |
-| `fetchDocShare`, `fetchPublicSharedDoc` | human-only | Share settings and the public page |
+| `fetchPublicSharedDoc` | human-only | Share settings and the public page |
 
 ## Note audio
 

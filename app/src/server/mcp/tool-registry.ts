@@ -164,13 +164,6 @@ async function runToolWithOutcome(
   }
 }
 
-export async function runTool(
-  tool: string,
-  fn: () => Promise<Record<string, unknown>>,
-): Promise<CallToolResult> {
-  return (await runToolWithOutcome(tool, fn)).result;
-}
-
 /** ChatGPT shows its account-linking UI only for this result shape. */
 function insufficientScope(
   ctx: ConnectorContext,
