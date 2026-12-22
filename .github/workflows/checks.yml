@@ -12,6 +12,7 @@ concurrency:
 jobs:
   app:
     name: Lint, types, and unit tests
+    timeout-minutes: 6 # about 3 in December 2026
     # Pinned: ubuntu-latest moved to 26.04, where Playwright cannot install
     # Chromium yet. Move up when Playwright supports the newer image.
     runs-on: ubuntu-24.04
@@ -74,7 +75,12 @@ jobs:
         run: git diff --exit-code -- pnpm-lock.yaml package.json
 
   e2e:
-    name: Browser regressions
+    name: Browser regressions (${{ matrix.server }})
+    timeout-minutes: 10 # about 5 in December 2026
+    strategy:
+      fail-fast: false
+      matrix:
+        server: [production build, dev server]
     # Pinned: ubuntu-latest moved to 26.04, where Playwright cannot install
     # Chromium yet. Move up when Playwright supports the newer image.
     runs-on: ubuntu-24.04
@@ -84,7 +90,7 @@ jobs:
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: visual_notes_ci
+          POSTGRES_DB: visual_notes_audit_ci
         ports: ["5432:5432"]
         options: >-
           --health-cmd pg_isready --health-interval 5s
@@ -93,7 +99,8 @@ jobs:
       run:
         working-directory: app
     env:
-      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/visual_notes_ci?schema=public
+      # Specs seed rows directly only in a database with this name prefix.
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/visual_notes_audit_ci?schema=public
       AUTH_URL: http://127.0.0.1:3100
       AUTH_TRUST_HOST: "true"
       OPENAI_API_KEY: ""
@@ -128,11 +135,20 @@ jobs:
           env | grep -E '^(DATABASE_URL|AUTH_URL|AUTH_TRUST_HOST|AUTH_SECRET|MAGIC_PASSWORD|ARCHIVE_INGEST_TOKEN|RESEARCH_AGENT_TOKEN|OPENAI_API_KEY)=' > .env
           chmod 600 .env
 
+      # Lets specs seed rows that no endpoint can create (canvas regions, UMAP
+      # runs, old note versions). They skip without it.
+      - name: Write the run manifest
+        run: |
+          echo "AUDIT_ENV_FILE=$PWD/.env" >> "$GITHUB_ENV"
+          echo "AUDIT_RUN_MANIFEST=$RUNNER_TEMP/run.json" >> "$GITHUB_ENV"
+          echo "{\"owner\":\"ci\",\"database\":\"visual_notes_audit_ci\",\"fixtureManifest\":\"$RUNNER_TEMP/fixtures.json\"}" > "$RUNNER_TEMP/run.json"
+
       - name: Apply schema
         run: pnpm prisma migrate deploy
 
       # Database-backed unit tests skip unless this points at a loopback test DB.
       - name: Database unit tests
+        if: matrix.server == 'dev server' # the shorter leg
         run: pnpm test .db.test
         env:
           TEST_DATABASE_URL: ${{ env.DATABASE_URL }}
@@ -142,28 +158,40 @@ jobs:
 
       # Runs every spec. A spec that is broken on main goes in
       # tests/e2e/known-broken.ts with a reason; new specs need no edit here.
+      # Specs that call /mcp skip here, because a production build refuses
+      # MCP_DEV_TOKEN. The dev server leg runs them.
       - name: Playwright
+        if: matrix.server == 'production build'
         run: pnpm exec playwright test
 
       # Dev builds hydrate differently: #125 and the open-tasks page crash
       # only showed under the dev server, so smoke every route there too.
-      - name: Route hydration smoke (dev server)
+      - name: Route hydration smoke and /mcp specs
+        if: matrix.server == 'dev server'
         env:
           PLAYWRIGHT_BASE_URL: http://127.0.0.1:3100
+          MCP_CONNECTOR_ENABLED: "true"
         run: |
           set -a; source .env; set +a
+          export MCP_DEV_TOKEN=$(openssl rand -hex 24)
+          echo "::add-mask::$MCP_DEV_TOKEN"
           PORT=3100 HOST=127.0.0.1 pnpm dev > dev-server.log 2>&1 &
           for _ in $(seq 1 90); do
             curl -fs -o /dev/null http://127.0.0.1:3100/login && break
             sleep 2
           done
-          pnpm exec playwright test route-hydration-smoke
+          pnpm exec playwright test route-hydration-smoke $(grep -l helpers/mcp tests/e2e/*.spec.ts)
+          if grep 'optimized dependencies changed' dev-server.log; then
+            echo "::error::Vite re-bundled packages while the tests ran, which reloads open pages. Add the package to optimizeDeps in vite.config.ts."
+            grep 'optimized:' dev-server.log
+            exit 1
+          fi
 
       - name: Upload report
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
+          name: playwright-report-${{ strategy.job-index }}
           path: |
             app/playwright-report
             app/test-results
@@ -172,6 +200,7 @@ jobs:
 
   capabilities:
     name: Capabilities map
+    timeout-minutes: 3
     # docs/capabilities/*.yaml must claim each new code file, point at files
     # and names that exist, and link a test for each built capability.
     # Rules: https://github.com/byronwall/srcly/blob/main/docs/capabilities.md

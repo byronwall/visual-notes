@@ -2,7 +2,8 @@ import type { APIRequestContext } from "@playwright/test";
 
 // Calls a connector tool on /mcp with the local dev token. Specs that use it
 // skip unless MCP_DEV_TOKEN is set (the audit harness forwards it when the
-// launching shell sets MCP_CONNECTOR_ENABLED=true and MCP_DEV_TOKEN).
+// launching shell sets MCP_CONNECTOR_ENABLED=true and MCP_DEV_TOKEN). In CI they
+// run on the dev server leg, which finds them by this import.
 
 export const mcpToken = () => process.env.MCP_DEV_TOKEN;
 
