@@ -249,7 +249,8 @@ async function openThread(
 
 /**
  * Runs the prompt in the background and posts the answer to the thread. On
- * any error it posts an error message and records an ERROR run instead.
+ * any error before the answer is posted, it posts an error message and records
+ * an ERROR run instead.
  */
 async function answerInThread(
   threadId: string,
@@ -257,10 +258,12 @@ async function answerInThread(
   run: RunRecord,
   logFinished: LogFinished,
 ) {
+  let answered = false;
   try {
     const { output, raw } = await callLLM(call);
     const outputHtml = output?.trim() ? toHtml(output) : "<p>(no response)</p>";
     await postAnswer(threadId, outputHtml);
+    answered = true;
     await prisma.promptRun.create({
       data: {
         ...run,
@@ -277,7 +280,9 @@ async function answerInThread(
       `[ai.runPrompt/bg] version=${run.promptVersionId} model=${run.model} ok=${!!output}`,
     );
   } catch (e) {
-    console.log("[ai.runPrompt/bg] error", e);
+    console.error(`[ai.runPrompt/bg] error thread=${threadId}`, e);
+    // The thread has its answer; only the run record is missing.
+    if (answered) return;
     const error = (e as Error)?.message || "background error";
     try {
       await postAnswer(
@@ -295,7 +300,12 @@ async function answerInThread(
         select: { id: true },
       });
       await logFinished(threadId, "ERROR", { error });
-    } catch {}
+    } catch (failure) {
+      console.error(
+        `[ai.runPrompt/bg] error not recorded thread=${threadId}`,
+        failure,
+      );
+    }
   }
 }
 
