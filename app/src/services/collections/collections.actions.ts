@@ -1,6 +1,6 @@
 import { action, json } from "@solidjs/router";
 import { z } from "zod";
-import type { Prisma } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import { prisma } from "~/server/db";
 import {
   logActionEvent,
@@ -432,14 +432,23 @@ export const deleteRows = action(
     const input = z
       .object({ collectionId: id, docIds: z.array(id).min(1).max(5000) })
       .parse(payload);
-    const where = { id: { in: input.docIds }, collectionId: input.collectionId };
-    const rows = await prisma.doc.findMany({
-      where,
-      select: { id: true, title: true },
-    });
-    const result = await prisma.doc.deleteMany({
-      where: { ...where, id: { in: rows.map((row) => row.id) } },
-    });
+    // Lock the rows before the delete, so a second delete of the same rows
+    // waits, finds them gone, and logs nothing.
+    const rows = await prisma.$transaction(
+      async (tx) => {
+        const found = await tx.$queryRaw<{ id: string; title: string }[]>`
+          SELECT "id", "title" FROM "Doc"
+          WHERE "id" IN (${Prisma.join(input.docIds)})
+            AND "collectionId" = ${input.collectionId}
+          FOR UPDATE
+        `;
+        await tx.doc.deleteMany({
+          where: { id: { in: found.map((row) => row.id) } },
+        });
+        return found;
+      },
+      { timeout: 60_000 },
+    );
     // Log only rows that were here to delete. No relatedDocId: it points at
     // Doc, so a deleted note fails the insert; the title goes in the payload.
     await logActionEvents(
@@ -450,7 +459,7 @@ export const deleteRows = action(
         payload: { docTitle: row.title },
       })),
     );
-    return quiet({ deleted: result.count });
+    return quiet({ deleted: rows.length });
   },
   "collections-rows-delete",
 );
