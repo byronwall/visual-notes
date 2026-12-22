@@ -108,6 +108,20 @@ describe("activity_query", () => {
     );
   });
 
+  it("keeps the last seen event out when a poll continues with until", async () => {
+    mocks.listTimelineEvents.mockReset().mockResolvedValue([]);
+    await query({
+      since: "2026-10-23T18:10:00.000Z~e2",
+      until: "2026-10-23T19:00:00Z",
+    });
+    expect(mocks.listTimelineEvents).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        after: { createdAt: "2026-10-23T18:10:00.000Z", id: "e2" },
+        to: "2026-10-23T19:00:00.000Z",
+      }),
+    );
+  });
+
   it("reports each MCP call's outcome, duration, and the records it changed", async () => {
     mocks.listTimelineEvents.mockResolvedValue([
       event("c1", "2026-10-23T18:00:00.000Z", {
