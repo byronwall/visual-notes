@@ -29,6 +29,7 @@ const { embedBatched } = await import("./embeddings.utils");
 const { processEmbeddingRun } = await import("./embeddings.server");
 const { fetchEmbeddingRun } = await import("./embeddings.queries");
 const { chunkDocs } = await import("./embeddings.chunks");
+const { selectDocs } = await import("./embeddings.select");
 const { contentColumns, prepareContent } = await import(
   "~/server/notes/note-store"
 );
@@ -190,12 +191,9 @@ describe.skipIf(!enabled)("processEmbeddingRun (database)", () => {
     await processEmbeddingRun({ id: runId, mode: "missing", limit: 1 });
 
     expect(await vectorCount(runId, docId)).toBe(1);
-    const all = await processEmbeddingRun({
-      id: runId,
-      mode: "missing",
-      limit: 500,
-    });
-    expect(all.remaining).toBe(0);
+    // Other test files add notes to this database, so look only for our own.
+    const next = await selectDocs({ id: runId }, "missing", 100_000);
+    expect(next.map((d) => d.id)).not.toContain(blank.id);
   });
 
   it("gives an empty note no chunk at a one-token minimum", () => {
@@ -210,11 +208,21 @@ describe.skipIf(!enabled)("processEmbeddingRun (database)", () => {
     await makeDoc("Some text");
 
     for (const mode of ["missing", "changed"] as const) {
-      const result = await processEmbeddingRun({ id: runId, mode, limit: 1 });
-      const detail = await fetchEmbeddingRun({ id: runId });
-      const shown =
-        mode === "missing" ? detail?.remaining : detail?.changedEligible;
-      expect(shown).toBe(result.remaining);
+      // Retried, because other test files can add a note between the two counts.
+      await vi.waitFor(
+        async () => {
+          const result = await processEmbeddingRun({
+            id: runId,
+            mode,
+            limit: 1,
+          });
+          const detail = await fetchEmbeddingRun({ id: runId });
+          const shown =
+            mode === "missing" ? detail?.remaining : detail?.changedEligible;
+          expect(shown).toBe(result.remaining);
+        },
+        { timeout: 4000 },
+      );
     }
   });
 });
