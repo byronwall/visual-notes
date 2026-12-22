@@ -69,36 +69,56 @@ export function PeopleImportView() {
   const imports = createKeptAsync(() => fetchImports());
   let fileInput: HTMLInputElement | undefined;
 
+  // A reply can come after the person opened another import; only the import
+  // the URL names may show.
+  const isOpen = (id: string) => importId() === id;
+
   // A refresh or a recent-import link reloads the plan from the URL.
   createEffect(
-    on(importId, (id) => {
-      if (!id || plan()?.id === id) return;
+    on(importId, (id, last) => {
+      if (id !== last) setMessage("");
+      // Leaving an import (Back, or the Import tab) returns to the list.
+      if (!id && last) setPlan(null);
+      if (plan()?.id === id) return;
       // Choices and results belong to one import; never carry them over.
       setChoices({});
       setDone(null);
+      if (!id) return;
       void fetchImportPlan({ id })
-        .then(setPlan)
-        .catch(() => setMessage("That import was not found."));
+        .then((next) => {
+          if (isOpen(id)) setPlan(next);
+        })
+        .catch(() => {
+          if (isOpen(id)) setMessage("That import was not found.");
+        });
     }),
   );
 
-  const run = async (fn: () => Promise<void>, fallback: string) => {
+  // Steps run one after another, so each one starts from the plan the step
+  // before it left.
+  let steps = Promise.resolve();
+  let waiting = 0;
+  /** With `id`, the step belongs to that import, and so does its error. */
+  const run = (fn: () => Promise<void>, fallback: string, id?: string) => {
+    waiting++;
     setBusy(true);
     setMessage("");
-    try {
-      await fn();
-    } catch (err) {
-      console.warn("[people] import step failed", err);
-      setMessage(saveErrorText(err, fallback));
-    } finally {
-      setBusy(false);
-    }
+    steps = steps
+      .then(fn)
+      .catch((err) => {
+        console.warn("[people] import step failed", err);
+        if (!id || isOpen(id)) setMessage(saveErrorText(err, fallback));
+      })
+      .then(() => {
+        waiting--;
+        setBusy(waiting > 0);
+      });
   };
 
   const onFile = (file: File | undefined) => {
     if (!file) return;
     const src = source();
-    void run(async () => {
+    run(async () => {
       const content = await file.text();
       const next = await preview({ source: src, fileName: file.name, content });
       setPlan(next);
@@ -108,27 +128,42 @@ export function PeopleImportView() {
     }, "Could not read that file. Check that it is a CSV with a header row.");
   };
 
+  // The last mapping the server returned, for a change made before it showed.
+  let remapped: Plan | null = null;
   const setField = (field: (typeof IMPORT_FIELDS)[number], header: string) => {
-    const p = plan();
-    if (!p) return;
-    const mapping: ImportMapping = {
-      ...p.mapping,
-      [field]: header || undefined,
-    };
-    void run(async () => {
-      setPlan(await remap({ id: p.id, mapping }));
-    }, "Could not change the mapping.");
+    const shown = plan();
+    if (!shown) return;
+    const id = shown.id;
+    run(
+      async () => {
+        const p = remapped?.id === id ? remapped : shown;
+        const mapping: ImportMapping = {
+          ...p.mapping,
+          [field]: header || undefined,
+        };
+        const next = await remap({ id, mapping });
+        remapped = next;
+        if (isOpen(id)) setPlan(next);
+      },
+      "Could not change the mapping.",
+      id,
+    );
   };
 
   const applyAll = () => {
     const p = plan();
     if (!p) return;
     const picked = choices();
-    void run(async () => {
-      const r = await apply({ id: p.id, choices: picked });
-      setDone({ applied: r.applied, failed: r.failed, skipped: r.skipped });
-      setPlan(r.plan);
-    }, "Could not apply the import. Applied rows are kept; try again.");
+    run(
+      async () => {
+        const r = await apply({ id: p.id, choices: picked });
+        if (!isOpen(p.id)) return;
+        setDone({ applied: r.applied, failed: r.failed, skipped: r.skipped });
+        setPlan(r.plan);
+      },
+      "Could not apply the import. Applied rows are kept; try again.",
+      p.id,
+    );
   };
 
   const open = () => (plan()?.rows ?? []).filter((r) => r.status !== "applied");

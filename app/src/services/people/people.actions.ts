@@ -252,7 +252,7 @@ export const setImportMappingAction = action(
   async (input: { id: string; mapping: ImportMapping }) => {
     "use server";
     return json(await setImportMapping(id.parse(input.id), input.mapping), {
-      revalidate: [],
+      revalidate: [fetchImportPlan.key],
     });
   },
   "people-import-mapping",
