@@ -264,7 +264,7 @@ async function answerInThread(
     const outputHtml = output?.trim() ? toHtml(output) : "<p>(no response)</p>";
     await postAnswer(threadId, outputHtml);
     answered = true;
-    await prisma.promptRun.create({
+    const created = await prisma.promptRun.create({
       data: {
         ...run,
         outputHtml,
@@ -273,7 +273,7 @@ async function answerInThread(
       },
       select: { id: true },
     });
-    await logFinished(threadId, runStatus(output).status, {
+    await logFinished(created.id, runStatus(output).status, {
       outputLength: output?.length ?? 0,
     });
     console.log(
@@ -289,7 +289,7 @@ async function answerInThread(
         threadId,
         "<p>There was an error generating a response. Please try again.</p>",
       );
-      await prisma.promptRun.create({
+      const failed = await prisma.promptRun.create({
         data: {
           ...run,
           outputHtml: null,
@@ -299,7 +299,7 @@ async function answerInThread(
         },
         select: { id: true },
       });
-      await logFinished(threadId, "ERROR", { error });
+      await logFinished(failed.id, "ERROR", { error });
     } catch (failure) {
       console.error(
         `[ai.runPrompt/bg] error not recorded thread=${threadId}`,
@@ -309,15 +309,20 @@ async function answerInThread(
   }
 }
 
-/** Adds the assistant message and marks the thread DONE and unread. */
+/**
+ * Adds the assistant message and marks the thread DONE and unread, together:
+ * a failed status write must not leave an answer that an error message follows.
+ */
 async function postAnswer(threadId: string, contentHtml: string) {
-  await prisma.chatMessage.create({
-    data: { threadId, role: "assistant", contentHtml },
-  });
-  await prisma.chatThread.update({
-    where: { id: threadId },
-    data: { status: "DONE", hasUnread: true, lastMessageAt: new Date() },
-  });
+  await prisma.$transaction([
+    prisma.chatMessage.create({
+      data: { threadId, role: "assistant", contentHtml },
+    }),
+    prisma.chatThread.update({
+      where: { id: threadId },
+      data: { status: "DONE", hasUnread: true, lastMessageAt: new Date() },
+    }),
+  ]);
 }
 
 async function renderMustache(
