@@ -6,6 +6,7 @@ const { db } = vi.hoisted(() => ({
     chatThread: { create: vi.fn(), update: vi.fn() },
     chatMessage: { create: vi.fn() },
     promptRun: { create: vi.fn() },
+    $transaction: vi.fn((writes: unknown[]) => Promise.all(writes)),
   },
 }));
 vi.mock("~/server/db", () => ({ prisma: db }));
@@ -18,6 +19,7 @@ vi.mock("~/server/lib/ai", () => ({
   callLLM: async () => ({ output: "The answer", raw: {} }),
 }));
 
+import { logActionEvent } from "~/server/events/action-events";
 import { runPrompt } from "./ai-run-prompt.actions";
 
 beforeEach(() => {
@@ -45,4 +47,19 @@ it("posts no error after the answer when the run record cannot be saved", async 
   expect(answers).toHaveLength(1);
   expect(answers[0]).toContain("The answer");
   expect(log).toHaveBeenCalled();
+});
+
+it("links the finished event of a background run to its run record", async () => {
+  db.promptRun.create.mockResolvedValue({ id: "run-1" });
+
+  await runPrompt({ promptVersionId: "version-1", noteId: "note-1" });
+
+  await vi.waitFor(() =>
+    expect(logActionEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        eventType: "ai.prompt.run_finished",
+        entityId: "run-1",
+      }),
+    ),
+  );
 });
