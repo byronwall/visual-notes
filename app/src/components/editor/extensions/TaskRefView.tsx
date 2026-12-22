@@ -12,12 +12,12 @@ import {
   useSolidNodeView,
 } from "../nodeviews";
 import {
-  lineBlockShortcuts,
   lineCheckboxClass,
   lineRowClass,
   lineTextClass,
   taskCheckboxClass,
 } from "./CheckItemView";
+import { lineBlockShortcuts } from "./lineBlockShortcuts";
 
 type TaskAttrs = { id: string | null; taskId: string | null; status: string };
 
