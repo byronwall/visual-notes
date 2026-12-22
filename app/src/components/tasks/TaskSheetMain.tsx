@@ -142,7 +142,10 @@ export const TaskSheetMain = (props: Props) => {
             <TaskSheetChoice
               label={
                 customDue()
-                  ? formatDue(customDue()!, today()).absolute.split(", ")[1]
+                  ? formatDue(customDue()!, today())
+                      .absolute.split(", ")
+                      .slice(1)
+                      .join(", ")
                   : "Date"
               }
               pressed={!!customDue()}
