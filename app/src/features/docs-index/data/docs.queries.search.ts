@@ -16,10 +16,19 @@ const docSelect = {
 
 type DocRow = Prisma.DocGetPayload<{ select: typeof docSelect }>;
 
+/** One query word, with its singular when the word looks like a plural. */
+type Word = { term: string; singular?: string };
+
+/** These end in `s` but are not the plural of the word left without it. */
+const NOT_PLURAL = new Set(["news", "series", "species", "goods", "means"]);
+
 type RankedHit = {
   item: ServerSearchItem;
   score: number;
-  tokenHits: Set<string>;
+  /** Indexes of the query words that the note holds in any form. */
+  wordHits: Set<number>;
+  /** The same, counting only words that the note holds as typed. */
+  typedHits: Set<number>;
   hasExactTerm: boolean;
 };
 
@@ -32,6 +41,8 @@ type Snapshot = {
 
 type Ranked = {
   item: ServerSearchItem;
+  /** Every query word is in the note as typed. */
+  typed: boolean;
   blendedScore: number;
   views30d: number;
   edits30d: number;
@@ -48,15 +59,17 @@ export const searchDocs = query(
     if (!term) return [];
 
     const termLower = term.toLowerCase();
-    const terms = tokenizeQuery(termLower);
-    const hasMultiTermQuery = terms.length > 1;
+    const words = tokenizeQuery(termLower);
+    const typedTerms = words.map((word) => word.term);
+    const terms = [...new Set(words.flatMap(formsOf))];
+    const hasMultiTermQuery = words.length > 1;
 
     const take = Math.max(1, Math.min(200, q.take ?? 50));
     const docFilters = docsWhereFromFilters(q);
 
     const titlePathTake = Math.min(Math.max(take * 4, 120), 800);
     const titlePathDocs = await prisma.doc.findMany({
-      where: { ...docFilters, OR: titlePathMatch(term, terms) },
+      where: { ...docFilters, OR: titlePathMatch(term, typedTerms) },
       select: docSelect,
       orderBy: [{ updatedAt: "desc" }],
       take: titlePathTake,
@@ -65,7 +78,7 @@ export const searchDocs = query(
 
     const hitsMap = new Map<string, RankedHit>();
     for (const d of titlePathDocs) {
-      hitsMap.set(d.id, titlePathHit(d, termLower, terms));
+      hitsMap.set(d.id, titlePathHit(d, termLower, words));
     }
 
     // Plain text pages stay small without the HTML, JSON, and image payloads.
@@ -92,7 +105,7 @@ export const searchDocs = query(
         bodyMatchesLoaded += 1;
         const text = [d.searchText, d.audioText].filter(Boolean).join("\n\n");
         bodyBytesLoaded += Buffer.byteLength(text, "utf8");
-        addBodyHit(hitsMap, d, text, termLower, terms);
+        addBodyHit(hitsMap, d, text, termLower, words);
       }
 
       cursorId = docs[docs.length - 1]?.id;
@@ -100,19 +113,20 @@ export const searchDocs = query(
     }
     const afterBodyScanMs = Date.now();
 
-    // `visual-notes canvas` must find "Canvas for Visual Notes". A separate
-    // lookup, so these cannot push literal matches out of their limit.
-    // `coversTerms` then needs the parts of a word together in one field.
-    if (terms.length > 1 && terms.some((t) => partsOf(t).length > 1)) {
-      const splitDocs = await prisma.doc.findMany({
-        where: { AND: [docFilters, partsMatch(terms)] },
+    // `visual-notes canvas` must find "Canvas for Visual Notes", and `trips`
+    // a title with "Trip". A separate lookup, so these cannot push literal
+    // matches out of their limit. `coversWords` then checks each word.
+    const isSplit = words.length > 1 && terms.some((t) => partsOf(t).length > 1);
+    if (isSplit || words.some((word) => word.singular)) {
+      const otherDocs = await prisma.doc.findMany({
+        where: { AND: [docFilters, eitherFormMatch(words)] },
         select: docSelect,
         orderBy: [{ updatedAt: "desc" }],
         take: titlePathTake,
       });
-      for (const d of splitDocs) {
+      for (const d of otherDocs) {
         if (!hitsMap.has(d.id)) {
-          hitsMap.set(d.id, titlePathHit(d, termLower, terms));
+          hitsMap.set(d.id, titlePathHit(d, termLower, words));
         }
       }
     }
@@ -137,15 +151,23 @@ export const searchDocs = query(
     let droppedByTokenCoverage = 0;
     const ranked: Ranked[] = [];
     for (const hit of hitsMap.values()) {
-      if (!coversTerms(hit, terms)) {
+      if (!coversWords(hit, words)) {
         droppedByTokenCoverage += 1;
         continue;
       }
-      ranked.push(rankHit(hit, snapshotByDocId.get(hit.item.id), nowMs));
+      const typed = hit.hasExactTerm || hit.typedHits.size >= words.length;
+      ranked.push({
+        ...rankHit(hit, snapshotByDocId.get(hit.item.id), nowMs),
+        typed,
+      });
     }
+    // By relevance, a note that has the words as typed comes before one that
+    // only has a singular.
+    const typedFirst = sortMode === "relevance" ? 1 : 0;
     const items = ranked
       .sort(
         (a, b) =>
+          typedFirst * (Number(b.typed) - Number(a.typed)) ||
           sortValue(b, sortMode) - sortValue(a, sortMode) ||
           Date.parse(b.item.updatedAt) - Date.parse(a.item.updatedAt),
       )
@@ -212,11 +234,12 @@ function partsOf(term: string): string[] {
   return parts.length ? parts : [term];
 }
 
-/** Title or path holds every part of every word, in any order. */
-function partsMatch(terms: string[]) {
-  return {
-    AND: terms.flatMap(partsOf).map((part) => ({ OR: titleOrPath(part) })),
-  };
+/** Title or path holds every part of one form of every word, in any order. */
+function eitherFormMatch(words: Word[]) {
+  const form = (value: string) => ({
+    AND: partsOf(value).map((part) => ({ OR: titleOrPath(part) })),
+  });
+  return { AND: words.map((word) => ({ OR: formsOf(word).map(form) })) };
 }
 
 /** One word of a query matches title or path; several words match each. */
@@ -247,8 +270,9 @@ function bodyTextMatch(termLower: string, terms: string[]) {
 function titlePathHit(
   d: DocRow,
   termLower: string,
-  terms: string[],
+  words: Word[],
 ): RankedHit {
+  const terms = [...new Set(words.flatMap(formsOf))];
   const title = d.title ?? "";
   const path = d.path ?? "";
   const c = d.collection;
@@ -268,10 +292,7 @@ function titlePathHit(
     },
     score: scoreTitleAndPath({ title, path, termLower, terms }),
     // Field by field: a word must not span the title's end and the path.
-    tokenHits: new Set([
-      ...collectTokenHits(title, terms),
-      ...collectTokenHits(path, terms),
-    ]),
+    ...collectWordHits([title, path], words),
     hasExactTerm: includesNormalized(title, termLower),
   };
 }
@@ -282,27 +303,32 @@ function addBodyHit(
   d: DocRow,
   text: string,
   termLower: string,
-  terms: string[],
+  words: Word[],
 ): void {
+  const terms = [...new Set(words.flatMap(formsOf))];
   const bodyScore = scoreBodyText(text, termLower, terms);
   if (bodyScore <= 0) return;
 
   let hit = hits.get(d.id);
   if (!hit) {
-    hit = titlePathHit(d, termLower, terms);
+    hit = titlePathHit(d, termLower, words);
     hits.set(d.id, hit);
   }
   hit.item.snippet ||= buildSnippet(text, termLower, terms);
   hit.score += bodyScore;
-  for (const token of collectTokenHits(text, terms)) hit.tokenHits.add(token);
+  const body = collectWordHits([text], words);
+  for (const index of body.wordHits) hit.wordHits.add(index);
+  for (const index of body.typedHits) hit.typedHits.add(index);
   hit.hasExactTerm ||= includesNormalized(text, termLower);
 }
 
-/** A query of several words needs the whole phrase or every word. */
-function coversTerms(hit: RankedHit, terms: string[]): boolean {
-  return (
-    terms.length <= 1 || hit.hasExactTerm || hit.tokenHits.size >= terms.length
-  );
+/**
+ * A hit needs the whole phrase, or every word in one of its forms. One word
+ * with no singular needs no check: the database already matched it.
+ */
+function coversWords(hit: RankedHit, words: Word[]): boolean {
+  if (words.length <= 1 && !words[0]?.singular) return true;
+  return hit.hasExactTerm || hit.wordHits.size >= words.length;
 }
 
 /** Text score blended with recent views, edits, search clicks and activity. */
@@ -310,7 +336,7 @@ function rankHit(
   hit: RankedHit,
   snapshot: Snapshot | undefined,
   nowMs: number,
-): Ranked {
+): Omit<Ranked, "typed"> {
   const views30d = snapshot?.views30d ?? 0;
   const edits30d = snapshot?.edits30d ?? 0;
   const lastInteractedAt = snapshot?.lastInteractedAt?.getTime() ?? 0;
@@ -346,20 +372,22 @@ function escapeContains(value: string): string {
   return value.replace(/[\\%_]/g, "\\$&");
 }
 
-function tokenizeQuery(termLower: string): string[] {
+function tokenizeQuery(termLower: string): Word[] {
   const raw = termLower
     .split(/\s+/)
     .map((x) => x.trim())
     .filter((x) => x.length >= 2)
     .slice(0, 8);
-  const expanded: string[] = [];
-  for (const token of raw) {
-    expanded.push(token);
-    if (token.endsWith("s") && token.length >= 4) {
-      expanded.push(token.slice(0, -1));
-    }
-  }
-  return Array.from(new Set(expanded)).slice(0, 10);
+  return [...new Set(raw)].map((term) => {
+    // `canvas`, `status`, `analysis` and `class` end in `s` but are singular.
+    const plural =
+      term.length >= 4 && /[^aisu]s$/.test(term) && !NOT_PLURAL.has(term);
+    return plural ? { term, singular: term.slice(0, -1) } : { term };
+  });
+}
+
+function formsOf({ term, singular }: Word): string[] {
+  return singular ? [term, singular] : [term];
 }
 
 function scoreTitleAndPath(input: {
@@ -465,18 +493,33 @@ function normalizeForContains(value: string): string {
     .trim();
 }
 
-function collectTokenHits(text: string, terms: string[]): Set<string> {
-  const normalized = normalizeForContains(text);
-  const hits = new Set<string>();
-  // Tokens keep their `-`, `_` and `.`; compare them in the text's form.
-  const literal = text.toLowerCase();
-  for (const token of terms) {
-    // A token of separators only (`--`) normalizes to nothing: match it as typed.
-    const needle = normalizeForContains(token);
-    const hit = needle
-      ? normalized.includes(needle)
-      : literal.includes(token.toLowerCase());
-    if (hit) hits.add(token);
+function collectWordHits(fields: string[], words: Word[]) {
+  const wordHits = new Set<number>();
+  const typedHits = new Set<number>();
+  for (const text of fields) {
+    const normalized = normalizeForContains(text);
+    // Tokens keep their `-`, `_` and `.`; compare them in the text's form.
+    const literal = text.toLowerCase();
+    words.forEach(({ term, singular }, index) => {
+      // A token of separators only (`--`) normalizes to nothing: match it as typed.
+      const needle = normalizeForContains(term);
+      if (needle ? normalized.includes(needle) : literal.includes(term)) {
+        wordHits.add(index);
+        typedHits.add(index);
+      } else if (singular && includesWord(normalized, singular)) {
+        wordHits.add(index);
+      }
+    });
   }
-  return hits;
+  return { wordHits, typedHits };
+}
+
+/** A singular counts only as a whole word: `trip`, not `triple`. */
+function includesWord(normalizedText: string, word: string): boolean {
+  const needle = normalizeForContains(word).replace(
+    /[.*+?^${}()|[\]\\]/g,
+    "\\$&",
+  );
+  const edge = "[^\\p{L}\\p{N}]";
+  return new RegExp(`(^|${edge})${needle}($|${edge})`, "u").test(normalizedText);
 }
