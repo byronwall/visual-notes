@@ -5,6 +5,13 @@ import { XIcon } from "lucide-solid";
 import * as Dialog from "~/components/ui/dialog";
 import { WrapWhen } from "./WrapWhen";
 
+const widths = {
+  sm: css({ maxW: "480px" }),
+  md: css({ maxW: "600px" }),
+  lg: css({ maxW: "720px" }),
+  xl: css({ maxW: "920px" }),
+};
+
 type SimpleDialogProps = {
   open: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -14,6 +21,9 @@ type SimpleDialogProps = {
   header?: JSX.Element;
   footer?: JSX.Element;
   children?: JSX.Element;
+  /** 480, 600, 720 (default) or 920px. */
+  size?: keyof typeof widths;
+  /** Overrides `size`; for content that sets its own width. */
   maxW?: string;
   contentClass?: string;
   showClose?: boolean;
@@ -63,10 +73,10 @@ export function SimpleDialog(props: SimpleDialogProps) {
 
   const contentClass = () => {
     const classes: string[] = [];
-    const maxW = props.maxW ?? "720px";
+    const maxW = props.maxW;
     classes.push(
+      maxW ? css({ maxW }) : widths[props.size ?? "lg"],
       css({
-        maxW,
         "--dialog-base-margin": "24px",
         maxH: "calc(100vh - (var(--dialog-base-margin) * 2))",
         overflow: "hidden",

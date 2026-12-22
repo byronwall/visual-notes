@@ -1,6 +1,7 @@
 import { Show, createMemo } from "solid-js";
 import { ArrowUpDownIcon, ListFilterIcon } from "lucide-solid";
-import { Button } from "~/components/ui/button";
+import { Button } from "~/ui/button";
+import { Text } from "~/ui/text";
 import type { SimpleSelectItem } from "~/components/ui/simple-select";
 import { SimpleSelect } from "~/components/ui/simple-select";
 import { Box, HStack } from "styled-system/jsx";
@@ -52,18 +53,13 @@ export const DocsToolbar = (props: {
       </HStack>
       {/* From `xl` up the rail is always on screen. */}
       <Box hideFrom="xl">
-        <Button
-          size="xs"
-          variant={tokens().length > 0 ? "subtle" : "outline"}
-          fontWeight="normal"
-          onClick={props.onOpenFilters}
-        >
+        <Button onClick={props.onOpenFilters}>
           <ListFilterIcon size={14} />
           Filter
           <Show when={tokens().length > 0}>
-            <Box as="span" color="fg.muted" fontVariantNumeric="tabular-nums">
+            <Text as="span" tone="muted" tabular>
               {tokens().length}
-            </Box>
+            </Text>
           </Show>
         </Button>
       </Box>

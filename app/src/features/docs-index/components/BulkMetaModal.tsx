@@ -5,13 +5,14 @@ import {
   createSignal,
   type VoidComponent,
 } from "solid-js";
-import Modal from "~/components/Modal";
-import { Button } from "~/components/ui/button";
+import { Button } from "~/ui/button";
+import { Text } from "~/ui/text";
 import { Input } from "~/components/ui/input";
 import type { SimpleSelectItem } from "~/components/ui/simple-select";
 import { SimpleSelect } from "~/components/ui/simple-select";
-import { Text } from "~/components/ui/text";
-import { Box, Grid, HStack, Stack } from "styled-system/jsx";
+import { SimpleDialog } from "~/components/ui/simple-dialog";
+import { css } from "styled-system/css";
+import { Grid, HStack, Stack } from "styled-system/jsx";
 
 type BulkMetaAction =
   | { type: "add"; key: string; value: string | number | boolean | null }
@@ -31,6 +32,21 @@ const valueTypeItems: SimpleSelectItem[] = [
   { label: "null", value: "null" },
 ];
 
+const labelLook = {
+  fontSize: "xs",
+  color: "fg.muted",
+  fontWeight: "normal",
+} as const;
+const fieldClass = css({
+  display: "flex",
+  flexDirection: "column",
+  gap: "1.5",
+  md: { "&[data-wide]": { gridColumn: "span 2" } },
+});
+
+export const selectedLabel = (n: number) =>
+  `${n.toLocaleString()} ${n === 1 ? "note" : "notes"} selected`;
+
 export const BulkMetaModal: VoidComponent<{
   open: boolean;
   onClose: () => void;
@@ -42,13 +58,15 @@ export const BulkMetaModal: VoidComponent<{
   const [actions, setActions] = createSignal<BulkMetaAction[]>([]);
 
   const [draftType, setDraftType] = createSignal<"add" | "update" | "remove">(
-    "add"
+    "add",
   );
   const [draftKey, setDraftKey] = createSignal("");
   const [draftValueType, setDraftValueType] = createSignal<
     "string" | "number" | "boolean" | "null"
   >("string");
   const [draftValueRaw, setDraftValueRaw] = createSignal("");
+
+  let keyInput: HTMLInputElement | undefined;
 
   const canAdd = createMemo(() => {
     const t = draftType();
@@ -143,28 +161,38 @@ export const BulkMetaModal: VoidComponent<{
   };
 
   return (
-    <Modal open={props.open} onClose={handleClose}>
-      <Stack p="1rem" gap="0.75rem">
-        <HStack justifyContent="space-between" alignItems="center">
-          <Text fontSize="sm" fontWeight="semibold">
-            Bulk edit metadata
-          </Text>
-          <Text fontSize="xs" color="black.a7">
-            Selected: {props.selectedCount}
-          </Text>
-        </HStack>
-
-        <Show when={!!error()}>
-          <Stack gap="0.5rem" alignItems="flex-start">
-            <Text fontSize="xs" color="red.11">
+    <SimpleDialog
+      open={props.open}
+      onClose={handleClose}
+      title="Bulk edit metadata"
+      description={selectedLabel(props.selectedCount)}
+      closeOnInteractOutside={false}
+      initialFocusEl={() => keyInput ?? null}
+      footer={
+        <>
+          <Button size="lg" onClick={handleClose}>
+            Cancel
+          </Button>
+          <Button
+            variant="primary"
+            size="lg"
+            loading={busy()}
+            disabled={actions().length === 0}
+            onClick={handleApply}
+          >
+            Apply to {props.selectedCount}{" "}
+            {props.selectedCount === 1 ? "note" : "notes"}
+          </Button>
+        </>
+      }
+    >
+      <Stack gap="3">
+        <Show when={error()}>
+          <Stack gap="2" alignItems="flex-start">
+            <Text size="xs" tone="danger" role="alert">
               {error()}
             </Text>
-            <Button
-              size="xs"
-              variant="outline"
-              disabled={busy()}
-              onClick={handleReviewSelection}
-            >
+            <Button disabled={busy()} onClick={handleReviewSelection}>
               Review selection
             </Button>
           </Stack>
@@ -175,54 +203,43 @@ export const BulkMetaModal: VoidComponent<{
             base: "1fr",
             md: "repeat(5, minmax(0, 1fr))",
           }}
-          gap="0.5rem"
+          gap="2"
           alignItems="end"
         >
-          <Box>
-            <SimpleSelect
-              items={actionItems}
-              value={draftType()}
-              onChange={handleDraftTypeChange}
-              label="Action"
-              labelProps={{
-                fontSize: "xs",
-                color: "black.a7",
-                fontWeight: "normal",
-              }}
-              size="sm"
-              sameWidth
-            />
-          </Box>
-          <Box gridColumn={{ base: "span 1", md: "span 2" }}>
-            <Text fontSize="xs" color="black.a7" mb="0.25rem">
+          <SimpleSelect
+            items={actionItems}
+            value={draftType()}
+            onChange={handleDraftTypeChange}
+            label="Action"
+            labelProps={labelLook}
+            size="sm"
+            sameWidth
+          />
+          <label class={fieldClass} data-wide>
+            <Text as="span" size="xs" tone="muted">
               Key
             </Text>
             <Input
+              ref={keyInput}
               size="sm"
               placeholder="e.g. tag or has_relative_image"
               value={draftKey()}
               onInput={(e) => setDraftKey(e.currentTarget.value)}
             />
-          </Box>
+          </label>
           <Show when={draftType() !== "remove"}>
-            <Box>
-              <SimpleSelect
-                items={valueTypeItems}
-                value={draftValueType()}
-                onChange={handleDraftValueTypeChange}
-                label="Value type"
-                labelProps={{
-                  fontSize: "xs",
-                  color: "black.a7",
-                  fontWeight: "normal",
-                }}
-                size="sm"
-                sameWidth
-              />
-            </Box>
+            <SimpleSelect
+              items={valueTypeItems}
+              value={draftValueType()}
+              onChange={handleDraftValueTypeChange}
+              label="Value type"
+              labelProps={labelLook}
+              size="sm"
+              sameWidth
+            />
             <Show when={draftValueType() !== "null"}>
-              <Box>
-                <Text fontSize="xs" color="black.a7" mb="0.25rem">
+              <label class={fieldClass}>
+                <Text as="span" size="xs" tone="muted">
                   Value
                 </Text>
                 <Input
@@ -231,108 +248,50 @@ export const BulkMetaModal: VoidComponent<{
                   value={draftValueRaw()}
                   onInput={(e) => setDraftValueRaw(e.currentTarget.value)}
                 />
-              </Box>
+              </label>
             </Show>
           </Show>
-          <Box>
-            <Button
-              width="100%"
-              size="sm"
-              disabled={!canAdd() || busy()}
-              onClick={handleAddAction}
-            >
-              Add to list
-            </Button>
-          </Box>
+          <Button
+            size="lg"
+            fill
+            disabled={!canAdd() || busy()}
+            onClick={handleAddAction}
+          >
+            Add to list
+          </Button>
         </Grid>
 
-        <Box
-          borderTopWidth="1px"
-          borderColor="gray.outline.border"
-          pt="0.75rem"
-        >
-          <Text
-            fontSize="xs"
-            fontWeight="semibold"
-            color="black.a7"
-            mb="0.5rem"
-          >
+        <Stack gap="2" borderTopWidth="1px" pt="3">
+          <Text size="xs" tone="muted" weight="semibold">
             Pending actions
           </Text>
-          <Show
-            when={actions().length > 0}
+          <For
+            each={actions()}
             fallback={
-              <Text fontSize="xs" color="black.a7">
+              <Text size="xs" tone="muted">
                 No actions added.
               </Text>
             }
           >
-            <Stack gap="0.5rem">
-              <For each={actions()}>
-                {(a, i) => (
-                  <HStack
-                    justifyContent="space-between"
-                    borderWidth="1px"
-                    borderColor="gray.outline.border"
-                    borderRadius="l2"
-                    px="0.5rem"
-                    py="0.25rem"
-                    fontSize="sm"
-                  >
-                    <Box
-                      overflow="hidden"
-                      textOverflow="ellipsis"
-                      whiteSpace="nowrap"
-                    >
-                      <Show when={a.type === "remove"}>
-                        <Text as="span" fontWeight="semibold">
-                          remove
-                        </Text>{" "}
-                        <Text as="code" fontSize="xs">
-                          {a.key}
-                        </Text>
-                      </Show>
-                      <Show when={a.type !== "remove"}>
-                        <Text as="span" fontWeight="semibold">
-                          {(a as any).type}
-                        </Text>{" "}
-                        <Text as="code" fontSize="xs">
-                          {a.key}
-                        </Text>{" "}
-                        →{" "}
-                        <Text as="code" fontSize="xs">
-                          {String((a as any).value)}
-                        </Text>
-                      </Show>
-                    </Box>
-                    <Button
-                      size="xs"
-                      variant="outline"
-                      onClick={makeRemoveAt(i())}
-                    >
-                      Remove
-                    </Button>
-                  </HStack>
-                )}
-              </For>
-            </Stack>
-          </Show>
-        </Box>
-
-        <HStack justifyContent="flex-end" gap="0.5rem">
-          <Button size="sm" variant="outline" onClick={handleClose}>
-            Cancel
-          </Button>
-          <Button
-            size="sm"
-            colorPalette="green"
-            disabled={busy() || actions().length === 0}
-            onClick={handleApply}
-          >
-            Apply to {props.selectedCount} items
-          </Button>
-        </HStack>
+            {(a, i) => (
+              <HStack justifyContent="space-between">
+                <Text as="div" size="sm" truncate>
+                  <Text as="span" weight="semibold">
+                    {a.type}
+                  </Text>{" "}
+                  <Text as="code" size="xs" mono>
+                    {a.key}
+                    {a.type === "remove" ? "" : ` \u2192 ${String(a.value)}`}
+                  </Text>
+                </Text>
+                <Button variant="ghost" onClick={makeRemoveAt(i())}>
+                  Remove
+                </Button>
+              </HStack>
+            )}
+          </For>
+        </Stack>
       </Stack>
-    </Modal>
+    </SimpleDialog>
   );
 };

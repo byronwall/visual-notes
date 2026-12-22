@@ -281,7 +281,7 @@ test("path save actions remain reachable and new paths keep typed segments", asy
       (request.postData() || "").includes(docId)
     );
   });
-  await page.getByRole("button", { name: "Apply to 1 items" }).click();
+  await page.getByRole("button", { name: "Apply to 1 note" }).click();
   await bulkApplyRequest;
   await expect(
     page.getByRole("dialog").filter({ hasText: "Bulk set path" }),
