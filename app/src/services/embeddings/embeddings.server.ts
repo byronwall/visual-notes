@@ -38,7 +38,12 @@ const processSchema = z.object({
 type Rows = ReturnType<typeof vectorRows>;
 
 /** Saves the chunks' sections, embeds them, and builds the run's rows. */
-async function embedChunks(runId: string, chunks: DocChunk[], model: string) {
+async function embedChunks(
+  runId: string,
+  chunks: DocChunk[],
+  model: string,
+  readAt: Date,
+) {
   const sectionIds = await saveSections(chunks);
   console.log(
     `[embeddings] Creating section embeddings for`,
@@ -51,7 +56,7 @@ async function embedChunks(runId: string, chunks: DocChunk[], model: string) {
         model,
       )
     : [];
-  return vectorRows(runId, chunks, sectionIds, vectors);
+  return vectorRows(runId, chunks, sectionIds, vectors, readAt);
 }
 
 /**
@@ -103,6 +108,7 @@ export async function createEmbeddingRun(
     dims: dims ?? null,
   });
 
+  const readAt = new Date();
   const docs = await prisma.doc.findMany({
     select: {
       id: true,
@@ -119,7 +125,7 @@ export async function createEmbeddingRun(
     data: { model: useModel, dims: dims || 1536, params: params ?? {} },
     select: { id: true },
   });
-  const rows = await embedChunks(run.id, chunks, useModel);
+  const rows = await embedChunks(run.id, chunks, useModel, readAt);
   const inferredDims = rows.sectionRows[0]?.vector.length;
   if (!dims && inferredDims) {
     await prisma.embeddingRun.update({
@@ -257,7 +263,7 @@ export async function processEmbeddingRun(
     const result = {
       addedDocs: rows.docRows.length,
       addedSections: rows.sectionRows.length,
-      remaining: await countRemaining(run.id, mode),
+      remaining: await countRemaining(run, mode),
       umapProjection,
     };
     console.info("[embeddings.action] processEmbeddingRun:done", {
@@ -271,7 +277,8 @@ export async function processEmbeddingRun(
     return result;
   };
 
-  const docs = await selectDocs(run.id, mode, batchSize);
+  const readAt = new Date();
+  const docs = await selectDocs(run, mode, batchSize);
   if (!docs.length) return finish({ sectionRows: [], docRows: [] });
   const sampleDocIds = (n: number) => docs.slice(0, n).map((d) => String(d.id));
   console.info("[embeddings.action] processEmbeddingRun:selectedDocs", {
@@ -289,7 +296,8 @@ export async function processEmbeddingRun(
     chunksPrepared: chunks.length,
   });
 
-  const rows = await embedChunks(run.id, chunks, input.model || run.model);
+  const model = input.model || run.model;
+  const rows = await embedChunks(run.id, chunks, model, readAt);
   if (!rows.sectionRows.length) {
     console.warn("[embeddings.action] processEmbeddingRun:noValidChunks", {
       id: run.id,
