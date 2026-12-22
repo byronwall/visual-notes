@@ -22,40 +22,34 @@ export const scanRelativeImages = action(
     );
     for (let i = 0; i < idRows.length; i += batchSize) {
       const batch = idRows.slice(i, i + batchSize);
-      for (const row of batch) {
-        try {
-          const doc = await prisma.doc.findUnique({
-            where: { id: row.id },
-            select: { id: true, markdown: true, meta: true },
-          });
-          if (!doc) continue;
+      try {
+        const docs = await prisma.doc.findMany({
+          where: { id: { in: batch.map((row) => row.id) } },
+          select: { id: true, markdown: true, meta: true },
+        });
+        for (const doc of docs) {
           considered++;
-          if (hasRelativeImageInMarkdown(doc.markdown as string | undefined)) {
-            matches++;
-            const currentMeta =
-              (doc.meta as Record<string, unknown> | null) || null;
-            const alreadyTrue =
-              !!currentMeta && currentMeta["has_relative_image"] === true;
-            if (!alreadyTrue) candidates.push({ id: doc.id, meta: currentMeta });
-          }
-          if (considered % 100 === 0) {
-            console.log(
-              "[docs.scan-relative-images] progress considered=%d/%d matches=%d readFailures=%d candidates=%d",
-              considered,
-              total,
-              matches,
-              readFailures,
-              candidates.length
-            );
-          }
-        } catch (e) {
-          readFailures++;
-          console.log(
-            "[docs.scan-relative-images] read failure for id=%s: %s",
-            row.id,
-            e instanceof Error ? e.message : String(e)
-          );
+          if (!hasRelativeImageInMarkdown(doc.markdown)) continue;
+          matches++;
+          const meta = doc.meta as Record<string, unknown> | null;
+          if (meta?.["has_relative_image"] !== true)
+            candidates.push({ id: doc.id, meta });
         }
+        console.log(
+          "[docs.scan-relative-images] progress considered=%d/%d matches=%d readFailures=%d candidates=%d",
+          considered,
+          total,
+          matches,
+          readFailures,
+          candidates.length
+        );
+      } catch (e) {
+        readFailures += batch.length;
+        console.log(
+          "[docs.scan-relative-images] read failure for %d notes: %s",
+          batch.length,
+          e instanceof Error ? e.message : String(e)
+        );
       }
     }
 
