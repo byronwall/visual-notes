@@ -14,6 +14,8 @@ export type SourceDoc = {
   html?: string | null;
   markdown?: string | null;
   audioText?: string | null;
+  /** The note's version when it was read. */
+  updatedAt?: Date;
 };
 
 export type DocChunk = {
@@ -128,12 +130,8 @@ export function vectorRows(
   chunks: DocChunk[],
   sectionIds: string[],
   vectors: number[][],
-  readAt: Date,
 ) {
-  // Stamp rows with the time the notes were read, not the time of this write.
-  // Changed mode picks up a note whose `updatedAt` is later, so an edit made
-  // while the model ran is embedded again.
-  const createdAt = readAt;
+  const createdAt = new Date();
   const sectionRows = chunks.map((c, i) => ({
     runId,
     docId: c.docId,

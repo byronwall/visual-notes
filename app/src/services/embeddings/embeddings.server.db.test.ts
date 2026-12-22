@@ -130,7 +130,7 @@ describe.skipIf(!enabled)("processEmbeddingRun (database)", () => {
     expect(await vectorCount(runId, docId)).toBe(0);
   });
 
-  it("embeds a note again when it was cleared while the model ran", async () => {
+  it("saves no vector for a note cleared while the model ran", async () => {
     const runId = await makeRun();
     const docId = await makeDoc("Some text", new Date("1990-01-01"));
     vi.mocked(embedBatched).mockImplementationOnce(async (texts) => {
@@ -139,7 +139,28 @@ describe.skipIf(!enabled)("processEmbeddingRun (database)", () => {
     });
 
     await processEmbeddingRun({ id: runId, mode: "missing", limit: 1 });
-    await processEmbeddingRun({ id: runId, mode: "changed" });
+
+    expect(await vectorCount(runId, docId)).toBe(0);
+  });
+
+  it("waits for a write that is still committing when it saves", async () => {
+    const runId = await makeRun();
+    const docId = await makeDoc("Some text", new Date("1970-01-01"));
+    let commit = Promise.resolve<unknown>(undefined);
+    vi.mocked(embedBatched).mockImplementationOnce(async (texts) => {
+      let written!: () => void;
+      const updated = new Promise<void>((done) => (written = done));
+      commit = prisma().$transaction(async (tx) => {
+        await tx.doc.update({ where: { id: docId }, data: body("") });
+        written();
+        await new Promise((done) => setTimeout(done, 300));
+      });
+      await updated;
+      return texts.map(() => [1, 0, 0]);
+    });
+
+    await processEmbeddingRun({ id: runId, mode: "missing", limit: 1 });
+    await commit;
 
     expect(await vectorCount(runId, docId)).toBe(0);
   });
