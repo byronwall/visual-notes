@@ -169,6 +169,7 @@ people-import:
   tests:
     - app/src/server/people/import.db.test.ts
     - app/src/lib/people/csv.test.ts
+    - app/tests/e2e/late-people-import.spec.ts
 
 people-duplicates:
   parent: people

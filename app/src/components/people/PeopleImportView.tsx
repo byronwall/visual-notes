@@ -69,6 +69,10 @@ export function PeopleImportView() {
   const imports = createKeptAsync(() => fetchImports());
   let fileInput: HTMLInputElement | undefined;
 
+  // A reply can come after the person opened another import; only the import
+  // the URL names may show.
+  const isOpen = (id: string) => importId() === id;
+
   // A refresh or a recent-import link reloads the plan from the URL.
   createEffect(
     on(importId, (id) => {
@@ -77,28 +81,39 @@ export function PeopleImportView() {
       setChoices({});
       setDone(null);
       void fetchImportPlan({ id })
-        .then(setPlan)
-        .catch(() => setMessage("That import was not found."));
+        .then((next) => {
+          if (isOpen(id)) setPlan(next);
+        })
+        .catch(() => {
+          if (isOpen(id)) setMessage("That import was not found.");
+        });
     }),
   );
 
-  const run = async (fn: () => Promise<void>, fallback: string) => {
+  // Steps run one after another, so each one starts from the plan the step
+  // before it left.
+  let steps = Promise.resolve();
+  let waiting = 0;
+  const run = (fn: () => Promise<void>, fallback: string) => {
+    waiting++;
     setBusy(true);
     setMessage("");
-    try {
-      await fn();
-    } catch (err) {
-      console.warn("[people] import step failed", err);
-      setMessage(saveErrorText(err, fallback));
-    } finally {
-      setBusy(false);
-    }
+    steps = steps
+      .then(fn)
+      .catch((err) => {
+        console.warn("[people] import step failed", err);
+        setMessage(saveErrorText(err, fallback));
+      })
+      .then(() => {
+        waiting--;
+        setBusy(waiting > 0);
+      });
   };
 
   const onFile = (file: File | undefined) => {
     if (!file) return;
     const src = source();
-    void run(async () => {
+    run(async () => {
       const content = await file.text();
       const next = await preview({ source: src, fileName: file.name, content });
       setPlan(next);
@@ -109,14 +124,17 @@ export function PeopleImportView() {
   };
 
   const setField = (field: (typeof IMPORT_FIELDS)[number], header: string) => {
-    const p = plan();
-    if (!p) return;
-    const mapping: ImportMapping = {
-      ...p.mapping,
-      [field]: header || undefined,
-    };
-    void run(async () => {
-      setPlan(await remap({ id: p.id, mapping }));
+    const id = plan()?.id;
+    if (!id) return;
+    run(async () => {
+      const p = plan();
+      if (p?.id !== id) return;
+      const mapping: ImportMapping = {
+        ...p.mapping,
+        [field]: header || undefined,
+      };
+      const next = await remap({ id, mapping });
+      if (isOpen(id)) setPlan(next);
     }, "Could not change the mapping.");
   };
 
@@ -124,8 +142,9 @@ export function PeopleImportView() {
     const p = plan();
     if (!p) return;
     const picked = choices();
-    void run(async () => {
+    run(async () => {
       const r = await apply({ id: p.id, choices: picked });
+      if (!isOpen(p.id)) return;
       setDone({ applied: r.applied, failed: r.failed, skipped: r.skipped });
       setPlan(r.plan);
     }, "Could not apply the import. Applied rows are kept; try again.");
