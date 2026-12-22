@@ -35,6 +35,7 @@ const doc = (
 });
 
 beforeEach(() => {
+  findDocs.mockResolvedValue([]);
   findSnapshots.mockResolvedValue([]);
 });
 
@@ -369,5 +370,60 @@ describe("searchDocs database candidates", () => {
     expect(
       (await searchDocs({ q: "visual-notes canvas" })).map((hit) => hit.id),
     ).toEqual(["split"]);
+  });
+
+  it("accepts either form of a plural word, typed matches first", async () => {
+    const named = (title: string) => ({
+      ...doc(title, "<p>gear</p>"),
+      title,
+    });
+    const found = async (q: string, ...titles: string[]) => {
+      findDocs.mockReset().mockResolvedValue([]);
+      findDocs.mockResolvedValueOnce(titles.map(named));
+      return (await searchDocs({ q })).map((hit) => hit.id);
+    };
+
+    expect(await found("scout trips", "Scout trip", "Scout triple")).toEqual([
+      "Scout trip",
+    ]);
+    expect(await found("trips", "Trip", "Triple jump", "Old trips")).toEqual([
+      "Old trips",
+      "Trip",
+    ]);
+    expect(await found("class notes", "Class note", "Clas notes")).toEqual([
+      "Class note",
+    ]);
+  });
+
+  it("does not read news, series, status or canvas as plurals of other words", async () => {
+    for (const [q, stem] of [
+      ["news", "new"],
+      ["series", "serie"],
+      ["status", "statu"],
+      ["canvas", "canva"],
+    ]) {
+      findDocs.mockReset().mockResolvedValue([]);
+      await searchDocs({ q });
+      expect(JSON.stringify(findDocs.mock.calls)).not.toContain(`"${stem}"`);
+    }
+  });
+
+  it("finds a split title for one dashed word, typed parts looked up alone", async () => {
+    findDocs.mockResolvedValue([]);
+    // Title and path, body, then the typed parts.
+    findDocs
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([
+        { ...doc("split", "<p>gear</p>"), title: "Project Status" },
+      ]);
+    expect(
+      (await searchDocs({ q: "project-status" })).map((hit) => hit.id),
+    ).toEqual(["split"]);
+
+    findDocs.mockReset().mockResolvedValue([]);
+    await searchDocs({ q: "meeting-notes" });
+    // Its own lookup, so "Meeting Notebook" titles cannot crowd it out.
+    expect(JSON.stringify(findDocs.mock.calls[2][0])).not.toContain('"note"');
   });
 });
