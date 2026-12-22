@@ -332,6 +332,12 @@ export function parseLooseDate(raw: string | undefined): string | null {
     const candidate = `${text.slice(0, 10)}T${text.slice(11, 16)}`;
     return isDateString(candidate) ? candidate : null;
   }
+  // Date() reads a year or a year-month as UTC, a day early west of UTC.
+  const partial = /^(\d{4})(?:-(\d{2}))?$/.exec(text);
+  if (partial) {
+    const day = `${partial[1]}-${partial[2] ?? "01"}-01`;
+    return isDateString(day) ? day : null;
+  }
   // Date() rolls a day that does not exist (1909-02-29) into the next month.
   if (/^\d{4}-\d{2}-\d{2}/.test(text) && !isDateString(text.slice(0, 10)))
     return null;

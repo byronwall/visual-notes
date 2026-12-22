@@ -25,9 +25,11 @@ vi.mock("~/services/embeddings/embeddings.utils", () => ({
   embedBatched: vi.fn(async (texts: string[]) => texts.map(() => [1, 0, 0])),
 }));
 
+const { embedBatched } = await import("./embeddings.utils");
 const { processEmbeddingRun } = await import("./embeddings.server");
 const { fetchEmbeddingRun } = await import("./embeddings.queries");
 const { chunkDocs } = await import("./embeddings.chunks");
+const { selectDocs } = await import("./embeddings.select");
 const { contentColumns, prepareContent } = await import(
   "~/server/notes/note-store"
 );
@@ -129,17 +131,98 @@ describe.skipIf(!enabled)("processEmbeddingRun (database)", () => {
     expect(await vectorCount(runId, docId)).toBe(0);
   });
 
+  it("saves no vector for a note cleared while the model ran", async () => {
+    const runId = await makeRun();
+    const docId = await makeDoc("Some text", new Date("1990-01-01"));
+    vi.mocked(embedBatched).mockImplementationOnce(async (texts) => {
+      await prisma().doc.update({ where: { id: docId }, data: body("") });
+      return texts.map(() => [1, 0, 0]);
+    });
+
+    await processEmbeddingRun({ id: runId, mode: "missing", limit: 1 });
+
+    expect(await vectorCount(runId, docId)).toBe(0);
+  });
+
+  it("waits for a write that is still committing when it saves", async () => {
+    const runId = await makeRun();
+    const docId = await makeDoc("Some text", new Date("1970-01-01"));
+    let commit = Promise.resolve<unknown>(undefined);
+    vi.mocked(embedBatched).mockImplementationOnce(async (texts) => {
+      let written!: () => void;
+      const updated = new Promise<void>((done) => (written = done));
+      commit = prisma().$transaction(async (tx) => {
+        await tx.doc.update({ where: { id: docId }, data: body("") });
+        written();
+        await new Promise((done) => setTimeout(done, 300));
+      });
+      await updated;
+      return texts.map(() => [1, 0, 0]);
+    });
+
+    await processEmbeddingRun({ id: runId, mode: "missing", limit: 1 });
+    await commit;
+
+    expect(await vectorCount(runId, docId)).toBe(0);
+  });
+
+  it("embeds past a note that gives no chunks, and does not count it", async () => {
+    const runId = await makeRun();
+    // Block JSON with only a hard break has content but no text.
+    const blank = await prisma().doc.create({
+      data: {
+        title: "Embed blank",
+        createdAt: new Date("1980-01-01"),
+        ...contentColumns(
+          prepareContent({
+            content: {
+              type: "doc",
+              content: [
+                { type: "paragraph", content: [{ type: "hardBreak" }] },
+              ],
+            },
+          }),
+        ),
+      },
+    });
+    docIds.push(blank.id);
+    const docId = await makeDoc("Some text", new Date("1980-01-02"));
+
+    await processEmbeddingRun({ id: runId, mode: "missing", limit: 1 });
+
+    expect(await vectorCount(runId, docId)).toBe(1);
+    // Other test files add notes to this database, so look only for our own.
+    const next = await selectDocs({ id: runId }, "missing", 100_000);
+    expect(next.map((d) => d.id)).not.toContain(blank.id);
+  });
+
+  it("gives an empty note no chunk at a one-token minimum", () => {
+    const params = { CHUNK_MIN_MAX_TOKENS: { min: 1, max: 400 } };
+    const doc = { id: "empty", markdown: "", html: "" };
+    expect(chunkDocs([doc], params).chunks).toEqual([]);
+  });
+
   it("reports the same remaining count on the run page as Process More", async () => {
     const runId = await makeRun();
     await makeDoc("");
     await makeDoc("Some text");
 
     for (const mode of ["missing", "changed"] as const) {
-      const result = await processEmbeddingRun({ id: runId, mode, limit: 1 });
-      const detail = await fetchEmbeddingRun({ id: runId });
-      const shown =
-        mode === "missing" ? detail?.remaining : detail?.changedEligible;
-      expect(shown).toBe(result.remaining);
+      // Retried, because other test files can add a note between the two counts.
+      await vi.waitFor(
+        async () => {
+          const result = await processEmbeddingRun({
+            id: runId,
+            mode,
+            limit: 1,
+          });
+          const detail = await fetchEmbeddingRun({ id: runId });
+          const shown =
+            mode === "missing" ? detail?.remaining : detail?.changedEligible;
+          expect(shown).toBe(result.remaining);
+        },
+        { timeout: 4000 },
+      );
     }
   });
 });

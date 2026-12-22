@@ -267,3 +267,9 @@ describe("parseNumberDraft", () => {
     expect(numberDraft(pct.config, 0.45)).toBe("45");
   });
 });
+
+it("reads a year or a year-month as that day in any time zone", () => {
+  expect(parseLooseDate("2026")).toBe("2026-01-01");
+  expect(parseLooseDate("2026-10")).toBe("2026-10-01");
+  expect(parseLooseDate("2026-13")).toBeNull();
+});
