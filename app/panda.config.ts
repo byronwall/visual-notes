@@ -15,8 +15,12 @@ import { globalCss } from "~/theme/global-css";
 import { conditions } from "~/theme/conditions";
 import { slotRecipes, recipes } from "~/theme/recipes";
 import { defineConfig } from "@pandacss/dev";
+import { uiPreset } from "~/ui/preset";
 
 export default defineConfig({
+  // Naming a preset drops the default one, so list both.
+  presets: ["@pandacss/preset-panda", uiPreset],
+
   // Whether to use css reset
   preflight: true,
 
@@ -80,25 +84,17 @@ export default defineConfig({
                 _dark: "{colors.gray.subtle.bg}",
               },
             },
-            // Interaction roles: hover is neutral; "you are here" / selected uses the
-            // accent tint so the two never look alike.
-            hover: { value: "{colors.gray.a3}" },
-            active: { value: "{colors.gray.a4}" },
-            selected: { value: "{colors.blue.a3}" },
-            selectedHover: { value: "{colors.blue.a4}" },
             highlight: { value: "{colors.amber.a4}" },
           },
 
           fg: {
             error: { value: "{colors.red.11}" },
-            danger: { value: "{colors.red.11}" },
             success: { value: "{colors.green.11}" },
             warning: { value: "{colors.amber.11}" },
             info: { value: "{colors.blue.11}" },
             // Links are colored text only; every link type shares this hover.
             link: { value: "{colors.blue.11}" },
             linkHover: { value: "{colors.blue.12}" },
-            selected: { value: "{colors.blue.12}" },
             default: {
               value: {
                 _light: "{colors.gray.12}",
@@ -166,12 +162,6 @@ export default defineConfig({
           l3: {
             value: "{radii.md}",
           },
-        },
-        spacing: {
-          // Inner padding of a hoverable row or tab. Its container pulls out by
-          // the same amount (`mx: "-bleed"`), so the row's text sits on the
-          // page's content edge and only the hover fill reaches past it.
-          bleed: { value: "{spacing.2}" },
         },
       },
     },
