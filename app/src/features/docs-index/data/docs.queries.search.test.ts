@@ -353,4 +353,20 @@ describe("searchDocs database candidates", () => {
       (await searchDocs({ q: "checkout -- filename" })).map((hit) => hit.id),
     ).toEqual(["with"]);
   });
+
+  it("finds a split title by its parts, but not across title and path", async () => {
+    findDocs
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([
+        { ...doc("split", ""), title: "Canvas for Visual Notes" },
+        {
+          ...doc("across", "", "", "notes.family"),
+          title: "Canvas photo visual",
+        },
+      ]);
+    expect(
+      (await searchDocs({ q: "visual-notes canvas" })).map((hit) => hit.id),
+    ).toEqual(["split"]);
+  });
 });
