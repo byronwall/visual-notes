@@ -132,6 +132,12 @@ describe("formatDue", () => {
     expect(formatDue("2026-11-02", TODAY)).toMatchObject({ label: "Nov 2", tone: "later" });
   });
 
+  it("names the year of a far date", () => {
+    expect(formatDue("2031-03-14", TODAY).label).toBe("Mar 14, 2031");
+    expect(formatDue("2027-01-05", TODAY).label).toBe("Jan 5");
+    expect(formatDue("2025-03-03", TODAY, true).label).toBe("Mar 3, 2025");
+  });
+
   it("does not flag finished work as overdue", () => {
     expect(formatDue("2026-10-12", TODAY, true)).toMatchObject({
       label: "Oct 12",

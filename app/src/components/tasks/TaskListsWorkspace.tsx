@@ -205,7 +205,10 @@ export const TaskListsWorkspace = () => {
             </Show>
 
             <Show when={data.tasks.latest && data.taskItems().length === 0}>
-              <TaskEmptyState title="No tasks yet" compact />
+              <TaskEmptyState title="No tasks yet" compact>
+                Type one in the line above, or type /task in a note. A checkbox
+                made with [ ] stays in its note.
+              </TaskEmptyState>
             </Show>
 
             <Show

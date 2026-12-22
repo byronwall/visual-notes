@@ -83,20 +83,19 @@ export const formatDue = (
     sameYear ? "" : `, ${date.getUTCFullYear()}`
   }`;
 
+  // A nearby date reads right without its year, even across New Year.
+  const day = `${MONTHS[date.getUTCMonth()]} ${date.getUTCDate()}${
+    sameYear || Math.abs(diff) < 180 ? "" : `, ${date.getUTCFullYear()}`
+  }`;
   let label: string;
   if (diff === 0) label = "Today";
   else if (diff === 1) label = "Tomorrow";
   else if (diff === -1) label = "Yesterday";
   else if (diff < 0) label = `${-diff}d overdue`;
   else if (diff < 7) label = WEEKDAYS[date.getUTCDay()];
-  else label = `${MONTHS[date.getUTCMonth()]} ${date.getUTCDate()}`;
+  else label = day;
 
-  if (done && diff < 0) {
-    label =
-      diff === -1
-        ? "Yesterday"
-        : `${MONTHS[date.getUTCMonth()]} ${date.getUTCDate()}`;
-  }
+  if (done && diff < 0) label = diff === -1 ? "Yesterday" : day;
 
   const tone: DueTone = done
     ? "done"
