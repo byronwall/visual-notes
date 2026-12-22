@@ -115,7 +115,7 @@ export const TaskRefEditor = TaskRef.extend({
     let timer: ReturnType<typeof setTimeout> | undefined;
 
     const createMissing = () => {
-      if (editor.isDestroyed) return;
+      if (editor.isDestroyed || !editor.isEditable) return;
       editor.state.doc.descendants((node) => {
         if (node.type.name !== typeName || node.attrs.taskId) return;
         const blockId = node.attrs.id as string | null;
@@ -143,14 +143,19 @@ export const TaskRefEditor = TaskRef.extend({
     return [
       new Plugin({
         key: new PluginKey("taskRefCreate"),
-        view: () => ({
-          update: (view, prev) => {
-            if (view.state.doc.eq(prev.doc)) return;
-            clearTimeout(timer);
-            timer = setTimeout(createMissing, 700);
-          },
-          destroy: () => clearTimeout(timer),
-        }),
+        view: () => {
+          // A note saved or left before its timer fired still has lines with
+          // no task, so opening it creates them.
+          timer = setTimeout(createMissing, 700);
+          return {
+            update: (view, prev) => {
+              if (view.state.doc.eq(prev.doc)) return;
+              clearTimeout(timer);
+              timer = setTimeout(createMissing, 700);
+            },
+            destroy: () => clearTimeout(timer),
+          };
+        },
       }),
     ];
   },
