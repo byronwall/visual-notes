@@ -489,6 +489,7 @@ notes-index:
     - app/src/features/docs-index/utils/snippet.ts
     - app/src/features/docs-index/utils/time.ts
     - app/src/ui/button.tsx
+    - app/src/ui/closed-props.test-d.tsx
     - app/src/ui/native.ts
     - app/src/ui/preset.ts
     - app/src/ui/row.tsx
