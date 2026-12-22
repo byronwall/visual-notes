@@ -411,6 +411,8 @@ export async function revertEffects(
   tx: Tx,
   effects: EditEffects,
 ): Promise<string | null> {
+  if (await replayMakesLoop(tx, effects, "before"))
+    return "A later move would make a loop with this one; undo that move first.";
   const edits = effects.cardEdits ?? [];
   if (edits.length) {
     const cards = await tx.researchCard.findMany({
@@ -496,6 +498,42 @@ export async function revertEffects(
     });
   }
   return null;
+}
+
+/**
+ * Whether putting back the batch's `before` or `after` parents would put a card
+ * under itself, because other cards moved since.
+ */
+export async function replayMakesLoop(
+  tx: Tx,
+  effects: EditEffects,
+  side: "before" | "after",
+): Promise<boolean> {
+  const moves = (effects.cardEdits ?? []).filter(
+    (edit) => edit[side].parentId !== undefined,
+  );
+  if (!moves.length) return false;
+  const moved = await tx.researchCard.findMany({
+    where: { id: { in: moves.map((edit) => edit.id) } },
+    select: { topicId: true },
+  });
+  const cards = await tx.researchCard.findMany({
+    where: { topicId: { in: moved.map((card) => card.topicId) } },
+    select: { id: true, parentId: true },
+  });
+  const parentOf = new Map(cards.map((card) => [card.id, card.parentId]));
+  for (const edit of moves)
+    parentOf.set(edit.id, edit[side].parentId ?? null);
+  return moves.some(({ id }) => {
+    const seen = new Set<string>();
+    let cursor = parentOf.get(id);
+    while (cursor && !seen.has(cursor)) {
+      if (cursor === id) return true;
+      seen.add(cursor);
+      cursor = parentOf.get(cursor);
+    }
+    return false;
+  });
 }
 
 /** Applies a batch's edits and removals again inside redo. */
