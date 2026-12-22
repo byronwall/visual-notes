@@ -45,6 +45,7 @@ ai-prompt-runs:
     - app/src/services/ai/ai-runs.queries.ts
     - app/src/components/ai-dashboard/RunStatusIcon.tsx
   tests:
+    - app/src/services/ai/ai-run-prompt.actions.test.ts
     - path: app/src/components/ai-dashboard/ai-dashboard-model.test.ts
       only: [previewText]
 
