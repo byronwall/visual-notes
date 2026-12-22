@@ -45,12 +45,10 @@
   "devDependencies": {
     "@pandacss/dev": "^1.7.2",
     "@playwright/test": "^1.56.1",
-    "@types/hast": "^3.0.4",
     "@types/js-yaml": "^4.0.9",
     "@types/leaflet": "^1.9.22",
     "@types/mustache": "^4.2.6",
     "@types/node": "^20.19.19",
-    "@types/turndown": "^5.0.6",
     "esbuild": "0.25.10",
     "eslint-plugin-solid": "^0.14.3",
     "js-yaml": "4.1.0",
@@ -63,7 +61,6 @@
     "vite-node": "2.1.9",
     "vite-plugin-lucide-preprocess": "^1.4.6",
     "vite-plugin-solid": "^2.11.14",
-    "vite-tsconfig-paths": "^6.0.3",
     "vitest": "^2.1.4"
   },
   "dependencies": {
@@ -71,7 +68,6 @@
     "@dagrejs/dagre": "^1.1.4",
     "@modelcontextprotocol/sdk": "1.32.1",
     "@prisma/client": "^6.5.0",
-    "@solid-devtools/overlay": "^0.33.5",
     "@solidjs/meta": "^0.29.4",
     "@solidjs/router": "^1.0.0",
     "@solidjs/start": "^2.1.0",
@@ -92,7 +88,6 @@
     "@tiptap/suggestion": "^3.7.2",
     "@types/sanitize-html": "^2.16.0",
     "autoprefixer": "^10.4.19",
-    "bcryptjs": "^3.0.2",
     "highlight.js": "^11.11.1",
     "htmlparser2": "8.0.2",
     "leaflet": "^1.9.4",
@@ -107,11 +102,7 @@
     "shiki": "^3.13.0",
     "solid-js": "^1.9.17",
     "solid-tiptap": "^0.8.0",
-    "svd-js": "^1.1.1",
-    "tailwindcss": "^3.4.7",
     "tippy.js": "^6.3.7",
-    "turndown": "7",
-    "umap-js": "^1.4.0",
     "zod": "^3.23.8"
   },
   "engines": {

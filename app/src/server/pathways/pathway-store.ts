@@ -268,15 +268,6 @@ export async function undoPathway(id: string) {
   return out;
 }
 
-export async function setPathwayArchived(id: string, archived: boolean) {
-  const row = await prisma.pathway.update({
-    where: { id },
-    data: { archivedAt: archived ? new Date() : null },
-    select,
-  });
-  return toRecord(row);
-}
-
 /** One change in the Activity timeline: who made it and what it did to the map. */
 export type PathwayActivity = {
   id: string;

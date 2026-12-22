@@ -1,4 +1,4 @@
-import { InputRule, type Editor } from "@tiptap/core";
+import { InputRule } from "@tiptap/core";
 import { css } from "styled-system/css";
 import { CheckItem } from "~/lib/note-content/check-item";
 import {
@@ -7,6 +7,7 @@ import {
   NodeViewWrapper,
   useSolidNodeView,
 } from "../nodeviews";
+import { lineBlockShortcuts } from "./lineBlockShortcuts";
 
 export const lineRowClass = css({
   display: "flex",
@@ -40,33 +41,6 @@ export const lineTextClass = css({
   minW: "0",
   "&[data-done=true]": { color: "fg.muted", textDecorationLine: "line-through" },
 });
-
-/**
- * Enter continues with a fresh line of the same kind (an empty one ends the
- * run); Backspace at the start turns the line back into a paragraph. Shared
- * by checkbox lines and task blocks.
- */
-export function lineBlockShortcuts(
-  editor: Editor,
-  name: string,
-  fresh: Record<string, unknown>,
-) {
-  return {
-    Enter: () => {
-      const { $from, empty } = editor.state.selection;
-      if ($from.parent.type.name !== name) return false;
-      if (empty && $from.parent.content.size === 0)
-        return editor.commands.setParagraph();
-      return editor.chain().splitBlock().setNode(name, fresh).run();
-    },
-    Backspace: () => {
-      const { $from, empty } = editor.state.selection;
-      if (!empty || $from.parent.type.name !== name) return false;
-      if ($from.parentOffset !== 0) return false;
-      return editor.commands.setParagraph();
-    },
-  };
-}
 
 function CheckItemNodeView() {
   const { state } = useSolidNodeView<{ id: string | null; checked: boolean }>();

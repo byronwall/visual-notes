@@ -187,7 +187,6 @@ note-tags:
     - app/src/lib/note-content/tag.ts
     - app/src/server/notes/note-views.ts
     - app/src/services/note-views.queries.ts
-    - app/src/theme/recipes/tags-input.ts
   tests:
     - app/tests/e2e/typed-tags.spec.ts
 
@@ -346,6 +345,7 @@ note-inline-tasks:
     - path: app/src/server/mcp/notes-write.test.ts
       only:
         - keeps a task renamed in Tasks when it edits another block
+    - app/tests/e2e/note-task-create.spec.ts
     - path: app/src/lib/note-content/note-markdown.test.ts
       only:
         - "reads {{task:id}} lines as task blocks, with or without text or an id"
@@ -360,10 +360,12 @@ note-checkboxes:
   implementation:
     - app/src/lib/note-content/check-item.ts
     - app/src/components/editor/extensions/CheckItemView.tsx
+    - app/src/components/editor/extensions/lineBlockShortcuts.ts
   tests:
     - path: app/src/lib/note-content/note-markdown.test.ts
       only:
         - "reads top-level - [ ] lines as plain checkboxes, not tasks"
+    - app/src/components/editor/extensions/lineBlockShortcuts.test.ts
     - path: app/src/server/mcp/note-write-tasks.test.ts
       only:
         - tells the writer that new checkboxes are not tasks and how to make one

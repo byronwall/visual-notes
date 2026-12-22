@@ -173,6 +173,7 @@ export const DocPropertiesCompactEditors: VoidComponent<{
             onChange={handlePathChange}
             onChangeWhenSavedOnly
             onSubmit={() => setPathPopoverOpen(false)}
+            autoFocus
           />
         </Stack>
       </SimplePopover>

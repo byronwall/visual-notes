@@ -9,6 +9,7 @@ import {
 import { publishAppChange } from "~/server/note-events";
 import {
   reapplyEffects,
+  replayMakesLoop,
   revertEffects,
   type EditEffects,
 } from "./research.edits";
@@ -457,6 +458,15 @@ const redoInTx = async (
       };
     }
 
+    const stored = (batch.result ?? {}) as Partial<StoredResult>;
+    if (await replayMakesLoop(tx, stored, "after")) {
+      return {
+        ok: false,
+        reason: "A later move would make a loop with this one; undo that move first.",
+        blockingBatchIds: [],
+      };
+    }
+
     await tx.researchCard.updateMany({
       where: { batchId },
       data: { hiddenAt: null },
@@ -469,7 +479,6 @@ const redoInTx = async (
       where: { batchId },
       data: { hiddenAt: null },
     });
-    const stored = (batch.result ?? {}) as Partial<StoredResult>;
     await reapplyEffects(tx, stored);
     for (const change of stored.stateChanges ?? []) {
       await tx.researchCard.update({

@@ -14,6 +14,8 @@ export type SourceDoc = {
   html?: string | null;
   markdown?: string | null;
   audioText?: string | null;
+  /** The note's version when it was read. */
+  updatedAt?: Date;
 };
 
 export type DocChunk = {

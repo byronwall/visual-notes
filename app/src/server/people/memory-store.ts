@@ -204,16 +204,6 @@ function participantRows(
   }));
 }
 
-export async function getInteraction(
-  id: string,
-): Promise<InteractionView | null> {
-  const row = await prisma.interaction.findUnique({
-    where: { id },
-    include: INTERACTION_INCLUDE,
-  });
-  return row ? toInteraction(row) : null;
-}
-
 /** Newest first; archived encounters only when asked for. */
 export async function listPersonInteractions(
   personId: string,

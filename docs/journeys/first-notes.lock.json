@@ -1,0 +1,30 @@
+{
+  "map": "docs/journeys/first-notes.yaml",
+  "stamped": "2026-12-22T15:35:10+00:00",
+  "map_hash": "19ce709775c6be5a679a8f35014e93676a2d1335b17272b430ed212d4b06f6a2",
+  "commit": "a73300152376e6a38fc623bcee4dceaac545ebf2",
+  "files": {
+    "app/src/components/DocPropertiesCompactEditors.tsx": "29adeacc8036b4664536e3fbb3baef2ac72c4cc1f614c63d0188d74bea9a5986",
+    "app/src/components/DocumentEditor.tsx": "5ab85cb990684c222a434deb475d681d9abca2bbd6c559f2d6566ce3873add79",
+    "app/src/components/NewNoteModal.tsx": "8e68885cf278a6717f9bf26b0355a900bde2f38e60c586bc9d1290791600ed85",
+    "app/src/components/PathEditor.tsx": "8fb95d7261816a53368cbce2ab1b9d502d90527dd6c32be78c0b5bf69467a114",
+    "app/src/components/doc-header/DocSaveStatus.tsx": "9c90ab7d2715ec5dc69dce6242f1ef9fc390c9a13deb48e11ed0ebff0ca945d8",
+    "app/src/components/editor/extensions/CheckItemView.tsx": "5c8597331f1598c19b931e8bc029d806aacae257b8b8f05cc27c261a91b6b391",
+    "app/src/components/editor/extensions/TaskRefView.tsx": "b9299507f7434b21e726320696043ecabe06dd2bb1eb0b4b063bf69273bf25a6",
+    "app/src/components/editor/extensions/slashItems.ts": "86b2c15392ba1a47425327f5ab68178681c1a03a86c70849f0ebbdb4f8476249",
+    "app/src/components/sidebar/AppSidebarActions.tsx": "e922bf114df0b2f6beb7da3a6548ef1b008936dce2e808ccb3555dc96d975975",
+    "app/src/components/sidebar/AppSidebarContent.tsx": "d92b0c92ae0c49a09fa88db08b92b5eb16090d48c2ba61dfa7e22a71814a2c5c",
+    "app/src/components/sidebar/AppSidebarRecent.tsx": "584c4e1ead5fbb11d2eb4df00683212d0cf74af99536cbe35f027742c6f5c227",
+    "app/src/components/sidebar/nav-items.ts": "e3f60cbae85f5302bc7c91ed214834619ceb436844fb16a6047984778f0f6f43",
+    "app/src/components/tasks/TaskListHeader.tsx": "9f381439280a802310d1aef81fc0e015da5bfcdb723c1e24b34d9e83aee37d67",
+    "app/src/components/tasks/TaskListsWorkspace.tsx": "03689baf3b2d39ed14ac198b508a8bdecf58dc80bf705a01e40d0271289f1438",
+    "app/src/components/tasks/TaskQuickAdd.tsx": "92363f34c5d1ee59914de1c8ac017a37a196ff652f7cd9a17eebebb979fd1413",
+    "app/src/components/tasks/TaskRow.tsx": "770074e96b1fed9cbefb360749b64da3ad36d6d87798d1f9630005101494b089",
+    "app/src/components/tasks/taskFormat.ts": "27eb93ff7ec2e65212f6f6ed0fbb80133ae5e4763d9c707a402fa2b7b44cd932",
+    "app/src/features/docs-index/components/DocRow.tsx": "68d0cc11702ef6c51d9b0d6bd8cfcf9559d62d3b1e0276b32c8919a5a580c46f",
+    "app/src/features/docs-index/components/ResultsSection.tsx": "4728f73250b526945abb592e17cc04b2780080e697e1d6194a36447312a16a83",
+    "app/src/features/docs-index/components/SearchInput.tsx": "d897b02f8ab377c7e8c95de76ba69d142a56c1d320553d682968f7fcc95dc2b5",
+    "app/src/routes/docs/new.tsx": "d8fc3a596e75f2763ac28161f271655d02114c5b4f943036d256bce972818775"
+  },
+  "proposals": {}
+}

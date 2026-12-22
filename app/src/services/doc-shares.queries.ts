@@ -24,33 +24,6 @@ export type PublicSharedDoc = {
   previewText: string;
 };
 
-export const fetchDocShare = query(
-  async (docId: string): Promise<DocShareSummary | null> => {
-    "use server";
-    const id = String(docId || "").trim();
-    if (!id) return null;
-    const share = await prisma.docShare.findUnique({
-      where: { docId: id },
-      select: {
-        id: true,
-        slug: true,
-        shareUrl: true,
-        createdAt: true,
-        updatedAt: true,
-      },
-    });
-    if (!share) return null;
-    return {
-      id: share.id,
-      slug: share.slug,
-      shareUrl: share.shareUrl,
-      createdAt: share.createdAt.toISOString(),
-      updatedAt: share.updatedAt.toISOString(),
-    };
-  },
-  "doc-share-by-doc-id",
-);
-
 // Public: the middleware lets this run without a session (public-server-fns.ts).
 export const getPublicSharedDoc = async (
   slug: string,

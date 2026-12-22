@@ -336,7 +336,8 @@ describe("searchDocs database candidates", () => {
       .mockResolvedValueOnce([])
       .mockResolvedValueOnce([
         { ...doc("dashed", "<p>canvas layout</p>"), title: "visual-notes" },
-      ]);
+      ])
+      .mockResolvedValueOnce([]);
     expect(
       (await searchDocs({ q: "visual-notes canvas" })).map((hit) => hit.id),
     ).toEqual(["dashed"]);
@@ -352,5 +353,21 @@ describe("searchDocs database candidates", () => {
     expect(
       (await searchDocs({ q: "checkout -- filename" })).map((hit) => hit.id),
     ).toEqual(["with"]);
+  });
+
+  it("finds a split title by its parts, but not across title and path", async () => {
+    findDocs
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([
+        { ...doc("split", ""), title: "Canvas for Visual Notes" },
+        {
+          ...doc("across", "", "", "notes.family"),
+          title: "Canvas photo visual",
+        },
+      ]);
+    expect(
+      (await searchDocs({ q: "visual-notes canvas" })).map((hit) => hit.id),
+    ).toEqual(["split"]);
   });
 });

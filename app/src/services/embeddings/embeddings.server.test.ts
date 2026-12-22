@@ -61,9 +61,12 @@ describe("processEmbeddingRun embedding writes", () => {
     });
     mocks.prisma.$queryRaw.mockImplementation(
       (strings: TemplateStringsArray) => {
+        const sql = strings.join(" ");
+        const updatedAt = new Date("2026-10-16T12:00:00Z");
+        // The second form is the write transaction's version check.
         return Promise.resolve(
-          strings.join(" ").includes("SELECT d.")
-            ? [{ id: "doc-1", title: "Doc", markdown, html: "" }]
+          sql.includes("SELECT d.") || sql.includes('SELECT "id"')
+            ? [{ id: "doc-1", title: "Doc", markdown, html: "", updatedAt }]
             : [{ c: 0 }],
         );
       },

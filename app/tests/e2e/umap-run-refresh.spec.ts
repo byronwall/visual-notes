@@ -75,6 +75,50 @@ test.describe("UMAP run page", () => {
     await expect(row).not.toContainText(notes[0].title);
   });
 
+  // The router kept the failed read, so going back to the run showed an error
+  // without asking the server again.
+  test("a run reread after a failed refresh loads on the next visit", async ({
+    page,
+  }) => {
+    await openSeededRun(page);
+    const other = page.url();
+    await openSeededRun(page);
+    const run = page.url();
+    await page.goto(run);
+    await waitForAppReady(page);
+    // Stay in the same app, so the router keeps its cache.
+    const open = (href: string) =>
+      page.evaluate((url) => {
+        const link = document.createElement("a");
+        link.href = url;
+        document.body.append(link);
+        link.click();
+        link.remove();
+      }, new URL(href).pathname);
+
+    await page.route("**/_server*", (route) =>
+      isServerFn(route.request().headers()["x-server-id"], "fetchUmapRun")
+        ? route.abort()
+        : route.continue(),
+    );
+    const failed = page.waitForEvent("console", (message) =>
+      message.text().includes("[UmapDetail] run read failed"),
+    );
+    await page.getByRole("button", { name: "Refresh points" }).click();
+    await failed;
+    await page.unroute("**/_server*");
+
+    await open(other);
+    await expect(page).toHaveURL(other);
+    await expect(page.getByText("2 points", { exact: true })).toBeVisible();
+    await page.goBack();
+    await expect(page).toHaveURL(run);
+    await expect(page.getByText("2 points", { exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Refresh points" }),
+    ).toBeVisible();
+  });
+
   test("Refresh points reports a run that was deleted elsewhere", async ({
     page,
   }) => {

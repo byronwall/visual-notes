@@ -59,6 +59,7 @@ export const BulkPathModal: VoidComponent<{
             Path
           </Text>
           <PathEditor
+            autoFocus
             onChange={(p) => setDraftPath(p)}
             actions={
               <>

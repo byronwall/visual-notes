@@ -1,0 +1,284 @@
+# The basic jobs a new person must finish in Visual Notes.
+# Schema and rules: https://github.com/byronwall/srcly/blob/main/docs/journeys/README.md
+map: first-notes
+title: Visual Notes, the first notes
+subtitle: Write a note and find it again, file it, and get a to-do from a note onto the task list
+modalities:
+  - click
+verbs:
+  - Click
+  - Type
+  - Read
+  - Press
+  - Recall
+context:
+  A new person with an empty account, in a 1280 by 800 window. Each p is an estimate from the odds table
+  for a person who has been told about each feature once. It is not a measurement. Each note says what one agent
+  saw when it walked the job on 22 December 2026, with made-up notes. For jobs that agents tried several times,
+  see measured-jobs.md.
+groups:
+  shell: On every page
+  notes: Notes
+  tasks: Tasks
+surfaces:
+  sidebar:
+    title: Sidebar
+    group: shell
+    global: true
+    controls:
+      - Search
+      - New note
+      - Notes
+      - Tasks
+      - Recent
+    note: New note, voice and chat are icons with no text.
+    files:
+      - app/src/components/sidebar/AppSidebarContent.tsx
+      - app/src/components/sidebar/AppSidebarActions.tsx
+      - app/src/components/sidebar/AppSidebarRecent.tsx
+      - app/src/components/sidebar/nav-items.ts
+  list:
+    title: Notes list
+    group: notes
+    controls:
+      - Search notes
+      - Write a note
+      - Filter
+    note: Write a note shows only while there are no notes.
+    files:
+      - app/src/features/docs-index/components/ResultsSection.tsx
+      - app/src/features/docs-index/components/SearchInput.tsx
+      - app/src/features/docs-index/components/DocRow.tsx
+  new:
+    title: New note
+    group: notes
+    controls:
+      - Create note
+      - Set path
+    note: The cursor starts in the title.
+    files:
+      - app/src/routes/docs/new.tsx
+      - app/src/components/NewNoteModal.tsx
+      - app/src/components/DocPropertiesCompactEditors.tsx
+  note:
+    title: Note page
+    group: notes
+    controls:
+      - Unfiled
+      - Saved
+    note: Saves by itself after a change.
+    files:
+      - app/src/components/DocumentEditor.tsx
+      - app/src/components/DocPropertiesCompactEditors.tsx
+      - app/src/components/doc-header/DocSaveStatus.tsx
+      - app/src/components/editor/extensions/slashItems.ts
+      - app/src/components/editor/extensions/TaskRefView.tsx
+      - app/src/components/editor/extensions/CheckItemView.tsx
+  path:
+    title: Path box
+    group: notes
+    controls:
+      - Save
+      - Clear path
+    files:
+      - app/src/components/PathEditor.tsx
+      - app/src/components/DocPropertiesCompactEditors.tsx
+  tasks:
+    title: Tasks page
+    group: tasks
+    controls:
+      - Add a task
+      - Show closed
+    files:
+      - app/src/components/tasks/TaskListsWorkspace.tsx
+      - app/src/components/tasks/TaskQuickAdd.tsx
+      - app/src/components/tasks/TaskListHeader.tsx
+      - app/src/components/tasks/TaskRow.tsx
+      - app/src/components/tasks/taskFormat.ts
+transitions:
+  - from: list
+    to: new
+    label: Write a note
+  - from: sidebar
+    to: new
+    label: New note
+  - from: new
+    to: note
+    label: Create note
+  - from: sidebar
+    to: list
+    label: Notes
+  - from: list
+    to: note
+    label: a note row
+  - from: note
+    to: path
+    label: Unfiled
+  - from: path
+    to: note
+    label: Save
+  - from: sidebar
+    to: tasks
+    label: Tasks
+  - from: tasks
+    to: note
+    label: the note link on a task
+gaps:
+  - A checkbox in a note never reaches Tasks
+scenarios:
+  - id: write_and_find
+    title: Write a note and find it a week later
+    who: A home baker with a recipe to keep, and an empty account
+    question: Where did I write down which basket to use?
+    expect:
+      - value: The note, with the word marked in the line it is on
+        where: the notes list
+    paths:
+      - name: Write, then search
+        kind: click
+        steps:
+          - at: new
+            via:
+              - list
+            verbs:
+              - Click
+            do: Write a note
+            see: An empty title with the cursor in it
+            p: 0.95
+            why: The one button on the empty page, in the person's own words.
+          - at: new
+            verbs:
+              - Type
+            do: the title, Enter, then the text
+            p: 0.95
+            why: The page says Untitled and Start writing.
+          - at: note
+            verbs:
+              - Click
+            do: Create note
+            see: Saved just now, in the header
+            p: 0.95
+            why: The one dark button.
+          - at: list
+            via:
+              - sidebar
+            verbs:
+              - Type
+            do: banneton in Search notes
+            see: One match, with the word marked
+            p: 0.95
+            why: A wide box at the top of the list.
+          - at: note
+            verbs:
+              - Click
+            do: the note row
+            p: 0.95
+            why: The title and the marked line say it is the right one.
+    note:
+      Walked before and after a fix on the same day. Before it, the empty page said No notes yet and had no
+      button. This is a flow to protect.
+  - id: file_it
+    title: Put a note where it belongs
+    who: The same baker, a month later, with thirty notes
+    question: Can I keep the kitchen notes together?
+    expect:
+      - value: home.kitchen in the header of the note
+        where: the note page
+    paths:
+      - name: Type a path
+        kind: click
+        steps:
+          - at: path
+            via:
+              - note
+            verbs:
+              - Click
+            do: Unfiled
+            see: A box with an example, and the paths in use
+            p: 0.65
+            why: It reads as a state, not as a control. A folder icon is beside it.
+          - at: path
+            verbs:
+              - Type
+            do: home.kitchen
+            p: 0.85
+            why: The example shows the dots. The person must see that a dot starts a new level.
+          - at: note
+            verbs:
+              - Click
+            do: Save
+            see: The path in the header
+            p: 0.95
+            why: The one button with text in the popover.
+    note:
+      Walked before and after a fix on the same day. Before it, the box did not have the cursor on the first
+      open, and the letters went nowhere.
+  - id: task_from_note
+    title: Get a to-do from a note onto the task list
+    who: The same baker, who writes a shopping item in the middle of a recipe
+    question: Will I see this when I look at my tasks?
+    expect:
+      - value: Buy rye flour, with a link to the note
+        where: the Tasks page
+    paths:
+      - name: Type /task
+        kind: click
+        steps:
+          - at: note
+            via:
+              - new
+            verbs:
+              - Type
+            do: /task, Enter, then Buy rye flour
+            p: 0.4
+            why: Nothing in the note says that a slash opens a menu.
+            hidden: unmarked
+            told: the empty Tasks page says to type /task in a note
+          - at: tasks
+            via:
+              - sidebar
+            verbs:
+              - Click
+            do: Tasks
+            see: Buy rye flour, with a link to the note
+            p: 0.95
+            why: The person's own word in the sidebar.
+    wrong_turns:
+      - at: note
+        turn: Types [ ] and gets a square checkbox
+        cost: The to-do never shows in Tasks
+    note:
+      Walked before and after a fix on the same day. Before it, a task was lost when the person pressed Create
+      note less than a second after the last letter.
+  - id: checkbox_to_task
+    title: See the checkboxes from all notes in one list
+    who: A person who comes from an app where every checkbox is a task
+    question: What did I promise to do, in all of my notes?
+    expect:
+      - value: Every open checkbox, from every note
+        where: the Tasks page
+    paths:
+      - name: Type [ ] and look in Tasks
+        kind: click
+        steps:
+          - at: note
+            via:
+              - new
+            verbs:
+              - Type
+            do: "[ ] and the to-do"
+            p: 0.95
+            why: The habit from other apps. It makes a checkbox at once.
+          - at: tasks
+            via:
+              - sidebar
+            verbs:
+              - Read
+            do: the to-do in the list
+            p: 0.05
+            why: It is not there. A checkbox is part of its note, and only a task block is a task.
+            outcome: blocked
+            cite: app/src/components/editor/extensions/CheckItemView.tsx::CheckItemEditor
+    note:
+      "Walked once. This is a choice in the product, not a fault: docs/tasks.md says that a checkbox is not
+      a task. The two empty task pages now say so. No change here turns a checkbox into a task."
