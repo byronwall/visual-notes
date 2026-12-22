@@ -336,7 +336,8 @@ describe("searchDocs database candidates", () => {
       .mockResolvedValueOnce([])
       .mockResolvedValueOnce([
         { ...doc("dashed", "<p>canvas layout</p>"), title: "visual-notes" },
-      ]);
+      ])
+      .mockResolvedValueOnce([]);
     expect(
       (await searchDocs({ q: "visual-notes canvas" })).map((hit) => hit.id),
     ).toEqual(["dashed"]);
