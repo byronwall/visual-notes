@@ -35,6 +35,7 @@ const doc = (
 });
 
 beforeEach(() => {
+  findDocs.mockResolvedValue([]);
   findSnapshots.mockResolvedValue([]);
 });
 
@@ -405,5 +406,24 @@ describe("searchDocs database candidates", () => {
       await searchDocs({ q });
       expect(JSON.stringify(findDocs.mock.calls)).not.toContain(`"${stem}"`);
     }
+  });
+
+  it("finds a split title for one dashed word, typed parts looked up alone", async () => {
+    findDocs.mockResolvedValue([]);
+    // Title and path, body, then the typed parts.
+    findDocs
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([
+        { ...doc("split", "<p>gear</p>"), title: "Project Status" },
+      ]);
+    expect(
+      (await searchDocs({ q: "project-status" })).map((hit) => hit.id),
+    ).toEqual(["split"]);
+
+    findDocs.mockReset().mockResolvedValue([]);
+    await searchDocs({ q: "meeting-notes" });
+    // Its own lookup, so "Meeting Notebook" titles cannot crowd it out.
+    expect(JSON.stringify(findDocs.mock.calls[2][0])).not.toContain('"note"');
   });
 });

@@ -114,12 +114,18 @@ export const searchDocs = query(
     const afterBodyScanMs = Date.now();
 
     // `visual-notes canvas` must find "Canvas for Visual Notes", and `trips`
-    // a title with "Trip". A separate lookup, so these cannot push literal
+    // a title with "Trip". Separate lookups, so these cannot push typed
     // matches out of their limit. `coversWords` then checks each word.
-    const isSplit = words.length > 1 && terms.some((t) => partsOf(t).length > 1);
-    if (isSplit || words.some((word) => word.singular)) {
+    const others = [];
+    if (typedTerms.some((t) => partsOf(t).length > 1)) {
+      others.push(partsMatch(typedTerms));
+    }
+    if (words.some((word) => word.singular)) {
+      others.push(eitherFormMatch(words));
+    }
+    for (const match of others) {
       const otherDocs = await prisma.doc.findMany({
-        where: { AND: [docFilters, eitherFormMatch(words)] },
+        where: { AND: [docFilters, match] },
         select: docSelect,
         orderBy: [{ updatedAt: "desc" }],
         take: titlePathTake,
@@ -234,6 +240,13 @@ function partsOf(term: string): string[] {
   return parts.length ? parts : [term];
 }
 
+/** Title or path holds every part of every word, in any order. */
+function partsMatch(terms: string[]) {
+  return {
+    AND: terms.flatMap(partsOf).map((part) => ({ OR: titleOrPath(part) })),
+  };
+}
+
 /** Title or path holds every part of one form of every word, in any order. */
 function eitherFormMatch(words: Word[]) {
   const form = (value: string) => ({
@@ -322,12 +335,8 @@ function addBodyHit(
   hit.hasExactTerm ||= includesNormalized(text, termLower);
 }
 
-/**
- * A hit needs the whole phrase, or every word in one of its forms. One word
- * with no singular needs no check: the database already matched it.
- */
+/** A hit needs the whole phrase, or every word in one of its forms. */
 function coversWords(hit: RankedHit, words: Word[]): boolean {
-  if (words.length <= 1 && !words[0]?.singular) return true;
   return hit.hasExactTerm || hit.wordHits.size >= words.length;
 }
 
