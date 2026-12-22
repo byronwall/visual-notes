@@ -75,11 +75,15 @@ export function PeopleImportView() {
 
   // A refresh or a recent-import link reloads the plan from the URL.
   createEffect(
-    on(importId, (id) => {
-      if (!id || plan()?.id === id) return;
+    on(importId, (id, last) => {
+      if (id !== last) setMessage("");
+      // Leaving an import (Back, or the Import tab) returns to the list.
+      if (!id && last) setPlan(null);
+      if (plan()?.id === id) return;
       // Choices and results belong to one import; never carry them over.
       setChoices({});
       setDone(null);
+      if (!id) return;
       void fetchImportPlan({ id })
         .then((next) => {
           if (isOpen(id)) setPlan(next);
@@ -94,7 +98,8 @@ export function PeopleImportView() {
   // before it left.
   let steps = Promise.resolve();
   let waiting = 0;
-  const run = (fn: () => Promise<void>, fallback: string) => {
+  /** With `id`, the step belongs to that import, and so does its error. */
+  const run = (fn: () => Promise<void>, fallback: string, id?: string) => {
     waiting++;
     setBusy(true);
     setMessage("");
@@ -102,7 +107,7 @@ export function PeopleImportView() {
       .then(fn)
       .catch((err) => {
         console.warn("[people] import step failed", err);
-        setMessage(saveErrorText(err, fallback));
+        if (!id || isOpen(id)) setMessage(saveErrorText(err, fallback));
       })
       .then(() => {
         waiting--;
@@ -123,31 +128,42 @@ export function PeopleImportView() {
     }, "Could not read that file. Check that it is a CSV with a header row.");
   };
 
+  // The last mapping the server returned, for a change made before it showed.
+  let remapped: Plan | null = null;
   const setField = (field: (typeof IMPORT_FIELDS)[number], header: string) => {
-    const id = plan()?.id;
-    if (!id) return;
-    run(async () => {
-      const p = plan();
-      if (p?.id !== id) return;
-      const mapping: ImportMapping = {
-        ...p.mapping,
-        [field]: header || undefined,
-      };
-      const next = await remap({ id, mapping });
-      if (isOpen(id)) setPlan(next);
-    }, "Could not change the mapping.");
+    const shown = plan();
+    if (!shown) return;
+    const id = shown.id;
+    run(
+      async () => {
+        const p = remapped?.id === id ? remapped : shown;
+        const mapping: ImportMapping = {
+          ...p.mapping,
+          [field]: header || undefined,
+        };
+        const next = await remap({ id, mapping });
+        remapped = next;
+        if (isOpen(id)) setPlan(next);
+      },
+      "Could not change the mapping.",
+      id,
+    );
   };
 
   const applyAll = () => {
     const p = plan();
     if (!p) return;
     const picked = choices();
-    run(async () => {
-      const r = await apply({ id: p.id, choices: picked });
-      if (!isOpen(p.id)) return;
-      setDone({ applied: r.applied, failed: r.failed, skipped: r.skipped });
-      setPlan(r.plan);
-    }, "Could not apply the import. Applied rows are kept; try again.");
+    run(
+      async () => {
+        const r = await apply({ id: p.id, choices: picked });
+        if (!isOpen(p.id)) return;
+        setDone({ applied: r.applied, failed: r.failed, skipped: r.skipped });
+        setPlan(r.plan);
+      },
+      "Could not apply the import. Applied rows are kept; try again.",
+      p.id,
+    );
   };
 
   const open = () => (plan()?.rows ?? []).filter((r) => r.status !== "applied");

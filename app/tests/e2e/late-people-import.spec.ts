@@ -24,6 +24,16 @@ const upload = async (page: Page, name: string, csv: string) => {
 const shown = (page: Page, file: string) =>
   page.getByText(new RegExp(`^${file.replaceAll(".", "\\.")} · \\d+ rows`));
 
+const field = (page: Page, label: string) =>
+  page.getByText(label, { exact: true }).locator("..").getByRole("combobox");
+
+const pick = async (page: Page, label: string, column: string) => {
+  await field(page, label).click();
+  const options = page.getByRole("option").filter({ visible: true });
+  await options.filter({ hasText: new RegExp(`^${column}$`) }).click();
+  await expect(options).toHaveCount(0);
+};
+
 test.describe("late people import replies", () => {
   test("the import opened last stays open when an older one arrives after it", async ({
     page,
@@ -67,28 +77,31 @@ test.describe("late people import replies", () => {
       "late-map",
       "Name,Work,Home\nAda Example,a@example.com,b@example.com\n",
     );
-    const field = (label: string) =>
-      page
-        .getByText(label, { exact: true })
-        .locator("..")
-        .getByRole("combobox");
-    const pick = async (label: string, column: string) => {
-      await field(label).click();
-      await page
-        .getByRole("option", { name: column, exact: true })
-        .filter({ visible: true })
-        .click();
-      await expect(
-        page.getByRole("option").filter({ visible: true }),
-      ).toHaveCount(0);
-    };
     const first = await holdNextServerAction(page, "setImportMappingAction");
-    await pick("Location", "Work");
+    await pick(page, "Location", "Work");
     await first.request;
-    await pick("Summary", "Home");
+    await pick(page, "Summary", "Home");
     first.release();
     await settled(first);
-    await expect(field("Location")).toContainText("Work");
-    await expect(field("Summary")).toContainText("Home");
+    await expect(field(page, "Location")).toContainText("Work");
+    await expect(field(page, "Summary")).toContainText("Home");
+  });
+
+  test("leaving an import returns to the list, and Back shows its saved columns", async ({
+    page,
+  }) => {
+    const file = await upload(page, "late-back", "Name,Work\nAda Example,x\n");
+    await page.reload();
+    await waitForAppReady(page);
+    await pick(page, "Location", "Work");
+    await expect(field(page, "Location")).toContainText("Work");
+
+    await page.getByRole("link", { name: "Import", exact: true }).click();
+    await expect(page.getByRole("link", { name: file })).toBeVisible();
+    await expect(shown(page, file)).toHaveCount(0);
+
+    await page.goBack();
+    await expect(shown(page, file)).toBeVisible();
+    await expect(field(page, "Location")).toContainText("Work");
   });
 });
