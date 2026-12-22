@@ -10,11 +10,11 @@ import {
 import { isServer } from "solid-js/web";
 import { ChevronRightIcon, XIcon } from "lucide-solid";
 import { DateInput } from "~/components/DateInput";
-import { Button } from "~/components/ui/button";
-import { IconButton } from "~/components/ui/icon-button";
 import { Input } from "~/components/ui/input";
 import { css } from "styled-system/css";
 import { Box, HStack, Stack } from "styled-system/jsx";
+import { Button, IconButton } from "~/ui/button";
+import { Text } from "~/ui/text";
 import type { DocsFacets } from "../data/docs.types";
 import type { DocsQueryStore } from "../state/docsQuery";
 import { FacetList, type FacetItem } from "./FacetList";
@@ -78,14 +78,6 @@ const railHeaderClass = css({
   fontWeight: "semibold",
 });
 
-const clearClass = css({
-  fontSize: "xs",
-  fontWeight: "normal",
-  color: "fg.muted",
-  cursor: "pointer",
-  _hover: { color: "fg.default", textDecoration: "underline" },
-});
-
 // Bottom of the sheet only: the list is hidden behind it, so say what is next.
 const sheetFooterClass = css({
   xl: { display: "none" },
@@ -117,34 +109,11 @@ const headingClass = css({
   color: "fg.muted",
 });
 
-const crumbClass = css({
-  py: "0.5",
-  fontSize: "xs",
-  color: "fg.muted",
-  fontFamily: "mono",
-  overflowWrap: "anywhere",
-  cursor: "pointer",
-  _hover: { color: "fg.default", textDecoration: "underline" },
-  "&[aria-current]": { color: "fg.default", fontWeight: "medium" },
-  smDown: { py: "1.5" },
-});
-
-const moreClass = css({
-  display: "flex",
-  alignItems: "center",
-  gap: "1",
-  h: "6",
-  fontSize: "xs",
-  fontWeight: "semibold",
-  color: "fg.muted",
-  cursor: "pointer",
-  _hover: { color: "fg.default" },
-  "& svg": {
-    transitionProperty: "transform",
-    transitionDuration: "120ms",
-    _motionReduce: { transitionDuration: "0ms" },
-  },
-  "&[aria-expanded=true] svg": { transform: "rotate(90deg)" },
+const chevronClass = css({
+  transitionProperty: "transform",
+  transitionDuration: "120ms",
+  _motionReduce: { transitionDuration: "0ms" },
+  "&[data-open]": { transform: "rotate(90deg)" },
 });
 
 const Section = (props: { title: string; children: JSX.Element }) => (
@@ -159,24 +128,34 @@ const Crumbs = (props: {
   onRoot: () => void;
   parts: { label: string; onSelect: () => void }[];
 }) => (
-  <Box display="flex" flexWrap="wrap" columnGap="1" pb="1" fontSize="xs">
-    <button type="button" class={crumbClass} onClick={props.onRoot}>
-      {props.rootLabel}
-    </button>
+  <Box
+    display="flex"
+    flexWrap="wrap"
+    alignItems="center"
+    columnGap="1"
+    fontSize="xs"
+  >
+    <Button variant="text" size="sm" onClick={props.onRoot}>
+      <Text as="span" mono>
+        {props.rootLabel}
+      </Text>
+    </Button>
     <For each={props.parts}>
       {(part, i) => (
         <>
           <Box as="span" color="fg.subtle">
             /
           </Box>
-          <button
-            type="button"
-            class={crumbClass}
+          <Button
+            variant="text"
+            size="sm"
             aria-current={i() === props.parts.length - 1 ? "true" : undefined}
             onClick={part.onSelect}
           >
-            {part.label}
-          </button>
+            <Text as="span" mono>
+              {part.label}
+            </Text>
+          </Button>
         </>
       )}
     </For>
@@ -191,9 +170,9 @@ const DateRange = (props: {
   onTo: (v?: string) => void;
 }) => (
   <Stack gap="1">
-    <Box fontSize="xs" color="fg.muted">
+    <Text size="xs" tone="muted">
       {props.label}
-    </Box>
+    </Text>
     {/* Stacked: two native date inputs clip their text side by side here. */}
     <DateInput
       value={props.from || undefined}
@@ -384,20 +363,14 @@ export const FacetRail = (props: {
           Filter
           <HStack gap="3">
             <Show when={q.hasFilters()}>
-              <button
-                type="button"
-                class={clearClass}
-                onClick={() => q.resetFilters()}
-              >
+              <Button variant="text" size="sm" onClick={() => q.resetFilters()}>
                 Clear all
-              </button>
+              </Button>
             </Show>
             <Box hideFrom="xl">
               <IconButton
                 ref={closeButton}
-                size="xs"
-                variant="plain"
-                aria-label="Close filters"
+                label="Close filters"
                 onClick={props.onClose}
               >
                 <XIcon size={15} />
@@ -465,15 +438,21 @@ export const FacetRail = (props: {
           </Show>
 
           <Stack gap="2">
-            <button
-              type="button"
-              class={moreClass}
+            <Button
+              variant="text"
+              size="sm"
               aria-expanded={moreOpen()}
               onClick={() => setMoreOpen((v) => !v)}
             >
-              <ChevronRightIcon size={13} />
-              More filters
-            </button>
+              <ChevronRightIcon
+                size={13}
+                class={chevronClass}
+                data-open={moreOpen() ? "" : undefined}
+              />
+              <Text as="span" weight="semibold">
+                More filters
+              </Text>
+            </Button>
             <Show when={moreOpen()}>
               <Stack gap="2.5">
                 <DateRange
@@ -497,9 +476,9 @@ export const FacetRail = (props: {
                   onTo={q.setCreatedTo}
                 />
                 <Stack gap="1">
-                  <Box fontSize="xs" color="fg.muted">
+                  <Text size="xs" tone="muted">
                     Original ID
-                  </Box>
+                  </Text>
                   <Input
                     size="xs"
                     placeholder="contains…"
@@ -517,7 +496,7 @@ export const FacetRail = (props: {
           </Stack>
         </Stack>
         <div class={sheetFooterClass}>
-          <Button size="sm" w="full" onClick={props.onClose}>
+          <Button variant="primary" size="lg" fill onClick={props.onClose}>
             {totalLabel()}
           </Button>
         </div>

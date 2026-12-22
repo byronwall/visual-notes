@@ -1,5 +1,7 @@
 import { For, Show, createMemo, createSignal } from "solid-js";
 import { XIcon } from "lucide-solid";
+import { Button } from "~/ui/button";
+import { Row } from "~/ui/row";
 import { css } from "styled-system/css";
 
 export type FacetItem = {
@@ -12,26 +14,9 @@ export type FacetItem = {
 };
 
 const rowClass = css({
-  display: "flex",
   alignItems: "baseline",
-  gap: "2",
-  w: "full",
   py: "1",
-  px: "2",
-  mx: "-2",
-  boxSizing: "content-box",
-  borderRadius: "l2",
-  fontSize: "sm",
-  lineHeight: "1.25rem",
-  color: "fg.default",
-  textAlign: "left",
-  cursor: "pointer",
-  transitionProperty: "background-color",
-  transitionDuration: "120ms",
-  _hover: { bg: "bg.hover" },
-  _active: { bg: "gray.subtle.bg.active" },
-  "&[aria-pressed=true]": { bg: "bg.selected", fontWeight: "medium" },
-  "&[aria-pressed=true]:hover": { bg: "bg.selectedHover" },
+  textStyle: "body",
   "&[data-empty]:not([aria-pressed=true])": { color: "fg.subtle" },
   // Lists are for reading, so a long name wraps instead of hiding its end.
   "& .label": { flex: "1", minW: "0", overflowWrap: "anywhere" },
@@ -42,7 +27,6 @@ const rowClass = css({
     textAlign: "right",
     color: "fg.subtle",
     fontSize: "xs",
-    fontWeight: "normal",
     fontVariantNumeric: "tabular-nums",
   },
   // Selected rows keep their count; hover shows that a click clears them.
@@ -58,16 +42,6 @@ const rowClass = css({
   "&[aria-pressed=true]:hover .count": { visibility: "hidden" },
   "&[aria-pressed=true] .end": { minW: "3.5" },
   smDown: { py: "2" },
-});
-
-const moreClass = css({
-  h: "7",
-  alignSelf: "flex-start",
-  fontSize: "xs",
-  color: "fg.muted",
-  cursor: "pointer",
-  _hover: { color: "fg.default" },
-  smDown: { h: "9" },
 });
 
 /** One-click filter values with live counts; a second click clears the value. */
@@ -91,10 +65,9 @@ export const FacetList = (props: {
     <>
       <For each={visible()}>
         {(item) => (
-          <button
-            type="button"
+          <Row
             class={rowClass}
-            aria-pressed={item.selected}
+            selected={item.selected}
             data-empty={item.count === 0 ? "" : undefined}
             onClick={item.onSelect}
           >
@@ -109,7 +82,7 @@ export const FacetList = (props: {
                 <XIcon size={13} aria-hidden="true" />
               </span>
             </span>
-          </button>
+          </Row>
         )}
       </For>
       <Show
@@ -117,13 +90,9 @@ export const FacetList = (props: {
           hiddenCount() > 0 || (expanded() && props.items.length > limit() + 1)
         }
       >
-        <button
-          type="button"
-          class={moreClass}
-          onClick={() => setExpanded((v) => !v)}
-        >
+        <Button variant="text" size="sm" onClick={() => setExpanded((v) => !v)}>
           {expanded() ? "Show less" : `Show ${hiddenCount()} more`}
-        </button>
+        </Button>
       </Show>
     </>
   );

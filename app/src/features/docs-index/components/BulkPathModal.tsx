@@ -1,9 +1,10 @@
 import { Show, createSignal, type VoidComponent } from "solid-js";
-import Modal from "~/components/Modal";
 import { PathEditor } from "~/components/PathEditor";
-import { Button } from "~/components/ui/button";
-import { Text } from "~/components/ui/text";
-import { Box, HStack, Stack } from "styled-system/jsx";
+import { SimpleDialog } from "~/components/ui/simple-dialog";
+import { Button } from "~/ui/button";
+import { Text } from "~/ui/text";
+import { selectedLabel } from "./BulkMetaModal";
+import { Stack } from "styled-system/jsx";
 
 export const BulkPathModal: VoidComponent<{
   open: boolean;
@@ -37,47 +38,43 @@ export const BulkPathModal: VoidComponent<{
   };
 
   return (
-    <Modal open={props.open} onClose={handleClose}>
-      <Stack p="1rem" gap="0.75rem">
-        <HStack justifyContent="space-between" alignItems="center">
-          <Text fontSize="sm" fontWeight="semibold">
-            Bulk set path
-          </Text>
-          <Text fontSize="xs" color="black.a7">
-            Selected: {props.selectedCount}
-          </Text>
-        </HStack>
-
-        <Show when={!!error()}>
-          <Text fontSize="xs" color="red.11">
+    <SimpleDialog
+      open={props.open}
+      onClose={handleClose}
+      title="Bulk set path"
+      description={selectedLabel(props.selectedCount)}
+      closeOnInteractOutside={false}
+    >
+      <Stack gap="1">
+        <Show when={error()}>
+          <Text size="xs" tone="danger" role="alert">
             {error()}
           </Text>
         </Show>
-
-        <Box>
-          <Text fontSize="xs" color="black.a7" mb="0.25rem">
-            Path
-          </Text>
-          <PathEditor
-            autoFocus
-            onChange={(p) => setDraftPath(p)}
-            actions={
-              <>
-                <Button size="sm" variant="outline" onClick={handleClose}>
-                  Cancel
-                </Button>
-                <Button
-                  size="sm"
-                  disabled={busy()}
-                  onClick={handleApply}
-                >
-                  Apply to {props.selectedCount} items
-                </Button>
-              </>
-            }
-          />
-        </Box>
+        <Text size="xs" tone="muted">
+          Path
+        </Text>
+        <PathEditor
+          autoFocus
+          onChange={setDraftPath}
+          actions={
+            <>
+              <Button size="lg" onClick={handleClose}>
+                Cancel
+              </Button>
+              <Button
+                variant="primary"
+                size="lg"
+                loading={busy()}
+                onClick={handleApply}
+              >
+                Apply to {props.selectedCount}{" "}
+                {props.selectedCount === 1 ? "note" : "notes"}
+              </Button>
+            </>
+          }
+        />
       </Stack>
-    </Modal>
+    </SimpleDialog>
   );
 };
