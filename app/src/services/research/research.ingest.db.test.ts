@@ -13,6 +13,7 @@ const { ingestTree, ResearchIngestError, redoBatch, setCardStates, undoBatch } =
   "./research.ingest"
 );
 const { createTopic, loadTopicGraph } = await import("./research.store");
+const { editCards } = await import("./research.edits");
 
 describe.skipIf(!enabled)("research ingest (database)", () => {
   client.current = enabled ? new PrismaClient({ datasources: { db: { url } } }) : null;
@@ -116,5 +117,31 @@ describe.skipIf(!enabled)("research ingest (database)", () => {
     expect(await stateOf()).toBe("done");
     expect(await undoBatch(change.batchId)).toEqual({ ok: true });
     expect(await stateOf()).toBe("open");
+  });
+
+  it("refuses a redo that would now put two cards under each other", async () => {
+    const topic = await freshTopic();
+    const made = await ingestTree(topic.id, {
+      batchKey: "pair",
+      agent: "test",
+      cards: [
+        { type: "task", title: "A" },
+        { type: "task", title: "B" },
+      ],
+    });
+    const [a, b] = [made.refs.$0, made.refs.$1];
+    const move = (key: string, id: string, parentId: string) =>
+      editCards(topic.id, {
+        batchKey: key,
+        agent: "test",
+        edits: [{ id, parentId }],
+      });
+    const first = await move("a-under-b", a, b);
+    expect(await undoBatch(first.batchId)).toEqual({ ok: true });
+    await move("b-under-a", b, a);
+
+    expect(await redoBatch(first.batchId)).toMatchObject({ ok: false });
+    const card = await prisma().researchCard.findUniqueOrThrow({ where: { id: a } });
+    expect(card.parentId).toBeNull();
   });
 });
