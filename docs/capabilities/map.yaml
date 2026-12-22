@@ -145,7 +145,6 @@ map-umap-runs:
     - app/src/services/umap/umap.queries.ts
     - app/src/services/umap/umap.server.ts
     - app/src/services/umap/umap.vectors.ts
-    - app/src/types/umap-js.d.ts
   tests:
     - app/src/services/umap/umap.projection.test.ts
     - app/src/services/umap/umap.server.test.ts

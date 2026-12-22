@@ -17,13 +17,6 @@ const createSchema = z.object({
   params: z.record(z.any()).optional(),
 });
 
-const updateSchema = z.object({
-  id: z.string().min(1),
-  model: z.string().optional(),
-  dims: z.number().int().positive().optional(),
-  params: z.record(z.any()).optional(),
-});
-
 const deleteSchema = z.object({
   id: z.string().min(1),
 });
@@ -136,37 +129,6 @@ export async function createEmbeddingRun(
   };
   console.info("[embeddings.action] createEmbeddingRun:done", result);
   return result;
-}
-
-export async function updateEmbeddingRun(
-  payload: z.infer<typeof updateSchema>,
-) {
-  const input = updateSchema.parse(payload);
-  const updated = await prisma.embeddingRun
-    .update({
-      where: { id: input.id },
-      data: {
-        model: input.model,
-        dims: input.dims,
-        params: input.params,
-      },
-      select: {
-        id: true,
-        model: true,
-        dims: true,
-        params: true,
-        createdAt: true,
-      },
-    })
-    .catch(() => null);
-  if (!updated) throw new Error("Not found");
-  return {
-    id: updated.id,
-    model: updated.model,
-    dims: updated.dims,
-    params: updated.params as Record<string, unknown> | null,
-    createdAt: updated.createdAt.toISOString(),
-  };
 }
 
 export async function deleteEmbeddingRun(

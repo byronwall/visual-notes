@@ -4,7 +4,6 @@ export {
 } from "./doc-shares.actions";
 
 export {
-  fetchDocShare,
   fetchPublicSharedDoc,
   type DocShareSummary,
   type PublicSharedDoc,
