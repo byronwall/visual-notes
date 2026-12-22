@@ -110,6 +110,9 @@ export function makeChunks(
   config?: ChunkerConfig
 ): Chunk[] {
   const mode = config?.CHUNKER_MODE || "structure";
+  // An empty body still gives one blank section. It must give no chunk, even
+  // with a minimum of one token.
+  sections = sections.filter((s) => s.text.trim());
   if (mode === "sliding") {
     const joined = sections.map((s) => s.text).join("\n\n");
     const basePath = sections[0]?.headingPath?.slice(0, 3) || [];

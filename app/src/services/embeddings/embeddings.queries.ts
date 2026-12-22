@@ -132,8 +132,8 @@ export const fetchEmbeddingRun = query(
       .catch(() => 0);
     // Process More's own counts, so the page and the action never disagree.
     const [remaining, changedEligible] = await Promise.all([
-      countRemaining(run.id, "missing"),
-      countRemaining(run.id, "changed"),
+      countRemaining(run, "missing"),
+      countRemaining(run, "changed"),
     ]);
 
     if (!includeDocs) {

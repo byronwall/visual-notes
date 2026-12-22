@@ -1,3 +1,4 @@
+import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "~/server/db";
 import { serverEnv } from "~/env/server";
@@ -8,6 +9,7 @@ import {
   saveSections,
   vectorRows,
   type DocChunk,
+  type SourceDoc,
 } from "./embeddings.chunks";
 import { countRemaining, selectDocs } from "./embeddings.select";
 
@@ -55,18 +57,48 @@ async function embedChunks(runId: string, chunks: DocChunk[], model: string) {
 }
 
 /**
+ * The docs whose `updatedAt` moved since they were read. The row lock waits for
+ * a write that is still committing, and holds off later ones until the vectors
+ * are saved.
+ */
+async function editedSince(
+  tx: Prisma.TransactionClient,
+  docs: SourceDoc[],
+): Promise<Set<string>> {
+  if (!docs.length) return new Set();
+  const ids = docs.map((d) => d.id);
+  const now = await tx.$queryRaw<{ id: string; updatedAt: Date }[]>`
+    SELECT "id", "updatedAt" FROM "Doc"
+    WHERE "id" IN (${Prisma.join(ids)}) FOR SHARE
+  `;
+  const current = new Map(now.map((d) => [d.id, d.updatedAt.getTime()]));
+  return new Set(
+    docs
+      .filter((d) => current.get(d.id) !== d.updatedAt?.getTime())
+      .map((d) => d.id),
+  );
+}
+
+/**
  * Writes a run's rows in one transaction. The old rows of `replaceDocIds`
- * go first, so a re-embedded doc never keeps stale vectors.
+ * go first, so a re-embedded doc never keeps stale vectors. A doc edited or
+ * deleted since it was read is left as it was, for a later pass. Returns the
+ * rows written.
  */
 async function writeRows(
   runId: string,
-  { sectionRows, docRows }: Rows,
+  docs: SourceDoc[],
+  rows: Rows,
   replaceDocIds: string[],
-) {
-  if (!sectionRows.length && !docRows.length && !replaceDocIds.length) return;
+): Promise<Rows> {
+  if (!rows.docRows.length && !replaceDocIds.length) return rows;
   // Vector batches can exceed Prisma's five-second transaction default.
-  await prisma.$transaction(
+  return await prisma.$transaction(
     async (tx) => {
+      const edited = await editedSince(tx, docs);
+      const sectionRows = rows.sectionRows.filter((r) => !edited.has(r.docId));
+      const docRows = rows.docRows.filter((r) => !edited.has(r.docId));
+      replaceDocIds = replaceDocIds.filter((id) => !edited.has(id));
       if (replaceDocIds.length) {
         const where = { runId, docId: { in: replaceDocIds } };
         await tx.docSectionEmbedding.deleteMany({ where });
@@ -84,6 +116,7 @@ async function writeRows(
           skipDuplicates: true,
         });
       }
+      return { sectionRows, docRows };
     },
     { timeout: 60_000 },
   );
@@ -110,6 +143,7 @@ export async function createEmbeddingRun(
       html: true,
       markdown: true,
       audioText: true,
+      updatedAt: true,
     },
     orderBy: { createdAt: "asc" },
   });
@@ -127,12 +161,12 @@ export async function createEmbeddingRun(
       data: { dims: inferredDims },
     });
   }
-  await writeRows(run.id, rows, []);
+  const written = await writeRows(run.id, docs, rows, []);
 
   const result = {
     runId: run.id,
-    docCount: rows.docRows.length,
-    sectionCount: rows.sectionRows.length,
+    docCount: written.docRows.length,
+    sectionCount: written.sectionRows.length,
   };
   console.info("[embeddings.action] createEmbeddingRun:done", result);
   return result;
@@ -257,7 +291,7 @@ export async function processEmbeddingRun(
     const result = {
       addedDocs: rows.docRows.length,
       addedSections: rows.sectionRows.length,
-      remaining: await countRemaining(run.id, mode),
+      remaining: await countRemaining(run, mode),
       umapProjection,
     };
     console.info("[embeddings.action] processEmbeddingRun:done", {
@@ -271,7 +305,7 @@ export async function processEmbeddingRun(
     return result;
   };
 
-  const docs = await selectDocs(run.id, mode, batchSize);
+  const docs = await selectDocs(run, mode, batchSize);
   if (!docs.length) return finish({ sectionRows: [], docRows: [] });
   const sampleDocIds = (n: number) => docs.slice(0, n).map((d) => String(d.id));
   console.info("[embeddings.action] processEmbeddingRun:selectedDocs", {
@@ -304,6 +338,6 @@ export async function processEmbeddingRun(
     mode === "changed"
       ? [...new Set([...rows.docRows.map((r) => r.docId), ...emptyDocIds])]
       : [];
-  await writeRows(run.id, rows, replaceDocIds);
-  return finish(rows, await projectIntoUmapRuns(run.id, rows.docRows));
+  const written = await writeRows(run.id, docs, rows, replaceDocIds);
+  return finish(written, await projectIntoUmapRuns(run.id, written.docRows));
 }
