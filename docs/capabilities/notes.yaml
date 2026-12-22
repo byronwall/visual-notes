@@ -187,7 +187,6 @@ note-tags:
     - app/src/lib/note-content/tag.ts
     - app/src/server/notes/note-views.ts
     - app/src/services/note-views.queries.ts
-    - app/src/theme/recipes/tags-input.ts
   tests:
     - app/tests/e2e/typed-tags.spec.ts
 
