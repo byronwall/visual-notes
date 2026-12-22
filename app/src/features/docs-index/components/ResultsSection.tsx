@@ -1,4 +1,5 @@
 import { For, Match, Show, Switch, createEffect, createMemo } from "solid-js";
+import { useNavigate } from "@solidjs/router";
 import { groupByUpdatedAt } from "../utils/grouping";
 import { DocRow, docRowListClass } from "./DocRow";
 import { LoadMoreButton } from "./LoadMoreButton";
@@ -141,6 +142,9 @@ export const ResultsSection = (props: {
   const hiddenRows = () => props.summary?.facets.hiddenCollectionRows ?? 0;
   // Only the default scope hides rows, so only it offers to show them.
   const defaultScope = () => !q.collectionRows() && !q.collectionId();
+  const navigate = useNavigate();
+  const offersRows = () =>
+    defaultScope() && (isSearching() || hiddenRows() > 0);
   const showAllRows = () => {
     q.setCollectionRows("all");
     writeShowCollectionRows(true);
@@ -183,11 +187,17 @@ export const ResultsSection = (props: {
               ? undefined
               : props.hasFilters
                 ? "Clear filters"
-                : defaultScope() && (isSearching() || hiddenRows() > 0)
+                : offersRows()
                   ? "Show collection rows"
-                  : undefined
+                  : isSearching()
+                    ? undefined
+                    : "Write a note"
           }
-          onAction={props.hasFilters ? props.onClearFilters : showAllRows}
+          onAction={() => {
+            if (props.hasFilters) props.onClearFilters();
+            else if (offersRows()) showAllRows();
+            else navigate("/docs/new");
+          }}
         />
       </Match>
       <Match when={true}>

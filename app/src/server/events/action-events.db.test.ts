@@ -115,4 +115,22 @@ describe.skipIf(!enabled)("action events (database)", () => {
       { entityId: row, payload: { docTitle: `Row ${suffix}` } },
     ]);
   });
+
+  it("logs one delete when two bulk deletes of a row overlap", async () => {
+    const coll = await collection(`Twice ${suffix}`);
+    const row = await doc(`Twice ${suffix}`, coll);
+    const input = { collectionId: coll, docIds: [row] };
+    // Hold the row, so both requests have selected it before either delete.
+    let both!: Promise<unknown[]>;
+    await prisma().$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "Doc" WHERE "id" = ${row} FOR UPDATE`;
+      both = Promise.all([deleteRows(input), deleteRows(input)]);
+      await new Promise((done) => setTimeout(done, 300));
+    });
+    const results = await both;
+    expect(results.map((r) => (r as { deleted: number }).deleted).sort()).toEqual(
+      [0, 1],
+    );
+    expect(await eventsFor([row], "doc.delete")).toHaveLength(1);
+  });
 });

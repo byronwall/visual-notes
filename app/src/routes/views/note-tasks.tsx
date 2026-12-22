@@ -27,13 +27,13 @@ export default function OpenNoteTasksRoute() {
       subtitle={
         <>
           {count()} open {count() === 1 ? "task" : "tasks"} written inline in
-          notes · they also live in your <A href="/tasks">Inbox list</A>
+          notes · they are also in <A href="/tasks">Tasks</A>
         </>
       }
     >
       <NoteGroupList
         groups={groups.latest ?? []}
-        empty="No open tasks in notes. Type [] at the start of a line in a note to add one."
+        empty="No open tasks in notes. Type /task in a note to add one. A checkbox made with [ ] stays in its note."
         renderItem={(task) => (
           <A
             href={`/docs/${task.docId}${task.blockId ? `#b-${task.blockId}` : ""}`}

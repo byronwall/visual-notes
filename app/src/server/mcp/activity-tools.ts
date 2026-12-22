@@ -69,7 +69,13 @@ export function registerActivityTools(tools: ToolRegistrar): void {
         parseSince(sinceAt, "since") ?? new Date(Date.now() - DAY_MS);
       const to = parseSince(until, "until");
       const take = limit ?? 50;
+      // A truncated poll's pollSince names the last event seen. Skip past it
+      // in either read direction.
+      const after = afterId
+        ? { createdAt: from.toISOString(), id: afterId }
+        : undefined;
       const filter = {
+        after,
         from: from.toISOString(),
         to: to?.toISOString(),
         eventDomain: domain,
@@ -79,11 +85,8 @@ export function registerActivityTools(tools: ToolRegistrar): void {
       // A poll reads forward from since, so pollSince never passes events
       // that did not fit; a browse reads back from now.
       const polling = since !== undefined && !cursor && !until;
-      const after = afterId
-        ? { createdAt: from.toISOString(), id: afterId }
-        : undefined;
       const { events, truncated } = polling
-        ? await pollForward({ ...filter, after }, take)
+        ? await pollForward(filter, take)
         : await (async () => {
             const page = await listTimelineEvents({ ...filter, cursor, take });
             return { events: page, truncated: page.length === take };

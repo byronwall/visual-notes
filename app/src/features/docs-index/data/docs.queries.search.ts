@@ -100,6 +100,23 @@ export const searchDocs = query(
     }
     const afterBodyScanMs = Date.now();
 
+    // `visual-notes canvas` must find "Canvas for Visual Notes". A separate
+    // lookup, so these cannot push literal matches out of their limit.
+    // `coversTerms` then needs the parts of a word together in one field.
+    if (terms.length > 1 && terms.some((t) => partsOf(t).length > 1)) {
+      const splitDocs = await prisma.doc.findMany({
+        where: { AND: [docFilters, partsMatch(terms)] },
+        select: docSelect,
+        orderBy: [{ updatedAt: "desc" }],
+        take: titlePathTake,
+      });
+      for (const d of splitDocs) {
+        if (!hitsMap.has(d.id)) {
+          hitsMap.set(d.id, titlePathHit(d, termLower, terms));
+        }
+      }
+    }
+
     const docIds = Array.from(hitsMap.keys());
     const snapshots = docIds.length
       ? await prisma.docActivitySnapshot.findMany({
@@ -181,15 +198,29 @@ export const searchDocs = query(
   "docs-index-search",
 );
 
+function titleOrPath(value: string) {
+  const contains = {
+    contains: escapeContains(value),
+    mode: "insensitive" as const,
+  };
+  return [{ title: contains }, { path: contains }];
+}
+
+/** A word's parts between `-`, `_` and `.`; a word of separators only is one. */
+function partsOf(term: string): string[] {
+  const parts = normalizeForContains(term).split(" ").filter(Boolean);
+  return parts.length ? parts : [term];
+}
+
+/** Title or path holds every part of every word, in any order. */
+function partsMatch(terms: string[]) {
+  return {
+    AND: terms.flatMap(partsOf).map((part) => ({ OR: titleOrPath(part) })),
+  };
+}
+
 /** One word of a query matches title or path; several words match each. */
 function titlePathMatch(term: string, terms: string[]) {
-  const titleOrPath = (value: string) => {
-    const contains = {
-      contains: escapeContains(value),
-      mode: "insensitive" as const,
-    };
-    return [{ title: contains }, { path: contains }];
-  };
   if (terms.length > 1) {
     return [
       ...titleOrPath(term),
@@ -236,7 +267,11 @@ function titlePathHit(
         : null,
     },
     score: scoreTitleAndPath({ title, path, termLower, terms }),
-    tokenHits: collectTokenHits(`${title} ${path}`, terms),
+    // Field by field: a word must not span the title's end and the path.
+    tokenHits: new Set([
+      ...collectTokenHits(title, terms),
+      ...collectTokenHits(path, terms),
+    ]),
     hasExactTerm: includesNormalized(title, termLower),
   };
 }

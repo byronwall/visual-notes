@@ -1,53 +1,66 @@
-import { Prisma } from "@prisma/client";
 import { prisma } from "~/server/db";
-import type { SourceDoc } from "./embeddings.chunks";
+import { chunkDocs, type SourceDoc } from "./embeddings.chunks";
 
 type Mode = "missing" | "changed";
+type Run = { id: string; params?: unknown };
 
-// Missing mode skips empty notes: they give no chunks, never get a vector,
-// and would hold a batch slot forever. Chunking reads `content`, then
-// `html`, then `markdown`, so a note is skipped only when every one of them
-// is empty: `html` and `content` count as empty when they hold nothing but
-// empty paragraphs (an empty note is `<p data-id="…"></p>`). Changed mode
-// keeps empty notes, so a note whose text was cleared loses its old vectors.
-const hasText = Prisma.sql`NOT (
-  COALESCE(TRIM(d."markdown"), '') = ''
-  AND COALESCE(TRIM(d."audioText"), '') = ''
-  AND TRIM(regexp_replace(
-    COALESCE(d."html", ''),
-    '<p[^>]*>[[:space:]]*(<br[^>]*>[[:space:]]*)*</p>', '', 'g'
-  )) = ''
-  AND NOT jsonb_path_exists(
-    COALESCE(d."content", 'null'::jsonb),
-    '$.content[*] ? (@.type != "paragraph" || @.content.size() > 0)'
-  )
-)`;
+// Candidates are read in pages of this size while looking for a full batch.
+const PAGE = 200;
+
+/**
+ * The run's unembedded docs that give at least one chunk under its settings,
+ * oldest first, one page at a time. A doc with no chunks never gets a vector,
+ * so it must not hold a batch slot or count as remaining. The chunker itself
+ * decides.
+ */
+async function* missingPages(run: Run): AsyncGenerator<SourceDoc[]> {
+  for (let offset = 0; ; offset += PAGE) {
+    const page = await prisma.$queryRaw<SourceDoc[]>`
+      SELECT d."id"::text AS id, d."markdown"::text AS markdown, d."html"::text AS html, d."content" AS content, d."audioText" AS "audioText", d."updatedAt" AS "updatedAt"
+      FROM "Doc" d
+      LEFT JOIN "DocEmbedding" de
+        ON de."docId" = d."id"
+       AND de."runId" = ${run.id}
+      WHERE de."id" IS NULL
+      ORDER BY d."createdAt" ASC, d."id" ASC
+      LIMIT ${PAGE} OFFSET ${offset};
+    `;
+    const { chunks } = chunkDocs(page, run.params ?? undefined);
+    const chunked = new Set(chunks.map((c) => c.docId));
+    yield page.filter((d) => chunked.has(String(d.id)));
+    if (page.length < PAGE) return;
+  }
+}
+
+async function missingDocs(run: Run, limit: number): Promise<SourceDoc[]> {
+  const found: SourceDoc[] = [];
+  for await (const page of missingPages(run)) {
+    found.push(...page);
+    if (found.length >= limit) break;
+  }
+  return found.slice(0, limit);
+}
+
+/** Counts page by page, so a large backlog is never all in memory. */
+async function countMissing(run: Run): Promise<number> {
+  let count = 0;
+  for await (const page of missingPages(run)) count += page.length;
+  return count;
+}
 
 /** The next batch of docs to embed: oldest unembedded, or oldest edited. */
 export async function selectDocs(
-  runId: string,
+  run: Run,
   mode: Mode,
   limit: number,
 ): Promise<SourceDoc[]> {
   try {
-    if (mode === "missing") {
-      return await prisma.$queryRaw<SourceDoc[]>`
-        SELECT d."id"::text AS id, d."markdown"::text AS markdown, d."html"::text AS html, d."content" AS content, d."audioText" AS "audioText"
-        FROM "Doc" d
-        LEFT JOIN "DocEmbedding" de
-          ON de."docId" = d."id"
-         AND de."runId" = ${runId}
-        WHERE de."id" IS NULL
-          AND ${hasText}
-        ORDER BY d."createdAt" ASC
-        LIMIT ${limit};
-      `;
-    }
+    if (mode === "missing") return await missingDocs(run, limit);
     return await prisma.$queryRaw<SourceDoc[]>`
-      SELECT d."id"::text AS id, d."markdown"::text AS markdown, d."html"::text AS html, d."content" AS content, d."audioText" AS "audioText"
+      SELECT d."id"::text AS id, d."markdown"::text AS markdown, d."html"::text AS html, d."content" AS content, d."audioText" AS "audioText", d."updatedAt" AS "updatedAt"
       FROM "DocEmbedding" de
       JOIN "Doc" d ON d."id" = de."docId"
-      WHERE de."runId" = ${runId}
+      WHERE de."runId" = ${run.id}
         AND d."updatedAt" > de."createdAt"
       ORDER BY d."updatedAt" ASC
       LIMIT ${limit};
@@ -59,29 +72,16 @@ export async function selectDocs(
 }
 
 /** How many docs the mode still has to embed after this batch. */
-export async function countRemaining(
-  runId: string,
-  mode: Mode,
-): Promise<number> {
+export async function countRemaining(run: Run, mode: Mode): Promise<number> {
   try {
-    const rows =
-      mode === "missing"
-        ? await prisma.$queryRaw<{ c: number }[]>`
-            SELECT COUNT(*)::int AS c
-            FROM "Doc" d
-            LEFT JOIN "DocEmbedding" de
-              ON de."docId" = d."id"
-             AND de."runId" = ${runId}
-            WHERE de."id" IS NULL
-              AND ${hasText};
-          `
-        : await prisma.$queryRaw<{ c: number }[]>`
-            SELECT COUNT(*)::int AS c
-            FROM "DocEmbedding" de
-            JOIN "Doc" d ON d."id" = de."docId"
-            WHERE de."runId" = ${runId}
-              AND d."updatedAt" > de."createdAt";
-          `;
+    if (mode === "missing") return await countMissing(run);
+    const rows = await prisma.$queryRaw<{ c: number }[]>`
+      SELECT COUNT(*)::int AS c
+      FROM "DocEmbedding" de
+      JOIN "Doc" d ON d."id" = de."docId"
+      WHERE de."runId" = ${run.id}
+        AND d."updatedAt" > de."createdAt";
+    `;
     return Number(rows?.[0]?.c || 0);
   } catch {
     return 0;
