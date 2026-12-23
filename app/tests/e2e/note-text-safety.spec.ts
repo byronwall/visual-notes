@@ -206,6 +206,23 @@ test.describe("switching notes", () => {
     await expect(editor).toHaveText("Next body.");
   });
 
+  test("a link to a block in another note scrolls to it", async ({ page }) => {
+    const longId = await createNoteFixture(page, {
+      title: `Switch long ${uniqueSuffix()}`,
+      markdown: Array.from({ length: 60 }, (_, i) => `Line ${i}.`).join("\n\n"),
+    });
+    const editor = page.locator(".ProseMirror");
+    await page.goto(`/docs/${longId}`);
+    await waitForAppReady(page);
+    const blockId = await editor
+      .locator("p", { hasText: "Line 50." })
+      .getAttribute("data-id");
+    expect(blockId).toBeTruthy();
+    await openPair(page);
+    await follow(page, `${longId}#b-${blockId}`);
+    await expect(editor.getByText("Line 50.")).toBeInViewport();
+  });
+
   test("a slow save from an earlier visit keeps its text", async ({ page }) => {
     const { noteId, nextId } = await openPair(page);
     const editor = page.locator(".ProseMirror");

@@ -907,16 +907,23 @@ const DocumentEditor: VoidComponent<{
       {/* One editor for each note, so undo history and late pastes cannot
           carry one note's content into the next. */}
       <Show when={doc.latest?.id ?? "new"} keyed>
-        <TiptapEditor
-          initialHTML={initialHTML()}
-          initialContent={initialContent()}
-          onEditor={(ed) => setEditor(ed)}
-          noteId={props.docId || doc.latest?.id}
-          showAiPromptsMenu={shouldShowAiPromptsBar()}
-          minEditorHeight={props.minEditorHeight}
-          borderless={props.borderless}
-          phoneToolbar={props.phoneToolbar}
-        />
+        {(_id) => {
+          // Until the next editor mounts there is none, so nothing pairs the
+          // new note with the old editor.
+          onCleanup(() => setEditor(undefined));
+          return (
+            <TiptapEditor
+              initialHTML={initialHTML()}
+              initialContent={initialContent()}
+              onEditor={(ed) => setEditor(ed)}
+              noteId={props.docId || doc.latest?.id}
+              showAiPromptsMenu={shouldShowAiPromptsBar()}
+              minEditorHeight={props.minEditorHeight}
+              borderless={props.borderless}
+              phoneToolbar={props.phoneToolbar}
+            />
+          );
+        }}
       </Show>
       <Show when={shouldShowNewDocPropertiesAfterEditor()}>
         <Stack gap="2" mt="3">
