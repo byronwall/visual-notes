@@ -36,7 +36,6 @@ import { Input } from "~/components/ui/input";
 import { Text } from "~/components/ui/text";
 import { Box, HStack, Stack } from "styled-system/jsx";
 
-
 export type DocumentEditorApi = {
   save: () => Promise<void>;
   /** Appends blocks at the end of the note; autosave persists them. */
@@ -156,6 +155,10 @@ const DocumentEditor: VoidComponent<{
     () => doc.latest?.content as JSONContent | undefined,
   );
 
+  // The editor is reused when the note changes, so code that resumes after an
+  // await must check that its note is still the one shown.
+  const showsNote = (id: string) => props.docId === id && doc.latest?.id === id;
+
   // The stored version this editor last agreed with. Saves send it so the
   // server can merge per block when another tab or ChatGPT wrote since.
   let base: {
@@ -239,6 +242,7 @@ const DocumentEditor: VoidComponent<{
     }
     try {
       const fresh = await fetchDocLatest(d.id);
+      if (!showsNote(d.id)) return;
       if (fresh.id !== d.id || fresh.contentVersion <= (base?.version ?? 0))
         return;
       if (dirty() || saving() || editor() !== ed || ed.isDestroyed) return;
@@ -271,7 +275,8 @@ const DocumentEditor: VoidComponent<{
       if (!d || !base || document.visibilityState !== "visible") return;
       if (dirty() || saving()) return;
       try {
-        void checkRemote("poll", await fetchDocContentVersion(d.id));
+        const version = await fetchDocContentVersion(d.id);
+        if (showsNote(d.id)) void checkRemote("poll", version);
       } catch (e) {
         console.debug("[doc-editor] remote check failed", e);
       }
@@ -665,9 +670,9 @@ const DocumentEditor: VoidComponent<{
               ? { ...current, title: syncedTitle }
               : current,
           );
-          props.onTitleSynced?.(syncedTitle);
+          if (showsNote(updated.id)) props.onTitleSynced?.(syncedTitle);
         }
-        if (props.docId === updated.id && doc.latest?.id === updated.id) {
+        if (showsNote(updated.id)) {
           const draftUnchanged =
             editor() === ed && !ed.isDestroyed && draftKey() === submittedKey;
           if (updated.mergedContent) {
@@ -718,9 +723,7 @@ const DocumentEditor: VoidComponent<{
     } finally {
       if (shouldRestoreSelection) {
         queueMicrotask(() => {
-          const sameDoc =
-            !submittedDocId ||
-            (props.docId === submittedDocId && doc.latest?.id === submittedDocId);
+          const sameDoc = !submittedDocId || showsNote(submittedDocId);
           if (
             !sameDoc ||
             editor() !== ed ||

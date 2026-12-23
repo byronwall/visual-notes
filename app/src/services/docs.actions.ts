@@ -35,7 +35,10 @@ const updateInput = z.object({
   id: z.string().min(1),
   title: z.string().min(1).max(200).optional(),
   content: z.unknown().optional(),
-  /** contentVersion the editor started from; enables per-block merge. */
+  /**
+   * contentVersion the editor started from, for the per-block merge. A content
+   * update without it and `baseHashes` is refused.
+   */
   baseVersion: z.number().int().optional(),
   baseHashes: z.record(z.string()).optional(),
   markdown: z.string().min(1).optional(),
@@ -91,6 +94,13 @@ async function applyDocUpdate(payload: z.infer<typeof updateInput>) {
       select: { html: true },
     });
     if (!existing) throw new Error("Not found");
+    // An editor always knows the version it loaded. Without one, its text may
+    // belong to another note, and an overwrite keeps no revision to restore.
+    if (input.baseVersion === undefined || !input.baseHashes) {
+      throw new Error(
+        "Not saved: this page lost track of the note's version. Copy your new text, then reload.",
+      );
+    }
     prevContentLength = existing.html.length;
     fieldsChanged.push("content");
     const write = await writeNoteContent(tx, {
