@@ -36,7 +36,6 @@ import { Input } from "~/components/ui/input";
 import { Text } from "~/components/ui/text";
 import { Box, HStack, Stack } from "styled-system/jsx";
 
-
 export type DocumentEditorApi = {
   save: () => Promise<void>;
   /** Appends blocks at the end of the note; autosave persists them. */
@@ -156,6 +155,10 @@ const DocumentEditor: VoidComponent<{
     () => doc.latest?.content as JSONContent | undefined,
   );
 
+  // This component is reused when the note changes, so code that resumes after
+  // an await must check that its note is still the one shown.
+  const showsNote = (id: string) => props.docId === id && doc.latest?.id === id;
+
   // The stored version this editor last agreed with. Saves send it so the
   // server can merge per block when another tab or ChatGPT wrote since.
   let base: {
@@ -239,6 +242,7 @@ const DocumentEditor: VoidComponent<{
     }
     try {
       const fresh = await fetchDocLatest(d.id);
+      if (!showsNote(d.id)) return;
       if (fresh.id !== d.id || fresh.contentVersion <= (base?.version ?? 0))
         return;
       if (dirty() || saving() || editor() !== ed || ed.isDestroyed) return;
@@ -271,7 +275,8 @@ const DocumentEditor: VoidComponent<{
       if (!d || !base || document.visibilityState !== "visible") return;
       if (dirty() || saving()) return;
       try {
-        void checkRemote("poll", await fetchDocContentVersion(d.id));
+        const version = await fetchDocContentVersion(d.id);
+        if (showsNote(d.id)) void checkRemote("poll", version);
       } catch (e) {
         console.debug("[doc-editor] remote check failed", e);
       }
@@ -379,7 +384,7 @@ const DocumentEditor: VoidComponent<{
     });
   });
 
-  // Switching notes reuses this editor, and the old note's state must not
+  // Switching notes reuses this component, and the old note's state must not
   // follow. A dirty note reaches here only after "Leave".
   createEffect(
     on(
@@ -665,11 +670,12 @@ const DocumentEditor: VoidComponent<{
               ? { ...current, title: syncedTitle }
               : current,
           );
-          props.onTitleSynced?.(syncedTitle);
+          if (showsNote(updated.id)) props.onTitleSynced?.(syncedTitle);
         }
-        if (props.docId === updated.id && doc.latest?.id === updated.id) {
-          const draftUnchanged =
-            editor() === ed && !ed.isDestroyed && draftKey() === submittedKey;
+        // Back on the same note after a switch, a new editor may have loaded
+        // text from before this save. Its own base then merges the two.
+        if (showsNote(updated.id) && editor() === ed) {
+          const draftUnchanged = !ed.isDestroyed && draftKey() === submittedKey;
           if (updated.mergedContent) {
             // Someone else wrote since our base. Show the merged result when
             // the draft has not moved on; otherwise keep the old base so the
@@ -718,9 +724,7 @@ const DocumentEditor: VoidComponent<{
     } finally {
       if (shouldRestoreSelection) {
         queueMicrotask(() => {
-          const sameDoc =
-            !submittedDocId ||
-            (props.docId === submittedDocId && doc.latest?.id === submittedDocId);
+          const sameDoc = !submittedDocId || showsNote(submittedDocId);
           if (
             !sameDoc ||
             editor() !== ed ||
@@ -900,16 +904,27 @@ const DocumentEditor: VoidComponent<{
           />
         </Stack>
       </Show>
-      <TiptapEditor
-        initialHTML={initialHTML()}
-        initialContent={initialContent()}
-        onEditor={(ed) => setEditor(ed)}
-        noteId={props.docId || doc.latest?.id}
-        showAiPromptsMenu={shouldShowAiPromptsBar()}
-        minEditorHeight={props.minEditorHeight}
-        borderless={props.borderless}
-        phoneToolbar={props.phoneToolbar}
-      />
+      {/* One editor for each note, so undo history and late pastes cannot
+          carry one note's content into the next. */}
+      <Show when={doc.latest?.id ?? "new"} keyed>
+        {(_id) => {
+          // Until the next editor mounts there is none, so nothing pairs the
+          // new note with the old editor.
+          onCleanup(() => setEditor(undefined));
+          return (
+            <TiptapEditor
+              initialHTML={initialHTML()}
+              initialContent={initialContent()}
+              onEditor={(ed) => setEditor(ed)}
+              noteId={props.docId || doc.latest?.id}
+              showAiPromptsMenu={shouldShowAiPromptsBar()}
+              minEditorHeight={props.minEditorHeight}
+              borderless={props.borderless}
+              phoneToolbar={props.phoneToolbar}
+            />
+          );
+        }}
+      </Show>
       <Show when={shouldShowNewDocPropertiesAfterEditor()}>
         <Stack gap="2" mt="3">
           <DocPropertiesCompactEditors

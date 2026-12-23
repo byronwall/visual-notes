@@ -224,6 +224,73 @@ test("a deferred remote edit does not follow the editor to the next note", async
   await expect(editor(page)).not.toContainText("First note body.");
 });
 
+test("a remote read still in flight does not land in the next note", async ({
+  page,
+  browser,
+}) => {
+  const nextId = await createNoteFixture(page, {
+    title: `Live read next ${uniqueSuffix()}`,
+    markdown: "Next note body.",
+  });
+  const noteId = await createNoteFixture(page, {
+    title: `Live read ${uniqueSuffix()}`,
+    markdown: "First note body.",
+  });
+  await openNote(page, noteId);
+
+  // Hold the answers to this tab's reads of the first note, so the next note
+  // loads before they land.
+  let release!: () => void;
+  const released = new Promise<void>((resolve) => (release = resolve));
+  const held: Promise<void>[] = [];
+  await page.route("**/_server*", async (route) => {
+    const request = route.request();
+    const isRead =
+      isServerFn(request.headers()["x-server-id"], "loadDocDetail") &&
+      (decodeURIComponent(request.url()) + (request.postData() ?? "")).includes(
+        noteId,
+      );
+    if (!isRead) return route.continue();
+    const answer = route.fetch().then(async (response) => {
+      await released;
+      await route.fulfill({ response });
+    });
+    held.push(answer);
+    await answer;
+  });
+
+  const other = await openContext(browser, `/docs/${noteId}`);
+  try {
+    const saved = nextAutosave(other.page);
+    await typeInParagraph(other.page, "First note body.", " Remote.");
+    expect((await saved).ok()).toBe(true);
+  } finally {
+    await other.close();
+  }
+  await expect.poll(() => held.length).toBeGreaterThan(0);
+
+  await page.evaluate((href) => {
+    window.dispatchEvent(
+      new CustomEvent("note-link:navigate", { detail: href }),
+    );
+  }, `/docs/${nextId}`);
+  await expect(page).toHaveURL(new RegExp(`/docs/${nextId}`));
+  await expect(editor(page)).toContainText("Next note body.");
+  release();
+  await Promise.all(held);
+  // Time for the answer to reach the editor, as it did before the fix.
+  await page.waitForTimeout(500);
+  await expect(editor(page)).not.toContainText("First note body.");
+
+  const saved = nextAutosave(page);
+  await typeInParagraph(page, "Next note body.", " Typed.");
+  expect((await saved).ok()).toBe(true);
+  await page.reload();
+  await waitForAppReady(page);
+  await expect(editor(page)).toContainText("Next note body. Typed.");
+  await expect(editor(page)).not.toContainText("First note body.");
+});
+
 test("typing keeps going while another note changes elsewhere", async ({
   page,
   browser,
