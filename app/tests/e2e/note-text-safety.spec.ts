@@ -1,8 +1,8 @@
-import { expect, test, type Route } from "@playwright/test";
+import { expect, test, type Page, type Route } from "@playwright/test";
 import { createNoteFixture, uniqueSuffix } from "./helpers/fixtures";
 import { waitForAppReady } from "./helpers/readiness";
 import { isServerFn } from "./helpers/server-fn-id";
-import { holdNextServerAction } from "./helpers/server-actions";
+import { holdNextServerAction, settled } from "./helpers/server-actions";
 
 // Silent text loss is the worst failure in this app. The first test covers a
 // save that fails until the network returns. The second covers Esc in New note.
@@ -165,4 +165,77 @@ test("a blocked read on an embedded collection keeps the draft", async ({
     embed.getByRole("link", { name: "Open collection" }),
   ).toBeVisible();
   await expect(editor).toContainText("Body line. draft line");
+});
+
+test.describe("switching notes", () => {
+  const openPair = async (page: Page) => {
+    const nextId = await createNoteFixture(page, {
+      title: `Switch next ${uniqueSuffix()}`,
+      markdown: "Next body.",
+    });
+    const noteId = await createNoteFixture(page, {
+      title: `Switch first ${uniqueSuffix()}`,
+      markdown: "First body.",
+    });
+    await page.goto(`/docs/${noteId}`);
+    await waitForAppReady(page);
+    return { noteId, nextId };
+  };
+  // A note link click sends this event.
+  const follow = (page: Page, id: string) =>
+    page.evaluate((href) => {
+      window.dispatchEvent(
+        new CustomEvent("note-link:navigate", { detail: href }),
+      );
+    }, `/docs/${id}`);
+
+  test("Undo does not bring the previous note's text back", async ({
+    page,
+  }) => {
+    const { nextId } = await openPair(page);
+    const editor = page.locator(".ProseMirror");
+    await expect(editor).toContainText("First body.");
+    await follow(page, nextId);
+    await editor.getByText("Next body.").click();
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(editor).toHaveText("Next body.");
+    await page.keyboard.press("End");
+    await page.keyboard.type(" typed");
+    await expect(editor).toHaveText("Next body. typed");
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(editor).toHaveText("Next body.");
+  });
+
+  test("a slow save from an earlier visit keeps its text", async ({ page }) => {
+    const { noteId, nextId } = await openPair(page);
+    const editor = page.locator(".ProseMirror");
+    const held = await holdNextServerAction(page, "saveDocContent", [
+      "first visit",
+    ]);
+    await editor.getByText("First body.").click();
+    await page.keyboard.press("End");
+    await page.keyboard.type(" first visit");
+    await held.request;
+    await follow(page, nextId);
+    await page.getByRole("button", { name: "Leave", exact: true }).click();
+    await expect(editor).toContainText("Next body.");
+    await follow(page, noteId);
+    await expect(editor).toHaveText("First body.");
+
+    // The save lands under an editor that loaded the text from before it.
+    held.release();
+    await settled(held);
+    await editor.locator("p").first().click();
+    await page.keyboard.press("ControlOrMeta+ArrowDown");
+    await page.keyboard.press("End");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("second visit");
+    await expect(page.getByText("Saved just now")).toBeVisible({
+      timeout: 15_000,
+    });
+    await page.reload();
+    await waitForAppReady(page);
+    await expect(editor).toContainText("First body. first visit");
+    await expect(editor).toContainText("second visit");
+  });
 });

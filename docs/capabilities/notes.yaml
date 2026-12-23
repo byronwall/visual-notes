@@ -222,7 +222,8 @@ note-save-safety:
   title: Typing is never lost
   promise: >
     Typing in a note saves it. A failed save retries by itself, keeps your text and survives a reload,
-    and a late acknowledgement never marks newer text as saved. A lost session keeps the draft and
+    and a late acknowledgement never marks newer text as saved. Undo and late saves never carry one note's
+    text into another. A lost session keeps the draft and
     saves when you sign in again. Leaving with unsaved text asks first.
   entry: [app/src/components/doc-header/DocSaveStatus.tsx]
   implementation:
