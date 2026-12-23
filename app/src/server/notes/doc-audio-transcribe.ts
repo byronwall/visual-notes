@@ -80,6 +80,11 @@ async function transcribePiece(provider: Provider, file: string) {
   return JSON.parse(body) as WhisperJson;
 }
 
+// Pieces the provider already transcribed (and billed) for a recording whose
+// job failed, by recording id, so Retry sends only the missing ones. The size
+// tells whether the recording grew since. Lost on restart.
+const paidPieces = new Map<string, { size: number; done: WhisperJson[] }>();
+
 async function transcribeFile(row: DocAudio) {
   const provider = pickProvider();
   if (!provider) throw new Error("Set GROQ_API_KEY or OPENAI_API_KEY");
@@ -87,11 +92,15 @@ async function transcribeFile(row: DocAudio) {
   const { segments: pieces, cleanup } = await encodeForTranscription(
     path.join(resolveDocAudioStorageDir(), row.fileName),
   );
+  const paid = paidPieces.get(row.id);
+  const done = paid?.size === size ? paid.done : [];
+  paidPieces.set(row.id, { size, done });
+  const alreadyPaid = done.length;
   const texts: string[] = [];
   const segments: TranscriptSegment[] = [];
   try {
-    for (const piece of pieces) {
-      const json = await transcribePiece(provider, piece.file);
+    for (const [i, piece] of pieces.entries()) {
+      const json = (done[i] ??= await transcribePiece(provider, piece.file));
       texts.push((json.text ?? "").trim());
       for (const s of json.segments ?? []) {
         segments.push({
@@ -103,13 +112,18 @@ async function transcribeFile(row: DocAudio) {
     }
   } finally {
     await cleanup();
+    const sent = done.length - alreadyPaid;
+    if (sent) {
+      const count =
+        sent === pieces.length ? sent : `${sent} of ${pieces.length}`;
+      await recordPaidCall({
+        model: provider.model,
+        trigger: "transcript",
+        summary: `${row.fileName} (${Math.round(size / 1024)} KB, ${count} piece${pieces.length === 1 ? "" : "s"})`,
+        noteId: row.docId,
+      });
+    }
   }
-  await recordPaidCall({
-    model: provider.model,
-    trigger: "transcript",
-    summary: `${row.fileName} (${Math.round(size / 1024)} KB, ${pieces.length} piece${pieces.length === 1 ? "" : "s"})`,
-    noteId: row.docId,
-  });
   return { text: texts.join(" ").trim(), segments, model: provider.model };
 }
 
@@ -257,7 +271,10 @@ async function transcribe(id: string) {
   const started = Date.now();
   try {
     const result = await transcribeFile(row);
-    if (!result.segments.length) throw new Error("No speech found");
+    if (!result.segments.length) {
+      paidPieces.delete(id); // Retry asks again instead of reusing silence.
+      throw new Error("No speech found");
+    }
     const analysis = await analyzeTranscript(row.docId, result.segments);
     // Re-read docId from the update: the recording may have moved to
     // another note while the job ran.
@@ -272,6 +289,7 @@ async function transcribe(id: string) {
         transcribedAt: new Date(),
       },
     });
+    paidPieces.delete(id);
     await refreshDocAudioText(done.docId);
     console.info(
       `${LOG} done %s: %d segments, %d sections, %d tasks in %dms`,
@@ -292,7 +310,10 @@ async function transcribe(id: string) {
       },
     });
     if (count) console.error(`${LOG} failed %s: %s`, id, message);
-    else console.info(`${LOG} dropped %s: recording was deleted`, id);
+    else {
+      paidPieces.delete(id);
+      console.info(`${LOG} dropped %s: recording was deleted`, id);
+    }
   }
 }
 

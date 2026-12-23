@@ -76,7 +76,8 @@ audio-transcript:
   promise: >
     Each recording is transcribed automatically. The note shows the transcript with timestamps,
     grouped into sections with a status line while it runs, and the tasks found in it. Assistants
-    read the cleaned transcript and the raw timed text.
+    read the cleaned transcript and the raw timed text. A retry sends only the pieces of a long
+    recording that were not transcribed yet.
   entry: [app/src/components/doc-audio/DocAudioTranscript.tsx]
   implementation:
     - app/src/components/doc-audio/DocAudioTasks.tsx
