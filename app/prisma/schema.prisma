@@ -790,6 +790,7 @@ enum ChatMessageRole {
   assistant
 }
 
+// Unused since the in-app chat was removed. Rows stay until Byron decides.
 model ChatThread {
   id            String           @id @default(cuid())
   userId        String
@@ -807,6 +808,7 @@ model ChatThread {
   @@index([noteId, lastMessageAt])
 }
 
+// Unused since the in-app chat was removed. Rows stay until Byron decides.
 model ChatMessage {
   id          String          @id @default(cuid())
   threadId    String

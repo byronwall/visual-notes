@@ -147,12 +147,10 @@ test("the leave prompt over the phone drawer reaches a screen reader", async ({
   await expect(prompt.getByRole("button", { name: "Stay" })).toBeVisible();
 });
 
-test("a failed New note or chat load says so", async ({ page }) => {
+test("a failed New note load says so", async ({ page }) => {
   await page.goto("/");
   await waitForAppReady(page);
-  await page.route(/NewNoteModal|LLMSidebarHost/, (route) => route.abort());
+  await page.route(/NewNoteModal/, (route) => route.abort());
   await page.getByRole("button", { name: "New note" }).first().click();
   await expect(page.getByText("Couldn't open New note").first()).toBeVisible();
-  await page.getByRole("button", { name: "Chat" }).first().click();
-  await expect(page.getByText("Couldn't open chat").first()).toBeVisible();
 });

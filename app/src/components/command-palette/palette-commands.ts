@@ -12,7 +12,7 @@ export type PaletteIcon = (props: {
   strokeWidth?: number;
 }) => JSX.Element;
 
-/** An app-level command contributed by the shell (chat, sidebar, logs). */
+/** An app-level command contributed by the shell (sidebar, logs). */
 export type PaletteAction = {
   key: string;
   label: string;

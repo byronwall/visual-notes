@@ -15,12 +15,9 @@ export type AppSidebarContentProps = {
   mode: "desktop" | "mobile";
   onToggleCollapse: () => void;
   onClose: () => void;
-  onChatOpen: () => void;
   onNewNoteOpen: () => void;
   onSearchOpen: () => void;
   onLogout: () => void;
-  hasUnreadAny: Accessor<boolean>;
-  hasLoadingAny: Accessor<boolean>;
   authed: Accessor<boolean>;
 };
 
@@ -152,10 +149,6 @@ export const AppSidebarContent = (props: AppSidebarContentProps) => {
       <AppSidebarActions
         expanded={props.expanded}
         showShortcuts={!isMobile()}
-        onChatOpen={() => {
-          closeIfMobile();
-          props.onChatOpen();
-        }}
         onNewNoteOpen={() => {
           closeIfMobile();
           props.onNewNoteOpen();
@@ -168,8 +161,6 @@ export const AppSidebarContent = (props: AppSidebarContentProps) => {
           closeIfMobile();
           props.onSearchOpen();
         }}
-        hasUnreadAny={props.hasUnreadAny}
-        hasLoadingAny={props.hasLoadingAny}
       />
 
       <AppSidebarNav expanded={props.expanded} />

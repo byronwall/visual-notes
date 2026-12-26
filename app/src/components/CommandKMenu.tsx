@@ -58,7 +58,7 @@ type CommandKMenuProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onCreateNewNote: (initialTitle: string | undefined) => void;
-  /** Shell-level commands (chat, sidebar, logs) matched by name while typing. */
+  /** Shell-level commands (sidebar, logs) matched by name while typing. */
   actions?: PaletteAction[];
 };
 
