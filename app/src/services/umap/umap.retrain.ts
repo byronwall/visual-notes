@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { prisma } from "~/server/db";
 import { jobsDb } from "~/server/jobs-db";
+import { loadUmapVectors } from "~/server/lib/embedding/doc-vectors";
 import {
   removeUmapArtifact,
   trainUmapModel,
@@ -110,16 +111,8 @@ export async function retrainUmapRun(oldRunId: string): Promise<{
     });
     if (!old) throw new Error("Run not found");
     if (old.dims !== 2) throw new Error("Only 2D maps retrain automatically");
-    const embeddings = await prisma.docEmbedding.findMany({
-      where: { runId: old.embeddingRunId },
-      select: { docId: true, vector: true },
-      orderBy: { createdAt: "asc" },
-    });
     const prepared = prepareUmapVectorRows(
-      embeddings.map((row) => ({
-        docId: row.docId,
-        vector: row.vector as number[],
-      })),
+      await loadUmapVectors({ runId: old.embeddingRunId }),
     );
     if (!prepared.rows.length) throw new Error("No usable embeddings");
 

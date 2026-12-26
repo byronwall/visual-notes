@@ -1,11 +1,11 @@
 import { serverEnv } from "~/env/server";
 import { prisma } from "~/server/db";
+import { readDocVectors } from "~/server/lib/embedding/doc-vectors";
 import { embedWithOpenAI } from "~/services/embeddings/embeddings.utils";
 
 const LOG_PREFIX = "[mcp-semantic]";
 /** Below this cosine similarity a doc is treated as unrelated. */
 export const MIN_SIMILARITY = 0.25;
-const INDEX_BATCH = 250;
 
 type RunInfo = { id: string; model: string };
 type VectorIndex = {
@@ -73,14 +73,12 @@ async function updateIndex(run: RunInfo): Promise<VectorIndex> {
   const previous = cachedIndex?.runId === run.id ? cachedIndex : null;
   if (previous?.signature === signature) return previous;
   // A refresh deletes and recreates the rows it re-embeds, so keep the
-  // vectors whose rows still exist and decode only the new rows. Decoding
-  // every vector of a 6,000-note run takes 10+ seconds.
-  const current = previous
-    ? await prisma.docEmbedding.findMany({
-        where: { runId: run.id },
-        select: { id: true },
-      })
-    : [];
+  // vectors whose rows still exist and read only the new rows.
+  const current = await prisma.docEmbedding.findMany({
+    where: { runId: run.id },
+    select: { id: true },
+    orderBy: { id: "asc" },
+  });
   const keep = new Set(current.map((row) => row.id));
   const index: VectorIndex = {
     runId: run.id,
@@ -98,40 +96,14 @@ async function updateIndex(run: RunInfo): Promise<VectorIndex> {
     index.vectors.push(previous.vectors[i]);
     index.norms.push(previous.norms[i]);
   });
-  const add = (rows: { id: string; docId: string; vector: number[] }[]) => {
+  // `keep` now holds only rows the cache has never seen.
+  for await (const rows of readDocVectors([...keep])) {
     for (const row of rows) {
       const vector = Float32Array.from(row.vector);
       index.rowIds.push(row.id);
       index.docIds.push(row.docId);
       index.vectors.push(vector);
       index.norms.push(norm(vector));
-    }
-  };
-  const select = { id: true, docId: true, vector: true } as const;
-  if (previous) {
-    // `keep` now holds only rows the cache has never seen.
-    const missing = [...keep];
-    for (let i = 0; i < missing.length; i += INDEX_BATCH) {
-      add(
-        await prisma.docEmbedding.findMany({
-          where: { id: { in: missing.slice(i, i + INDEX_BATCH) } },
-          select,
-        }),
-      );
-    }
-  } else {
-    let cursor: string | undefined;
-    for (;;) {
-      // Convert each page before fetching another; keep only compact vectors.
-      const rows = await prisma.docEmbedding.findMany({
-        where: { runId: run.id, ...(cursor ? { id: { gt: cursor } } : {}) },
-        orderBy: { id: "asc" },
-        take: INDEX_BATCH,
-        select,
-      });
-      add(rows);
-      if (rows.length < INDEX_BATCH) break;
-      cursor = rows[rows.length - 1].id;
     }
   }
   cachedIndex = index;
