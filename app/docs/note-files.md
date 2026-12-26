@@ -19,7 +19,7 @@ A note can keep any file: a PDF, spreadsheet, slide deck, zip, recording. Each o
 | `/file` slash command       | File picker for any type                                       |
 | Double-click a card's name  | Rename it in place (the download name stays the stored one)    |
 
-`FilePaste` (`components/editor/extensions/FilePaste.ts`) runs ahead of `ImagePaste`, so a drop of a PDF and a screenshot keeps both. While a file uploads, a decoration placeholder shows real progress (XHR); it is not a node, so a half-uploaded file never reaches the saved note. Failed uploads offer Retry and Remove. Uploads land where `blockAnchor` (`components/editor/core/blockAnchor.ts`) says, shared with images: between blocks, and before a trailing empty line at the end of the note.
+`FilePaste` (`components/editor/extensions/FilePaste.ts`) runs ahead of `ImagePaste`, so a drop of a PDF and a screenshot keeps both. While a file uploads, a decoration placeholder shows real progress (XHR); it is not a node, so a half-uploaded file never reaches the saved note. Failed uploads offer Retry and Remove. The leave check counts these placeholders (`atRisk` in `DocumentEditor`), because leaving destroys the editor that would insert the file: the page asks first, and goes on by itself when the upload lands and saves. A failed upload counts until it is retried or removed. Uploads land where `blockAnchor` (`components/editor/core/blockAnchor.ts`) says, shared with images: between blocks, and before a trailing empty line at the end of the note.
 
 ## In note content
 

@@ -261,16 +261,8 @@ export const DocumentSidePanel: VoidComponent<{
         <ConfirmDialog
           open
           onOpenChange={setGuardOpen}
-          title={
-            editor()?.api.error()
-              ? "This note didn't save"
-              : "Leave without saving?"
-          }
-          description={
-            editor()?.api.error()
-              ? "Your latest changes aren't saved. If you stay, this note keeps retrying. If you leave now, they will be lost."
-              : "You have unsaved changes. If you leave now, they will be lost."
-          }
+          title={editor()?.api.leavePrompt().title ?? ""}
+          description={editor()?.api.leavePrompt().description ?? ""}
           confirmLabel="Leave"
           cancelLabel="Stay"
           onConfirm={() => setEditor(undefined)}

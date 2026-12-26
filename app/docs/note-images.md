@@ -22,5 +22,6 @@ Code lives in `src/components/editor/images/` (transfer parsing, convert/shrink,
 - URL imports use `fetchPublicFile`, which refuses loopback and private networks at connect time.
 - Placeholders wait between blocks, not inside a paragraph: inserting an image into an empty paragraph replaces it, which would delete the other placeholders' spot. Pastes split the line at the caret; drops snap to the nearer edge.
 - Uploads run in parallel but insert in paste order.
+- The page asks before you leave a note with an upload in progress or failed (see [note-files.md](note-files.md#in-the-editor)). A copy from another site does not count, because the note keeps that link.
 - Swapping an imported src is not added to undo history, so one undo removes the whole paste.
 - An image that will not load (expired signature, a site behind login such as ChatGPT's `estuary` links) shows a Retry/Replace card. Failed srcs are remembered per tab because the node view is rebuilt on note refresh and the new `<img>` may not fire `error` again.

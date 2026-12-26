@@ -836,20 +836,10 @@ const CanvasRoute: VoidComponent = () => {
               setDiscardDialogOpen(open);
               if (!open) setPendingSelectedId(undefined);
             }}
-            title={
-              activeEditor()?.api.error()
-                ? "This note didn't save"
-                : "Discard unsaved changes?"
-            }
-            description={
-              activeEditor()?.api.error()
-                ? "Your latest changes aren't saved. If you stay, this note keeps retrying. If you leave now, they will be lost."
-                : "Your unsaved changes will be lost if you leave this note."
-            }
-            confirmLabel={
-              activeEditor()?.api.error() ? "Leave" : "Discard changes"
-            }
-            cancelLabel={activeEditor()?.api.error() ? "Stay" : "Keep editing"}
+            title={activeEditor()?.api.leavePrompt().title ?? ""}
+            description={activeEditor()?.api.leavePrompt().description ?? ""}
+            confirmLabel="Leave"
+            cancelLabel="Stay"
             onConfirm={() => {
               setSelectedId(pendingSelectedId());
               setPendingSelectedId(undefined);

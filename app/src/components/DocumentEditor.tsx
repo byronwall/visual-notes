@@ -12,6 +12,8 @@ import {
 } from "solid-js";
 import { useBeforeLeave, useLocation, useNavigate } from "@solidjs/router";
 import { revealBlock } from "./editor/core/blockLinks";
+import { fileUploadStatuses } from "./editor/files/filePasteState";
+import { imageUploadStatuses } from "./editor/images/imagePasteState";
 import { NOTE_LINK_NAVIGATE_EVENT } from "./editor/extensions/NoteLinkSuggestion";
 import { toaster } from "~/components/ui/toast";
 import { normalizeMarkdownToHtml } from "~/server/lib/markdown";
@@ -44,8 +46,11 @@ export type DocumentEditorApi = {
   insertFiles: (files: File[], at?: { x: number; y: number }) => void;
   canSave: () => boolean;
   saving: () => boolean;
+  /** True while leaving would lose text or an attachment. */
   dirty: () => boolean;
   error: () => string | undefined;
+  /** What to ask before the user leaves a dirty note. */
+  leavePrompt: () => { title: string; description: string };
   focus: () => void;
   /** The live TipTap editor, once mounted. */
   editor: () => Editor | undefined;
@@ -114,6 +119,12 @@ const DocumentEditor: VoidComponent<{
   const [saving, setSaving] = createSignal(false);
   const [error, setError] = createSignal<string | undefined>(undefined);
   const [dirty, setDirty] = createSignal(false);
+  // Uploads live outside the document, so `dirty` cannot see them. A failed one
+  // counts too: its file is only in this editor until Retry works.
+  const [uploads, setUploads] = createSignal<"none" | "uploading" | "failed">(
+    "none",
+  );
+  const atRisk = () => dirty() || uploads() !== "none";
   const [leaveDialogOpen, setLeaveDialogOpen] = createSignal(false);
   const [pendingRetry, setPendingRetry] = createSignal<(() => void) | null>(
     null,
@@ -395,6 +406,7 @@ const DocumentEditor: VoidComponent<{
         pendingRemote = null;
         failedSaves = 0;
         setDirty(false);
+        setUploads("none");
         setError(undefined);
       },
       { defer: true },
@@ -431,6 +443,34 @@ const DocumentEditor: VoidComponent<{
     ed.on("update", handler);
     onCleanup(() => {
       ed.off("update", handler);
+    });
+  });
+
+  createEffect(() => {
+    const ed = editor();
+    if (!ed) return;
+    const read = () => {
+      if (editor() !== ed || ed.isDestroyed) return;
+      const found = [
+        ...fileUploadStatuses(ed.state),
+        ...imageUploadStatuses(ed.state),
+      ];
+      setUploads(
+        found.includes("uploading")
+          ? "uploading"
+          : found.length > 0
+            ? "failed"
+            : "none",
+      );
+    };
+    // TipTap sends `transaction` before `update`. The upload that lands must
+    // make the note dirty before it stops counting as an upload, or the leave
+    // check sees a moment with nothing at risk and drops the attachment.
+    const onTransaction = () => queueMicrotask(read);
+    ed.on("transaction", onTransaction);
+    onCleanup(() => {
+      ed.off("transaction", onTransaction);
+      setUploads("none");
     });
   });
 
@@ -513,10 +553,10 @@ const DocumentEditor: VoidComponent<{
     });
   });
 
-  // Warn on tab close/refresh when dirty
+  // Warn on tab close/refresh when something would be lost
   createEffect(() => {
     const handler = (e: BeforeUnloadEvent) => {
-      if (!dirty()) return;
+      if (!atRisk()) return;
       e.preventDefault();
       e.returnValue = "";
       return "";
@@ -525,9 +565,9 @@ const DocumentEditor: VoidComponent<{
     onCleanup(() => window.removeEventListener("beforeunload", handler));
   });
 
-  // Block client-side route navigation when dirty
+  // Block client-side route navigation when something would be lost
   useBeforeLeave((evt) => {
-    if (!dirty()) return;
+    if (!atRisk()) return;
     if (evt.defaultPrevented) return;
     evt.preventDefault();
     setPendingRetry(() => () => evt.retry(true));
@@ -539,7 +579,8 @@ const DocumentEditor: VoidComponent<{
     if (!editor()) return false;
     // For an existing doc, block save until the doc resource loads.
     if (props.docId) return !!doc.latest;
-    return true;
+    // Creating the note closes this editor, and the upload with it.
+    return uploads() !== "uploading";
   };
 
   const getEditorView = (ed: Editor) =>
@@ -613,6 +654,14 @@ const DocumentEditor: VoidComponent<{
     const ed = editor();
     const d = doc.latest;
     if (!ed) return;
+    if (isNew() && uploads() === "uploading") {
+      toaster.create({
+        title: "A file is still uploading",
+        description: "Create the note when the upload finishes.",
+        type: "info",
+      });
+      return;
+    }
     let shouldRestoreSelection = true;
     const selectionSnapshot = {
       from: ed.state.selection.from,
@@ -647,6 +696,7 @@ const DocumentEditor: VoidComponent<{
         });
         if (!isMounted) return;
         setDirty(false);
+        setUploads("none");
         shouldRestoreSelection = false;
         caretAtEndOfNote = json.id;
         if (props.onCreated) props.onCreated(json.id);
@@ -763,6 +813,35 @@ const DocumentEditor: VoidComponent<{
     }
   }
 
+  const leavePrompt = () => {
+    if (error()) {
+      return {
+        title: "This note didn't save",
+        description: props.autosave
+          ? "Your latest changes aren't saved. If you stay, this note keeps retrying. If you leave now, they will be lost."
+          : "You have unsaved changes. If you leave now, they will be lost.",
+      };
+    }
+    const alsoText = dirty() ? " Your unsaved changes will be lost too." : "";
+    if (uploads() === "uploading") {
+      return {
+        title: "A file is still uploading",
+        description: `If you leave now, it won't be added to this note.${alsoText}`,
+      };
+    }
+    if (uploads() === "failed") {
+      return {
+        title: "An upload failed",
+        description: `If you stay, you can retry it. If you leave now, the file won't be added to this note.${alsoText}`,
+      };
+    }
+    return {
+      title: "Leave without saving?",
+      description:
+        "You have unsaved changes. If you leave now, they will be lost.",
+    };
+  };
+
   if (props.apiRef) {
     props.apiRef({
       save: onSave,
@@ -784,8 +863,9 @@ const DocumentEditor: VoidComponent<{
       },
       canSave,
       saving,
-      dirty,
+      dirty: atRisk,
       error,
+      leavePrompt,
       focus: () => void editor()?.commands.focus(),
     });
   }
@@ -824,10 +904,10 @@ const DocumentEditor: VoidComponent<{
     if (!open) setPendingRetry(null);
   };
 
-  // A save can land while the dialog is open. Nothing is at risk any more,
+  // A save or an upload can land while the dialog is open. Nothing is at risk any more,
   // so finish the navigation the user asked for.
   createEffect(() => {
-    if (!leaveDialogOpen() || dirty()) return;
+    if (!leaveDialogOpen() || atRisk()) return;
     const retry = pendingRetry();
     handleLeaveOpenChange(false);
     retry?.();
@@ -942,12 +1022,8 @@ const DocumentEditor: VoidComponent<{
         <ConfirmDialog
           open
           onOpenChange={handleLeaveOpenChange}
-          title={error() ? "This note didn't save" : "Leave without saving?"}
-          description={
-            error() && props.autosave
-              ? "Your latest changes aren't saved. If you stay, this note keeps retrying. If you leave now, they will be lost."
-              : "You have unsaved changes. If you leave now, they will be lost."
-          }
+          title={leavePrompt().title}
+          description={leavePrompt().description}
           confirmLabel="Leave"
           cancelLabel="Stay"
           onConfirm={handleLeaveConfirm}

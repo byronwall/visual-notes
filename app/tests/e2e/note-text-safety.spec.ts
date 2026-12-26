@@ -255,4 +255,92 @@ test.describe("switching notes", () => {
     await expect(editor).toContainText("First body. first visit");
     await expect(editor).toContainText("second visit");
   });
+
+  /** Drops one file on the note and holds the server's answer to its upload. */
+  const dropHeldFile = async (page: Page, name: string, type: string) => {
+    let answer!: (ok: boolean) => void;
+    const outcome = new Promise<boolean>((resolve) => (answer = resolve));
+    let started!: () => void;
+    const upload = new Promise<void>((resolve) => (started = resolve));
+    await page.route(/\/api\/doc-(files|images)$/, async (route) => {
+      if (route.request().method() !== "POST") return route.continue();
+      started();
+      if (await outcome) return route.continue();
+      return route.fulfill({ status: 400, json: { error: "Refused" } });
+    });
+    const line = page.locator(".ProseMirror p").first();
+    const box = (await line.boundingBox())!;
+    await page.evaluate(
+      async ({ x, y, name, type }) => {
+        const canvas = document.createElement("canvas");
+        canvas.width = canvas.height = 8;
+        const png = await new Promise<Blob>((resolve) =>
+          canvas.toBlob((blob) => resolve(blob!), "image/png"),
+        );
+        const dt = new DataTransfer();
+        const body = type === "image/png" ? png : "%PDF-1.4";
+        dt.items.add(new File([body], name, { type }));
+        const target = document.querySelector(".ProseMirror")!;
+        for (const kind of ["dragenter", "dragover", "drop"]) {
+          target.dispatchEvent(
+            new DragEvent(kind, {
+              dataTransfer: dt,
+              clientX: x,
+              clientY: y,
+              bubbles: true,
+              cancelable: true,
+            }),
+          );
+        }
+      },
+      { x: box.x + 1, y: box.y + box.height / 2, name, type },
+    );
+    await upload;
+    return answer;
+  };
+
+  for (const { name, type, stored } of [
+    {
+      name: "held.pdf",
+      type: "application/pdf",
+      stored: "[data-file-attachment]",
+    },
+    {
+      name: "held.png",
+      type: "image/png",
+      stored: "img[src*='/api/doc-images/']",
+    },
+  ]) {
+    test(`leaving waits for the upload of ${name}`, async ({ page }) => {
+      const { noteId, nextId } = await openPair(page);
+      const editor = page.locator(".ProseMirror");
+      const answer = await dropHeldFile(page, name, type);
+      await follow(page, nextId);
+      await expect(page.getByText("A file is still uploading")).toBeVisible();
+
+      // The upload lands and saves, then the page goes where the user asked.
+      answer(true);
+      await expect(editor).toContainText("Next body.", { timeout: 15_000 });
+      await follow(page, noteId);
+      await expect(editor).toContainText("First body.");
+      await expect(editor.locator(stored)).toHaveCount(1);
+    });
+  }
+
+  test("an upload that fails while the page asks keeps the file", async ({
+    page,
+  }) => {
+    const { nextId } = await openPair(page);
+    const editor = page.locator(".ProseMirror");
+    const answer = await dropHeldFile(page, "bad.pdf", "application/pdf");
+    await follow(page, nextId);
+    await expect(page.getByText("A file is still uploading")).toBeVisible();
+    answer(false);
+    await expect(page.getByText("An upload failed")).toBeVisible();
+    await page.getByRole("button", { name: "Stay" }).click();
+    await expect(editor).toContainText("First body.");
+    await editor.getByRole("button", { name: "Remove" }).click();
+    await follow(page, nextId);
+    await expect(editor).toContainText("Next body.");
+  });
 });
