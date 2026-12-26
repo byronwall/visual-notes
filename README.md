@@ -47,7 +47,7 @@ The app runs at `http://localhost:3000`.
 
 ## API
 
-Notes are created and edited in the app, by in-app AI, and by the ChatGPT MCP connector. Bulk ingest (the old `cli-ingest` tool and its sync endpoints) has been removed.
+Notes are created and edited in the app and by the ChatGPT MCP connector. Bulk ingest (the old `cli-ingest` tool and its sync endpoints) has been removed.
 
 `POST /api/docs` creates one note for a signed-in client (the e2e fixtures use it):
 

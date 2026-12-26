@@ -147,9 +147,8 @@ export const updateDoc = action(
 
 /**
  * Same write as `updateDoc`, for editor autosave. A bare action revalidates
- * every cached query, so each autosave refetched the full note (twice),
- * prompts, and AI models. This one refreshes only what a content save
- * changes: the note's activity, the recent-notes list, and the sidebar's
+ * every cached query, so each autosave refetched the full note (twice) and
+ * more. This one refreshes only what a content save changes: the note's activity, the recent-notes list, and the sidebar's
  * Recent list. It also expires the cached note. An open editor does not
  * subscribe to that entry, so this reads nothing now, and a reopen cannot
  * start from text older than this save.

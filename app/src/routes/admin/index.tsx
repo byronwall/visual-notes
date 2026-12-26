@@ -30,6 +30,13 @@ const ADMIN_SECTIONS = [
     href: "/admin/connections",
     cta: "Open connected apps",
   },
+  {
+    title: "Paid calls",
+    description:
+      "See each paid model call for cleanup, transcription and embeddings.",
+    href: "/admin/paid-calls",
+    cta: "Open paid calls",
+  },
 ] as const;
 
 const AdminIndexRoute = () => {

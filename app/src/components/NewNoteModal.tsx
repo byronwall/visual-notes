@@ -150,7 +150,6 @@ export const NewNoteModal: VoidComponent<NewNoteModalProps> = (props) => {
         <Box w="full" data-new-note-modal-content>
           <DocumentEditor
             showTopBar={false}
-            showAiPromptsBar={false}
             showNewDocTitleField={false}
             preferH1TitleForNewDoc
             placeNewDocPropertiesAfterEditor

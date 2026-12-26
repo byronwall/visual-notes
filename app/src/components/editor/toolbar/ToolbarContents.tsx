@@ -17,7 +17,6 @@ import { Separator } from "../ui/Separator";
 import { normalizeMarkdownToHtml } from "~/server/lib/markdown";
 import { Tooltip } from "~/components/ui/tooltip";
 import * as Menu from "~/components/ui/menu";
-import { AIPromptsMenu } from "../ui/AIPromptsMenu";
 import { Box, HStack } from "styled-system/jsx";
 import {
   ClipboardPasteIcon,
@@ -128,8 +127,6 @@ function Group(props: { children: JSX.Element }) {
 
 export function ToolbarContents(props: {
   editor: Editor;
-  noteId?: string;
-  showAiPromptsMenu?: boolean;
 }) {
   let csvInputRef: HTMLInputElement | undefined;
 
@@ -265,11 +262,6 @@ export function ToolbarContents(props: {
       <Show when={inTable()}>
         <Separator />
         <Group>{renderButtons(tableTools)}</Group>
-      </Show>
-      <Show when={props.showAiPromptsMenu}>
-        <Box ml="auto" flexShrink="0" pl="1">
-          <AIPromptsMenu editor={props.editor} noteId={props.noteId} />
-        </Box>
       </Show>
     </HStack>
   );

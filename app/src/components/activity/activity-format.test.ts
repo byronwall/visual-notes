@@ -112,7 +112,7 @@ describe("describeActivityEvent", () => {
     });
   });
 
-  it("flags failed prompt runs and links the run", () => {
+  it("shows an old prompt run as text with no link", () => {
     const d = describeActivityEvent(
       event({
         eventType: "ai.prompt.run_finished",
@@ -124,7 +124,7 @@ describe("describeActivityEvent", () => {
     expect(d).toMatchObject({
       verb: "Prompt run failed",
       tone: "danger",
-      href: "/ai/runs/run1",
+      href: null,
       detail: "gpt-4o-mini",
     });
   });

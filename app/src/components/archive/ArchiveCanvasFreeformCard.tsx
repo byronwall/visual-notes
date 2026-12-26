@@ -407,7 +407,6 @@ export const ArchiveCanvasFreeformCard = (props: Props) => {
                 initialHTML={props.item.contentHtml || "<p></p>"}
                 onEditor={setEditor}
                 showToolbar={false}
-                showAiPromptsMenu={false}
                 fillHeight
                 minEditorHeight="100%"
                 borderless

@@ -1,13 +1,11 @@
 import type { Editor } from "@tiptap/core";
-import { Show, Suspense, createSignal, onCleanup, onMount } from "solid-js";
+import { Show, createSignal, onCleanup, onMount } from "solid-js";
 import { Portal } from "solid-js/web";
 import { Box } from "styled-system/jsx";
 import { ToolbarContents } from "./ToolbarContents";
 
 type Props = {
   editor: Editor;
-  noteId?: string;
-  showAiPromptsMenu?: boolean;
 };
 
 // Matches Panda's `md` breakpoint (48em): below it the inline toolbar hides.
@@ -86,16 +84,7 @@ export function PhoneKeyboardToolbar(props: Props) {
           on:mousedown={keepEditorFocus}
           on:pointerdown={keepEditorFocus}
         >
-          {/* Own boundary: the AI prompts menu loads a resource, and letting
-              that reach the page's Suspense would swap the note for its
-              skeleton and blur the editor. */}
-          <Suspense>
-            <ToolbarContents
-              editor={props.editor}
-              noteId={props.noteId}
-              showAiPromptsMenu={props.showAiPromptsMenu}
-            />
-          </Suspense>
+          <ToolbarContents editor={props.editor} />
         </Box>
       </Show>
     </Portal>

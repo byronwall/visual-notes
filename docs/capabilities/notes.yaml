@@ -18,8 +18,7 @@ note-editor:
   title: Edit a note in the editor
   promise: >
     Type in a rich editor with a toolbar, slash commands, emoji, code blocks with line numbers, tables
-    and keyboard shortcuts. On a phone the toolbar docks above the keyboard. AI prompts can rewrite a
-    selection and show the result before it lands.
+    and keyboard shortcuts. On a phone the toolbar docks above the keyboard.
   entry: [app/src/components/DocumentEditor.tsx]
   implementation:
     - app/src/components/TiptapEditor.tsx
@@ -30,7 +29,6 @@ note-editor:
     - app/src/components/editor/core/exec.ts
     - app/src/components/editor/core/insertContentOrText.ts
     - app/src/components/editor/core/promptRegistry.ts
-    - app/src/components/editor/core/selection.ts
     - app/src/components/editor/code-block/LineNumberedCodeView.tsx
     - app/src/components/editor/code-block/codeBlockUtils.ts
     - app/src/components/editor/code-block/renderCodeLines.ts
@@ -59,11 +57,7 @@ note-editor:
     - app/src/components/editor/toolbar/ToolbarContents.tsx
     - app/src/components/editor/toolbar/shortcuts.ts
     - app/src/components/editor/toolbar/toolbarConfig.ts
-    - app/src/components/editor/ui/AIPromptsMenu.tsx
-    - app/src/components/editor/ui/AiPromptModal.tsx
     - app/src/components/editor/ui/Separator.tsx
-    - app/src/services/prompts/prompts.actions.ts
-    - app/src/services/prompts/prompts.queries.ts
   tests:
     - app/src/components/editor/core/createEditor.test.ts
     - app/src/components/editor/extensions/slashItems.test.ts

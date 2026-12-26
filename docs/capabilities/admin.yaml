@@ -2,7 +2,7 @@ admin:
   title: Admin tools
   promise: >
     The Admin page runs one-off data migrations with a dry run first and shows their
-    progress, and lists connected agents.
+    progress, lists connected agents, and lists paid model calls.
 
 admin-migrations:
   parent: admin
@@ -19,3 +19,17 @@ admin-migrations:
     - app/src/services/admin/inline-image-migration.types.ts
     - app/src/server/lib/inline-image-migration.ts
   tests: [app/src/server/notes/block-migration.test.ts]
+
+admin-paid-calls:
+  parent: admin
+  title: See what paid calls cost
+  promise: >
+    Every paid model call for cleanup, transcription and embeddings is recorded with its
+    model, its tokens and what started it. The Admin page lists the newest 100.
+  entry: [app/src/routes/admin/paid-calls.tsx]
+  implementation:
+    - app/src/components/admin/PaidCallsTable.tsx
+    - app/src/services/admin/paid-calls.queries.ts
+    - app/src/server/lib/ai.ts
+  tests:
+    - app/src/server/lib/ai.test.ts
