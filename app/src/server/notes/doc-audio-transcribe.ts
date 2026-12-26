@@ -111,7 +111,8 @@ async function transcribeFile(row: DocAudio) {
       }
     }
   } finally {
-    await cleanup();
+    // Leftover temp files must not cost the result or its spend record.
+    await cleanup().catch((err) => console.warn(`${LOG} cleanup failed`, err));
     const sent = done.length - alreadyPaid;
     if (sent) {
       const count =
@@ -290,7 +291,11 @@ async function transcribe(id: string) {
       },
     });
     paidPieces.delete(id);
-    await refreshDocAudioText(done.docId);
+    // The row is done and paid for. A later refresh of the note rebuilds its
+    // text, so a failure here must not mark the recording failed.
+    await refreshDocAudioText(done.docId).catch((err) =>
+      console.error(`${LOG} note text not refreshed %s`, id, err),
+    );
     console.info(
       `${LOG} done %s: %d segments, %d sections, %d tasks in %dms`,
       id,

@@ -1,13 +1,21 @@
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { prisma } from "~/server/db";
-import { recordPaidCall } from "~/server/lib/ai";
+import { callLLM, recordPaidCall } from "~/server/lib/ai";
 import { encodeForTranscription } from "./doc-audio-encode";
 import { audioFileSize } from "./doc-audio-storage";
 import { queueTranscription } from "./doc-audio-transcribe";
 
 vi.mock("~/server/db", () => ({
-  prisma: { docAudio: { findUnique: vi.fn(), updateMany: vi.fn() } },
+  prisma: {
+    docAudio: {
+      findUnique: vi.fn(),
+      updateMany: vi.fn(),
+      update: vi.fn(),
+      findMany: vi.fn(),
+    },
+    doc: { findUnique: vi.fn(), update: vi.fn() },
+  },
 }));
 vi.mock("~/server/lib/ai", () => ({
   callLLM: vi.fn(),
@@ -60,7 +68,7 @@ describe("queueTranscription", () => {
     const file = fileURLToPath(import.meta.url);
     vi.mocked(encodeForTranscription).mockResolvedValue({
       segments: [0, 3600, 7200].map((offset) => ({ file, offset })),
-      cleanup: vi.fn(),
+      cleanup: vi.fn(async () => {}),
     });
     const ok = () =>
       Response.json({ segments: [{ start: 0, end: 1, text: "hi" }] });
@@ -89,5 +97,43 @@ describe("queueTranscription", () => {
     await vi.waitFor(() => expect(failures()).toBe(2));
     expect(summaries()[1]).toBe("long.m4a (1 KB, 2 of 3 pieces)");
     expect(send).toHaveBeenCalledTimes(4);
+  });
+
+  it("keeps a paid transcript when a later step fails", async () => {
+    vi.stubEnv("GROQ_API_KEY", "test");
+    vi.mocked(prisma.docAudio.findUnique).mockResolvedValue({
+      id: "late",
+      docId: "d",
+      fileName: "late.m4a",
+    } as never);
+    vi.mocked(prisma.docAudio.updateMany).mockResolvedValue({ count: 1 });
+    vi.mocked(audioFileSize).mockResolvedValue(1024);
+    vi.mocked(encodeForTranscription).mockResolvedValue({
+      segments: [{ file: fileURLToPath(import.meta.url), offset: 0 }],
+      cleanup: vi.fn().mockRejectedValue(new Error("temp dir is busy")),
+    });
+    vi.stubGlobal("fetch", async () =>
+      Response.json({ segments: [{ start: 0, end: 1, text: "hi" }] }),
+    );
+    vi.mocked(callLLM).mockResolvedValue({
+      output: JSON.stringify({ title: "T", sections: [], tasks: [] }),
+    } as never);
+    vi.mocked(prisma.docAudio.update).mockResolvedValue({
+      docId: "d",
+    } as never);
+    vi.mocked(prisma.docAudio.findMany).mockResolvedValue([]);
+    vi.mocked(prisma.doc.findUnique).mockResolvedValue({ title: "" } as never);
+    vi.mocked(prisma.doc.update).mockRejectedValue(new Error("db is down"));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    queueTranscription("late");
+    await vi.waitFor(() => expect(prisma.doc.update).toHaveBeenCalled());
+    await new Promise((resolve) => setTimeout(resolve));
+
+    expect(recordPaidCall).toHaveBeenCalledTimes(1);
+    expect(prisma.docAudio.update).toHaveBeenCalledTimes(1);
+    // Only the "pending" write at the start; nothing marks the row failed.
+    expect(prisma.docAudio.updateMany).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
   });
 });
