@@ -3,9 +3,12 @@ ai:
   promise: >
     Talk to an AI assistant about your notes and run saved prompts on a note or a selection.
     Every run is recorded so you can see what was sent, what came back and what it cost.
+    An answer that a server restart interrupts ends with an error message, so it never loads without end.
   entry: [app/src/components/ai/LLMSidebarHost.tsx]
   implementation:
     - app/src/server/lib/ai.ts
+    - app/src/server/lib/chat-threads.ts
+    - app/scripts/backfill-search-text.ts
     - app/src/components/ai/LLMSidebar.tsx
     - app/src/components/ai/LLMSidebarBus.ts
     - app/src/components/ModelSelect.tsx
@@ -13,7 +16,10 @@ ai:
     - app/src/services/ai/ai-chat.actions.ts
     - app/src/services/ai/ai-chat.queries.ts
     - app/src/services/ai/ai-models.queries.ts
-  tests: [app/src/server/lib/ai.test.ts, app/tests/e2e/route-hydration-smoke.spec.ts]
+  tests:
+    - app/src/server/lib/ai.test.ts
+    - app/src/server/lib/chat-threads.db.test.ts
+    - app/tests/e2e/route-hydration-smoke.spec.ts
 
 ai-prompts:
   parent: ai
