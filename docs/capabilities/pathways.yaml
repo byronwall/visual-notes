@@ -3,7 +3,7 @@ pathways:
   promise: >
     Turn a goal or a task into a map of options and next steps, at /pathways. Compare
     routes on a graph, pick a way forward, and keep the map as the plan changes.
-  docs: [app/docs/pathways-agent.md]
+  docs: [app/docs/pathways.md]
   entry:
     - app/src/routes/pathways/index.tsx
     - app/src/routes/pathways/[id].tsx
@@ -15,7 +15,6 @@ pathways:
     - app/src/components/pathways/OverviewPanel.tsx
     - app/src/components/pathways/styles.ts
     - app/src/components/pathways/Markdown.tsx
-    - app/src/components/pathways/ActionButton.tsx
     - app/src/services/pathways/pathways.queries.ts
     - app/src/lib/pathways/types.ts
   tests:
@@ -79,6 +78,8 @@ pathway-card-editing:
     - app/src/lib/pathways/graph-ops.ts
     - app/src/components/pathways/ChangeToast.tsx
     - app/src/components/pathways/AutoText.tsx
+    - app/src/components/pathways/ResearchSection.tsx
+    - app/src/services/pathways/pathways.actions.ts
   tests:
     - app/src/lib/pathways/graph-ops.test.ts
 
@@ -90,28 +91,9 @@ pathway-history:
     made at the same moment both survive.
   implementation:
     - app/src/server/pathways/pathway-store.ts
+    - app/src/components/pathways/ActivityPanel.tsx
   tests:
     - app/src/server/pathways/pathway-store.db.test.ts
-
-pathway-agent:
-  parent: pathways
-  title: Ask the map agent
-  promise: >
-    Ask an AI agent to build a first map, extend a card, regenerate the map, update it
-    from what happened, or turn research findings into new cards. It edits the map in
-    place, and you can undo.
-  entry:
-    - app/src/components/pathways/MapAgentMenu.tsx
-  implementation:
-    - app/src/server/pathways/agent.ts
-    - app/src/server/pathways/agent-input.ts
-    - app/src/server/pathways/agent-prompts.ts
-    - app/src/services/pathways/pathways.actions.ts
-    - app/src/components/pathways/ActivityPanel.tsx
-    - app/src/components/pathways/ResearchSection.tsx
-    - app/scripts/pathways-eval.ts
-  tests:
-    - app/src/lib/pathways/graph-ops.test.ts
 
 pathway-split:
   parent: pathways
@@ -147,8 +129,7 @@ pathway-agent-tools:
   title: Agents can read and edit maps
   promise: >
     An outside agent can list and read maps, create one from a task, edit cards, set the
-    plan, report research findings and undo. Edits are saved with undo like the agent in
-    the app.
+    plan, report research findings and undo. Edits are saved with undo like your own.
   entry:
     - app/src/server/mcp/pathways-tools.ts
   tests:

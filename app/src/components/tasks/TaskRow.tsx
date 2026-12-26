@@ -334,7 +334,7 @@ export const TaskRow = (props: Props) => {
           onMapOut={async () => {
             try {
               const p = await startPathwayFromTask(props.task.id);
-              navigate(`/pathways/${p.id}${p.created ? "?draft=1" : ""}`);
+              navigate(`/pathways/${p.id}`);
             } catch (err) {
               console.error("[pathways] map this out failed", err);
               toasts.show({

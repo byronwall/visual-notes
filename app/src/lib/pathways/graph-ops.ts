@@ -10,7 +10,7 @@ import {
 } from "./types";
 
 /**
- * One batch of graph edits, used by the in-app agent and by MCP
+ * One batch of graph edits, used by the page and by MCP
  * `pathways_edit`. New nodes take a `ref` ("n1"); edges, merges, and updates
  * may name a ref or an existing id. Unknown ids are skipped, not errors.
  */

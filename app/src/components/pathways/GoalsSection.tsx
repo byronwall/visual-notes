@@ -1,6 +1,5 @@
 import { createSignal, Index, Show } from "solid-js";
 import { css } from "styled-system/css";
-import { ActionButton } from "./ActionButton";
 import { AutoText } from "./AutoText";
 import { Markdown } from "./Markdown";
 import { usePathway } from "./pathway-state";
@@ -31,7 +30,7 @@ const isLong = (t: string) => t.length > 420 || t.split("\n").length > 9;
 
 /**
  * Goals & vibes: reads as formatted text, and turns into a text field on
- * click or Edit. Answers to the agent's questions stay editable in place.
+ * click or Edit. Answers to an agent's questions stay editable in place.
  */
 export function GoalsSection() {
   const s = usePathway();
@@ -39,7 +38,6 @@ export function GoalsSection() {
   const id = () => s.record().id;
   const [editing, setEditing] = createSignal(false);
   const [all, setAll] = createSignal(false);
-  const run = () => s.runAgent("questions", "root");
 
   return (
     <div class={section}>
@@ -117,12 +115,6 @@ export function GoalsSection() {
           </div>
         )}
       </Index>
-      <ActionButton
-        label={ctx().qa.length ? "Ask me more" : "Ask me about my goals"}
-        what="Adds 3–4 questions about what you want. Every agent action reads your answers."
-        disabled={!!s.busy()}
-        onClick={run}
-      />
     </div>
   );
 }

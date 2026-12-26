@@ -6,7 +6,6 @@ import type {
   NodeStatus,
   PathwayNode,
 } from "~/lib/pathways/types";
-import { ActionButton } from "./ActionButton";
 import { AutoText } from "./AutoText";
 import { EdgeList } from "./EdgeList";
 import { usePathway, type PathwayState } from "./pathway-state";
@@ -97,14 +96,13 @@ export function NodePanel(props: { n: PathwayNode }) {
   );
   // Clicking a reaction puts the cursor in its "why" box. Keys 1–3 do not, so they stay fast.
   const [commentFocus, setCommentFocus] = createSignal(0);
-  const steer = (action: "options" | "forward") => s.runAgent(action, n().id);
   // Saves go to the card the text was typed for, found by the field key "<id>:<field>".
   const nodeOf = (key?: string) =>
     graph().nodes.find((x) => x.id === key?.split(":")[0]);
 
   return (
     <>
-      {/* Most used first: what the card says, your take, then the agent. */}
+      {/* Most used first: what the card says, then your take. */}
       <div class={section}>
         <div class={row}>
           <span class={label} style={{ "margin-top": "0" }}>
@@ -184,7 +182,7 @@ export function NodePanel(props: { n: PathwayNode }) {
             minRows={2}
             value={n().feedback?.comment ?? ""}
             focusTick={commentFocus()}
-            placeholder="Your thoughts on this, in your own words. The agent reads them."
+            placeholder="Your thoughts on this, in your own words. Outside agents read them."
             onSave={(v, k) => {
               const t = nodeOf(k);
               if (t)
@@ -208,42 +206,6 @@ export function NodePanel(props: { n: PathwayNode }) {
           </div>
         </div>
       </Show>
-
-      <div class={section}>
-        <span class={label}>Ask the agent about this card</span>
-        <AutoText
-          key={`${n().id}:steer`}
-          value={s.steer()}
-          delay={0}
-          placeholder="Steer (optional): “2 weeks”, “cheap only”…"
-          onSave={(v) => s.setSteer(v)}
-          onSubmit={(v) => {
-            s.setSteer(v);
-            queueMicrotask(() => steer("options"));
-          }}
-        />
-        <ActionButton
-          primary
-          label="More choices from here"
-          shortcut="⌘↵"
-          what={
-            n().kind === "root"
-              ? "Adds 2–5 answers to the question that are not on the map yet, including ones you may not have thought of."
-              : "Adds 2–5 different choices that could follow from this card, including ones you may not have thought of."
-          }
-          busy={s.busy() === n().id}
-          disabled={!!s.busy()}
-          onClick={() => steer("options")}
-        />
-        <Show when={n().kind !== "root"}>
-          <ActionButton
-            label="What happens next"
-            what="Adds the likely next 1–3 steps if you go this way, and links to cards already on the map where paths meet."
-            disabled={!!s.busy()}
-            onClick={() => steer("forward")}
-          />
-        </Show>
-      </div>
 
       <ResearchSection n={n()} />
 

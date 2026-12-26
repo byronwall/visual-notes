@@ -7,8 +7,7 @@ import { help, label, section } from "./styles";
 
 /**
  * The side panel when no card is selected: your goals, and indexes into the
- * map (where paths meet, important, research). Whole-map agent actions live
- * in the header (MapAgentMenu).
+ * map (where paths meet, important, research).
  */
 export function OverviewPanel() {
   const s = usePathway();

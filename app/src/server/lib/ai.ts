@@ -35,11 +35,6 @@ export async function callLLM(opts: {
   user: string;
   model: string;
   temperature?: number;
-  /** Responses API tools, e.g. [{ type: "web_search" }]. */
-  tools?: unknown[];
-  /** Reasoning effort for reasoning models. */
-  effort?: "low" | "medium" | "high";
-  top_p?: number;
   noteId?: string;
   /** What started the call (see `LlmRequest.trigger`). */
   trigger?: string;
@@ -49,7 +44,6 @@ export async function callLLM(opts: {
   // Reasoning models (GPT-5 and later, o-series) reject sampling parameters.
   const supportsSampling = !/^(gpt-([5-9]|\d{2,})|o\d)/.test(opts.model);
   const temperature = supportsSampling ? opts.temperature ?? 0.2 : undefined;
-  const topP = supportsSampling ? opts.top_p : undefined;
 
   // Create a centralized LLM request log record first (status PARTIAL)
   const req = await prisma.llmRequest.create({
@@ -58,7 +52,6 @@ export async function callLLM(opts: {
       system: opts.system ?? null,
       userPrompt: opts.user,
       temperature: temperature ?? null,
-      topP: topP ?? null,
       status: "PARTIAL",
       noteId: opts.noteId ?? null,
       trigger: opts.trigger ?? null,
@@ -70,9 +63,6 @@ export async function callLLM(opts: {
     // Provide plain string input for maximal compatibility with Responses API
     input: opts.system ? `${opts.system}\n\n${opts.user}` : opts.user,
     temperature,
-    top_p: topP,
-    ...(opts.tools ? { tools: opts.tools } : {}),
-    ...(opts.effort ? { reasoning: { effort: opts.effort } } : {}),
     ...(opts.schema
       ? {
           text: {

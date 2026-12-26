@@ -24,13 +24,7 @@ const toast = css({
   boxShadow: "md",
 });
 const head = css({ display: "flex", alignItems: "center", gap: "2" });
-const summary = css({
-  m: "0",
-  fontSize: "xs",
-  lineHeight: "1.45",
-});
-
-/** What the last agent run (or outside edit) changed, until the next change or ×. */
+/** What an outside edit changed, until the next change or ×. */
 export function ChangeToast() {
   const s = usePathway();
   const counts = () => {
@@ -38,10 +32,7 @@ export function ChangeToast() {
     return [
       c.added.length && `${c.added.length} added`,
       c.joined.length && `${c.joined.length} joined`,
-      c.dropped?.length && `${c.dropped.length} dropped`,
       c.removed.length && `${c.removed.length} merged away`,
-      c.questions && `${c.questions} new questions`,
-      c.planned && `${c.planned} next steps`,
     ]
       .filter(Boolean)
       .join(" · ");
@@ -60,11 +51,8 @@ export function ChangeToast() {
                 fontSize: "sm",
               })}
             >
-              ✦ {c().label}
+              ✦ Changed elsewhere
             </strong>
-            <Show when={c().ms}>
-              <span class={help}>{(c().ms! / 1000).toFixed(1)}s</span>
-            </Show>
             <button class={textButton} onClick={() => s.setView("activity")}>
               Activity
             </button>
@@ -76,9 +64,6 @@ export function ChangeToast() {
               ×
             </button>
           </div>
-          <Show when={c().summary}>
-            <p class={summary}>{c().summary}</p>
-          </Show>
           <p class={help}>
             {counts() || "Nothing on the map changed."}
             <Show when={c().added.length || c().joined.length}>

@@ -1,7 +1,6 @@
 import { createMemo, For, Show } from "solid-js";
 import { css } from "styled-system/css";
 import type { PathwayNode, Source } from "~/lib/pathways/types";
-import { ActionButton } from "./ActionButton";
 import { AutoText } from "./AutoText";
 import { Markdown } from "./Markdown";
 import { EdgeList } from "./EdgeList";
@@ -97,21 +96,8 @@ export function ResearchSection(props: { n: PathwayNode }) {
             if (t?.research && v.trim())
               s.setResearch(t.id, { ...t.research, question: v.trim() });
           }}
-          onSubmit={() => queueMicrotask(() => s.runResearch(id()))}
         />
         <div class={wrap}>
-          <button
-            class={smallButton}
-            disabled={!!s.busy()}
-            onClick={() => s.runResearch(id())}
-            title="OpenAI web search, about 30–60 seconds"
-          >
-            {s.busy() === `research:${id()}`
-              ? "Searching the web…"
-              : r()!.status === "done"
-                ? "Research again"
-                : "Research now"}
-          </button>
           <button
             class={smallButton}
             data-on={String(!!(r()!.status === "queued"))}
@@ -139,14 +125,6 @@ export function ResearchSection(props: { n: PathwayNode }) {
           <Markdown text={r()!.findings!} />
           <SourceLinks list={r()!.sources ?? []} />
           <p class={help}>From {r()!.by ?? "research"}.</p>
-          <ActionButton
-            primary
-            label={built().length ? "Add to map again" : "Add findings to map"}
-            what="Adds steps and options built on these findings, and notes the findings on cards they change. Each new card links back here."
-            busy={s.busy() === `research-map:${id()}`}
-            disabled={!!s.busy()}
-            onClick={() => s.runAgent("fromResearch", id(), "")}
-          />
           <Show when={built().length}>
             <span class={help}>
               On the map · {built().length}{" "}

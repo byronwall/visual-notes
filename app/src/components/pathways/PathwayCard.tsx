@@ -53,8 +53,6 @@ export function PathwayCard(props: {
           data-fresh={String(!!fresh())}
           data-busy={
             s.busy() === n().id ||
-            s.busy() === `research:${n().id}` ||
-            s.busy() === `research-map:${n().id}` ||
             undefined
           }
           data-link-source={String(!!(s.linkFrom() === n().id))}

@@ -1,7 +1,6 @@
 import { createMemo, createSignal, For, Show } from "solid-js";
 import { css } from "styled-system/css";
 import type { PlanTask } from "~/lib/pathways/types";
-import { ActionButton } from "./ActionButton";
 import { AutoText } from "./AutoText";
 import { ExportPicker } from "./ExportPicker";
 import { usePathway } from "./pathway-state";
@@ -15,7 +14,6 @@ const col = css({
   gap: "2.5",
 });
 const lede = css({ m: "0", fontSize: "sm", lineHeight: "1.45" });
-const actions = css({ display: "flex", flexDirection: "column" });
 const listHead = css({
   display: "flex",
   alignItems: "center",
@@ -70,15 +68,15 @@ const titleText = css({
 const meta = css({ fontSize: "xs", color: "fg.muted" });
 
 /**
- * The "go do these" view: the agent's curated next actions as a checklist.
- * Check them off, say what happened, export the ones worth tracking to a
- * task list, then update the map from the results.
+ * The "go do these" view: an agent's curated next actions as a checklist.
+ * Check them off, say what happened, and export the ones worth tracking to a
+ * task list.
  */
 export function NextSteps() {
   const s = usePathway();
   const plan = () => s.record().plan;
-  // Tasks stay in place when checked off; they leave this list only once
-  // "Update map from what happened" has taken in their results.
+  // Tasks stay in place when checked off; an absorbed one (its result is on
+  // the map) moves to the earlier list.
   const current = createMemo(
     () => plan()?.tasks.filter((t) => !t.absorbed) ?? [],
   );
@@ -110,9 +108,8 @@ export function NextSteps() {
           when={plan()}
           fallback={
             <p class={lede}>
-              The map is for exploring. This list is for doing: the agent picks
-              the few actions most worth doing now from your goals, likes,
-              notes, and where paths meet.
+              The map is for exploring. This list is for doing: ask an outside
+              agent (Claude or ChatGPT) to set next steps for this map.
             </p>
           }
         >
@@ -131,35 +128,6 @@ export function NextSteps() {
             </>
           )}
         </Show>
-      </div>
-
-      <AutoText
-        key="plan:steer"
-        value={s.steer()}
-        delay={0}
-        placeholder="Steer the plan (optional): “from home”, “2 hours”…"
-        onSave={(v) => s.setSteer(v)}
-      />
-      <div class={actions}>
-        <ActionButton
-          primary={!fresh().length}
-          label={plan() ? "Plan again" : "Plan next steps"}
-          what="Picks the 3–7 best actions to do now. Finished tasks stay as history."
-          busy={s.busy() === "map"}
-          disabled={!!s.busy()}
-          onClick={() => s.runAgent("plan", "root")}
-        />
-        <ActionButton
-          primary={fresh().length > 0}
-          label="Update map from what happened"
-          what={
-            fresh().length
-              ? `Reads ${fresh().length} finished ${fresh().length === 1 ? "task" : "tasks"} and updates the map: chosen paths, ruled-out paths, new facts.`
-              : "Check off tasks and say what happened first."
-          }
-          disabled={!!s.busy() || !fresh().length}
-          onClick={() => s.runAgent("absorb", "root")}
-        />
       </div>
 
       <Show when={current().length}>
@@ -316,7 +284,7 @@ function TaskRow(props: { id: string; n?: number }) {
           value={t().result}
           placeholder={
             done()
-              ? "What happened? Replies, facts, surprises. The map update reads this."
+              ? "What happened? Replies, facts, surprises. Agents read this."
               : "What happened? Write it here once you do it."
           }
           onSave={(v, k) =>

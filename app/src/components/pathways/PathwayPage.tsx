@@ -10,7 +10,6 @@ import {
 import { css } from "styled-system/css";
 import type { PathwayView as PathwayRecord } from "~/server/pathways/pathway-tasks";
 import { ChangeToast } from "./ChangeToast";
-import { MapAgentMenu } from "./MapAgentMenu";
 import { PathwayGraph } from "./PathwayGraph";
 import { PathwayPanel } from "./PathwayPanel";
 import { createPathwayState, PathwayStateContext } from "./pathway-state";
@@ -75,10 +74,7 @@ export function PathwayPage(props: { record: PathwayRecord }) {
   // The map measures text on a canvas and routes edges in a Web Worker, so it
   // renders after hydration; the server sends the panel and an empty map area.
   const [mounted, setMounted] = createSignal(false);
-  onMount(() => {
-    setMounted(true);
-    s.draftOnOpen();
-  });
+  onMount(() => setMounted(true));
 
   onMount(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -135,7 +131,6 @@ export function PathwayPage(props: { record: PathwayRecord }) {
               Click the card this leads to · Esc to cancel
             </span>
           </Show>
-          <MapAgentMenu />
           <button
             class={smallButton}
             onClick={() => s.undo()}
