@@ -258,7 +258,7 @@ export async function getNotes(
     await Promise.all(
       rows.map(async (row) => {
         const ids = taskRefIds(contentById.get(row.id)?.content ?? []);
-        return [row.id, ids.length ? await noteTasks(ids) : []] as const;
+        return [row.id, ids.length ? await noteTasks(ctx, ids) : []] as const;
       }),
     ),
   );

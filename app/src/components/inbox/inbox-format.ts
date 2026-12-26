@@ -1,3 +1,4 @@
+import { taskPath } from "~/services/tasks/tasks.types";
 import type { InboxPlace, NeedsYouReason } from "~/lib/annotations/inbox-types";
 
 export const REASON_LABEL: Record<NeedsYouReason, string> = {
@@ -10,7 +11,7 @@ export const REASON_LABEL: Record<NeedsYouReason, string> = {
 
 export const placeHref = (place: InboxPlace) =>
   place.kind === "task"
-    ? "/tasks"
+    ? taskPath(place.taskId)
     : `/docs/${place.docId}${place.blockId ? `#b-${place.blockId}` : ""}`;
 
 /** "5m", "3h", "2d" before `nowMs`; dates past a week. */

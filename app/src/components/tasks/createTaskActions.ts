@@ -694,6 +694,7 @@ export const createTaskActions = (
     select,
     patchTask,
     runUpdateTask,
+    runDeleteTask,
     runMoveTask,
     activeTaskId,
     draggingTaskId,

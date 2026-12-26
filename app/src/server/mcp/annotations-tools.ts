@@ -20,6 +20,7 @@ import {
   agentContext,
   appLink,
   noteAppUrl,
+  taskAppUrl,
   noteIdArg,
   parseSince,
 } from "./shared";
@@ -55,7 +56,7 @@ export function registerAnnotationTools(tools: ToolRegistrar): void {
         since: parseSince(args.since, "since") ?? undefined,
         links: {
           note: (id) => noteAppUrl(ctx, id),
-          tasks: () => appLink(ctx, "/tasks"),
+          tasks: (id) => taskAppUrl(ctx, id),
           research: (slug) => appLink(ctx, `/research/${slug}`),
         },
       }),

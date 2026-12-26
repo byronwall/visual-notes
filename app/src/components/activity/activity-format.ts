@@ -1,3 +1,4 @@
+import { taskPath } from "~/services/tasks/tasks.types";
 import type { ActionEventItem } from "~/services/activity/activity.types";
 
 export type ActivityDomain =
@@ -125,7 +126,9 @@ const describeTask = (
       str(payload, "title") ??
       str(payload, "description") ??
       str(payload, "name"),
-    docHref: "/tasks",
+    docHref: event.entityType === "task" && event.entityId
+      ? taskPath(event.entityId)
+      : "/tasks",
   };
   const list = str(payload, "list");
   switch (event.eventType) {

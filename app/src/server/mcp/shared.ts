@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { taskPath } from "~/services/tasks/tasks.types";
 import { prisma } from "~/server/db";
 
 // What every connector tool family shares: the caller, refusals, how a note
@@ -55,6 +56,9 @@ export const agentContext = (ctx: ConnectorContext) => ({
 
 export const appLink = (ctx: ConnectorContext, path: string) =>
   `${ctx.origin}${path}`;
+
+export const taskAppUrl = (ctx: ConnectorContext, id: string) =>
+  appLink(ctx, taskPath(id));
 
 export const noteAppUrl = (ctx: ConnectorContext, id: string) =>
   appLink(ctx, `/docs/${id}`);

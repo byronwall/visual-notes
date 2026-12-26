@@ -3,7 +3,7 @@ import { searchArchivedPages } from "~/server/archive/archive-store";
 import { queryTasks } from "~/server/tasks/task-store";
 import { listPeople } from "~/server/people/person-store";
 import { archivePageUrl } from "./archive-tools";
-import { appLink, noteRef, type ConnectorContext } from "./shared";
+import { appLink, noteRef, taskAppUrl, type ConnectorContext } from "./shared";
 
 // The other kinds `search` can include beside notes, each matched by plain
 // words (case-insensitive) and returned as its own labeled group.
@@ -68,6 +68,7 @@ async function searchTasks(ctx: ConnectorContext, text: string, limit: number) {
   const rows = await queryTasks({ text, limit });
   return rows.map((task) => ({
     id: task.id,
+    appUrl: taskAppUrl(ctx, task.id),
     title: task.title,
     status: task.status,
     labels: task.tags,

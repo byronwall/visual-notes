@@ -17,6 +17,7 @@ import {
 import {
   agentContext,
   appLink,
+  taskAppUrl,
   ConnectorError,
   type ConnectorContext,
 } from "./shared";
@@ -175,6 +176,16 @@ const nodeView = (graph: PathwayGraph) =>
     ...(n.fromResearch ? { fromResearch: n.fromResearch } : {}),
   }));
 
+// A plan step has its own id. Only exported steps have a Tasks page.
+function planView(ctx: ConnectorContext, plan: store.PathwayRecord["plan"]) {
+  return plan && {
+    ...plan,
+    tasks: plan.tasks.map((step) =>
+      step.taskId ? { ...step, appUrl: taskAppUrl(ctx, step.taskId) } : step,
+    ),
+  };
+}
+
 function mapView(ctx: ConnectorContext, p: store.PathwayRecord) {
   const titles = new Map(p.graph.nodes.map((n) => [n.id, n.title]));
   return {
@@ -196,8 +207,9 @@ function mapView(ctx: ConnectorContext, p: store.PathwayRecord) {
         question: n.research!.question,
         status: n.research!.status,
       })),
-    nextSteps: p.plan,
+    nextSteps: planView(ctx, p.plan),
     sourceTaskId: p.sourceTaskId,
+    sourceTaskAppUrl: p.sourceTaskId ? taskAppUrl(ctx, p.sourceTaskId) : null,
     sourceNoteId: p.sourceDocId,
     updatedAt: p.updatedAt.toISOString(),
   };
@@ -530,7 +542,7 @@ export function registerPathwayTools(tools: ToolRegistrar): void {
         updates: updates?.length ?? 0,
       });
       return {
-        nextSteps: (await withLinkedStatus(record)).plan,
+        nextSteps: planView(ctx, (await withLinkedStatus(record)).plan),
         appUrl: appLink(ctx, `/pathways/${id}?view=next`),
       };
     },
