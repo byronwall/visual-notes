@@ -16,8 +16,8 @@ const docSelect = {
 
 type DocRow = Prisma.DocGetPayload<{ select: typeof docSelect }>;
 
-/** One query word, with its singular when the word looks like a plural. */
-type Word = { term: string; singular?: string };
+/** One query word, with its possible singulars when it looks like a plural. */
+type Word = { term: string; singulars: string[] };
 
 /** These end in `s` but are not the plural of the word left without it. */
 const NOT_PLURAL = new Set(["news", "series", "species", "goods", "means"]);
@@ -120,7 +120,7 @@ export const searchDocs = query(
     if (typedTerms.some((t) => partsOf(t).length > 1)) {
       others.push(partsMatch(typedTerms));
     }
-    if (words.some((word) => word.singular)) {
+    if (words.some((word) => word.singulars.length)) {
       others.push(eitherFormMatch(words));
     }
     for (const match of others) {
@@ -391,12 +391,25 @@ function tokenizeQuery(termLower: string): Word[] {
     // `canvas`, `status`, `analysis` and `class` end in `s` but are singular.
     const plural =
       term.length >= 4 && /[^aisu]s$/.test(term) && !NOT_PLURAL.has(term);
-    return plural ? { term, singular: term.slice(0, -1) } : { term };
+    return { term, singulars: plural ? singularsOf(term) : [] };
   });
 }
 
-function formsOf({ term, singular }: Word): string[] {
-  return singular ? [term, singular] : [term];
+/**
+ * The ending alone cannot tell `stories` from `movies`, or `boxes` from
+ * `caches`, so keep both readings. The wrong one is not a word, and a singular
+ * counts only as a whole word.
+ */
+function singularsOf(plural: string): string[] {
+  const singulars = [plural.slice(0, -1)];
+  if (plural.length >= 5 && plural.endsWith("ies"))
+    singulars.push(`${plural.slice(0, -3)}y`);
+  else if (/(ss|sh|ch|x)es$/.test(plural)) singulars.push(plural.slice(0, -2));
+  return singulars;
+}
+
+function formsOf({ term, singulars }: Word): string[] {
+  return [term, ...singulars];
 }
 
 function scoreTitleAndPath(input: {
@@ -509,13 +522,13 @@ function collectWordHits(fields: string[], words: Word[]) {
     const normalized = normalizeForContains(text);
     // Tokens keep their `-`, `_` and `.`; compare them in the text's form.
     const literal = text.toLowerCase();
-    words.forEach(({ term, singular }, index) => {
+    words.forEach(({ term, singulars }, index) => {
       // A token of separators only (`--`) normalizes to nothing: match it as typed.
       const needle = normalizeForContains(term);
       if (needle ? normalized.includes(needle) : literal.includes(term)) {
         wordHits.add(index);
         typedHits.add(index);
-      } else if (singular && includesWord(normalized, singular)) {
+      } else if (singulars.some((word) => includesWord(normalized, word))) {
         wordHits.add(index);
       }
     });

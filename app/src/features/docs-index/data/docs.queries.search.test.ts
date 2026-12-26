@@ -393,6 +393,15 @@ describe("searchDocs database candidates", () => {
     expect(await found("class notes", "Class note", "Clas notes")).toEqual([
       "Class note",
     ]);
+    for (const [q, title] of [
+      ["stories", "Story"],
+      ["movies", "Movie"],
+      ["classes", "Class"],
+      ["boxes", "Box"],
+      ["caches", "Cache"],
+    ]) {
+      expect(await found(q, title)).toEqual([title]);
+    }
   });
 
   it("does not read news, series, status or canvas as plurals of other words", async () => {
