@@ -34,6 +34,17 @@ describe.skipIf(!enabled)("closeOrphanedThreads (database)", () => {
       data: { userId, noteId: "n", title: "t", status: "LOADING" },
     });
 
+    const answered = await prisma().chatThread.create({
+      data: {
+        userId,
+        noteId: "n",
+        title: "t",
+        status: "LOADING",
+        messages: { create: { role: "assistant", contentHtml: "<p>ok</p>" } },
+      },
+      include: { messages: true },
+    });
+
     await closeOrphanedThreads();
     await closeOrphanedThreads();
 
@@ -43,5 +54,11 @@ describe.skipIf(!enabled)("closeOrphanedThreads (database)", () => {
     });
     expect(thread.status).toBe("DONE");
     expect(thread.messages.map((m) => m.role)).toEqual(["assistant"]);
+    const kept = await prisma().chatThread.findUniqueOrThrow({
+      where: { id: answered.id },
+      include: { messages: true },
+    });
+    expect(kept.status).toBe("DONE");
+    expect(kept.messages).toEqual(answered.messages);
   });
 });
