@@ -1,7 +1,7 @@
 import { defineKeyframes } from "@pandacss/dev";
 
 export const keyframes = defineKeyframes({
-  // A pathway card the agent is working on.
+  // A pathway card being split into a new map.
   pathwayBusy: {
     from: { transform: "translateX(-100%)" },
     to: { transform: "translateX(260%)" },

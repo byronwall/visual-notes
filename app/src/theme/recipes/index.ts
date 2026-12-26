@@ -7,7 +7,6 @@ import { switchRecipe } from "./switch";
 import { skeleton } from "./skeleton";
 import { select } from "./select";
 import { segmentGroup } from "./segment-group";
-import { scrollArea } from "./scroll-area";
 import { popover } from "./popover";
 import { menu } from "./menu";
 import { link } from "./link";
@@ -23,7 +22,6 @@ import { drawer } from "./drawer";
 import { dialog } from "./dialog";
 import { collapsible } from "./collapsible";
 import { checkbox } from "./checkbox";
-import { card } from "./card";
 import { badge } from "./badge";
 import { spinner } from "./spinner";
 import { absoluteCenter } from "./absolute-center";
@@ -33,7 +31,6 @@ export const recipes = {
   absoluteCenter,
   spinner,
   badge,
-  card,
   checkbox,
   collapsible,
   dialog,
@@ -49,7 +46,6 @@ export const recipes = {
   link,
   menu,
   popover,
-  scrollArea,
   segmentGroup,
   select,
   skeleton,
