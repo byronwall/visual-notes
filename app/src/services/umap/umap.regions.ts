@@ -1,5 +1,4 @@
 import { Prisma } from "@prisma/client";
-import { callLLM } from "~/server/lib/ai";
 import { prisma } from "~/server/db";
 import type {
   UmapIslandItem,
@@ -12,8 +11,6 @@ import { matchRegionsToPrevious } from "~/services/umap/umap.region-matching";
 
 const MAX_GROUPS = 50;
 const REGION_SAMPLE_COUNT = 5;
-const MIN_REGION_LABEL_SAMPLES = 2;
-const LLM_MODEL = "gpt-4o-mini";
 const MIN_CLUSTER_SIZE = 12;
 
 export type RegionPointRow = {
@@ -29,13 +26,6 @@ type Point2D = { x: number; y: number };
 type ClusterAssignment = {
   centroid: Point2D;
   rows: RegionPointRow[];
-};
-
-type LabelPayload = {
-  id: string;
-  title: string;
-  summary: string;
-  confidence?: number;
 };
 
 export async function regenerateUmapRegions(
@@ -65,7 +55,7 @@ export async function regenerateUmapRegions(
   }
 
   // Re-clustering the same run matches its own last snapshot so ids hold.
-  const snapshot = await buildUmapRegionsSnapshot(
+  const snapshot = buildUmapRegionsSnapshot(
     rows,
     runId,
     parseUmapRegionsSnapshot(run?.regionsJson)
@@ -115,15 +105,15 @@ async function loadRegionPoints(
 }
 
 /**
- * Clusters points into named regions. Regions inherit ids (and, when they
- * barely changed, titles) from `previous`, so only new or reshaped regions
- * are sent for LLM labels. Writes nothing.
+ * Clusters points into regions, titled from their notes' most common top-level
+ * path. Regions inherit ids (and, when they barely changed, titles) from
+ * `previous`. Writes nothing.
  */
-export async function buildUmapRegionsSnapshot(
+export function buildUmapRegionsSnapshot(
   points: RegionPointRow[],
   seed: string,
   previous: UmapRegionsSnapshot | null
-): Promise<UmapRegionsSnapshot> {
+): UmapRegionsSnapshot {
   const clusterCount = chooseClusterCount(points.length);
   const mapDiagonal = computeBoundsDiagonal(computeBounds(points));
   const maxDocsPerRegion = chooseMaxDocsPerRegion(points.length);
@@ -144,64 +134,18 @@ export async function buildUmapRegionsSnapshot(
       .filter((cluster) => cluster.rows.length > 0)
       .map((cluster, index) => buildRegion(cluster, index))
   );
-  const unlabeledRegions = matched.regions;
   console.info(
-    `[umap.regions] clustered run=${seed} groups=${unlabeledRegions.length} keptTitles=${matched.keptTitleIds.size} redirects=${Object.keys(matched.redirects).length}`
+    `[umap.regions] clustered run=${seed} groups=${matched.regions.length} redirects=${Object.keys(matched.redirects).length}`
   );
 
-  const regionLabels = await labelRegions(
-    unlabeledRegions.filter((region) => !matched.keptTitleIds.has(region.id))
-  ).catch((error) => {
-    console.warn(`[umap.regions] region labeling failed run=${seed}`, error);
-    return new Map<string, LabelPayload>();
-  });
-  console.info(
-    `[umap.regions] region labels run=${seed} labeled=${regionLabels.size}/${unlabeledRegions.length}`
-  );
-
-  const labeledRegions = unlabeledRegions.map((region) => {
-    const label = regionLabels.get(region.id);
-    return label
-      ? {
-          ...region,
-          title: label.title,
-          summary: label.summary,
-          confidence: label.confidence ?? 0,
-        }
-      : region;
-  });
-
-  const regions = labeledRegions
-    .sort(
-      (a, b) =>
-        (b.confidence ?? 0) - (a.confidence ?? 0) || b.docCount - a.docCount
-    )
+  const regions = matched.regions
+    .sort((a, b) => b.docCount - a.docCount)
     .slice(0, MAX_GROUPS);
 
-  const unlabeledIslands = buildIslands(regions);
+  const islands = buildIslands(regions);
   console.info(
-    `[umap.regions] islands built run=${seed} islands=${unlabeledIslands.length}`
+    `[umap.regions] islands built run=${seed} islands=${islands.length}`
   );
-  const islandLabels = await labelIslands(unlabeledIslands, regions).catch(
-    (error) => {
-      console.warn(`[umap.regions] island labeling failed run=${seed}`, error);
-      return new Map<string, LabelPayload>();
-    }
-  );
-  console.info(
-    `[umap.regions] island labels run=${seed} labeled=${islandLabels.size}/${unlabeledIslands.length}`
-  );
-
-  const islands = unlabeledIslands.map((island) => {
-    const label = islandLabels.get(island.id);
-    return label
-      ? {
-          ...island,
-          title: label.title,
-          summary: label.summary,
-        }
-      : island;
-  });
 
   const islandByRegionId = new Map<string, string>();
   for (const island of islands) {
@@ -209,7 +153,7 @@ export async function buildUmapRegionsSnapshot(
       islandByRegionId.set(regionId, island.id);
   }
 
-  const snapshot: UmapRegionsSnapshot = {
+  return {
     version: 1,
     generatedAt: new Date().toISOString(),
     maxGroups: MAX_GROUPS,
@@ -221,8 +165,6 @@ export async function buildUmapRegionsSnapshot(
     islands,
     redirects: matched.redirects,
   };
-
-  return snapshot;
 }
 
 export function parseUmapRegionsSnapshot(
@@ -434,119 +376,6 @@ function buildIslands(regions: UmapRegionItem[]): UmapIslandItem[] {
   }
 
   return islands;
-}
-
-async function labelRegions(regions: UmapRegionItem[]) {
-  const targets = regions.filter(
-    (region) => region.sampleDocs.length >= MIN_REGION_LABEL_SAMPLES
-  );
-  if (!targets.length) {
-    console.info("[umap.regions] skip region labels reason=no-sample-targets");
-    return new Map<string, LabelPayload>();
-  }
-  if (!process.env.OPENAI_API_KEY) {
-    console.info("[umap.regions] skip region labels reason=missing-openai-key");
-    return new Map<string, LabelPayload>();
-  }
-  console.info(
-    `[umap.regions] request region labels groups=${targets.length} model=${LLM_MODEL}`
-  );
-
-  const payload = targets.map((region) => ({
-    id: region.id,
-    docCount: region.docCount,
-    samples: region.sampleDocs.map((sample) => ({
-      title: sample.title,
-      path: sample.path || "",
-      excerpt: sample.excerpt,
-    })),
-  }));
-
-  const response = await callLLM({
-    model: LLM_MODEL,
-    temperature: 1,
-    user: [
-      "You are naming clusters in a note map.",
-      "Return JSON only as an array.",
-      'Each item must be {"id": string, "title": string, "summary": string, "confidence": number}.',
-      "Titles should be 2-6 words and concrete.",
-      "Summaries should be one short paragraph describing the common content in the cluster.",
-      "Confidence is an integer 0-100 indicating how tight, cohesive, and clearly related the items in the cluster appear.",
-      "Do not mention coordinates, clustering, or samples.",
-      JSON.stringify(payload),
-    ].join("\n\n"),
-  });
-
-  return parseLabels(response.output);
-}
-
-async function labelIslands(
-  islands: UmapIslandItem[],
-  regions: UmapRegionItem[]
-) {
-  if (!islands.length) {
-    console.info("[umap.regions] skip island labels reason=no-islands");
-    return new Map<string, LabelPayload>();
-  }
-  if (!process.env.OPENAI_API_KEY) {
-    console.info("[umap.regions] skip island labels reason=missing-openai-key");
-    return new Map<string, LabelPayload>();
-  }
-  console.info(
-    `[umap.regions] request island labels islands=${islands.length} model=${LLM_MODEL}`
-  );
-
-  const payload = islands.map((island) => {
-    const members = island.regionIds
-      .map((regionId) => regions.find((region) => region.id === regionId))
-      .filter((region): region is UmapRegionItem => Boolean(region));
-    return {
-      id: island.id,
-      docCount: island.docCount,
-      groups: members.map((region) => ({
-        title: region.title,
-        summary: region.summary,
-        docCount: region.docCount,
-      })),
-    };
-  });
-
-  const response = await callLLM({
-    model: LLM_MODEL,
-    temperature: 1,
-    user: [
-      "You are naming higher-level islands in a note map.",
-      "Return JSON only as an array.",
-      'Each item must be {"id": string, "title": string, "summary": string}.',
-      "Titles should read like topic areas, not geographic names.",
-      "Summaries should describe the broader theme connecting the listed groups.",
-      JSON.stringify(payload),
-    ].join("\n\n"),
-  });
-
-  return parseLabels(response.output);
-}
-
-function parseLabels(output: string | undefined) {
-  const map = new Map<string, LabelPayload>();
-  if (!output) return map;
-  const match = output.match(/\[[\s\S]*\]/);
-  if (!match) return map;
-  try {
-    const parsed = JSON.parse(match[0]) as Array<Partial<LabelPayload>>;
-    for (const item of parsed) {
-      const id = String(item.id || "").trim();
-      const title = String(item.title || "").trim();
-      const summary = String(item.summary || "").trim();
-      const confidence =
-        typeof item.confidence === "number" ? item.confidence : 0;
-      if (!id || !title || !summary) continue;
-      map.set(id, { id, title, summary, confidence });
-    }
-  } catch (error) {
-    console.warn("[umap.regions] failed to parse labels", error);
-  }
-  return map;
 }
 
 function buildSampleDocs(
