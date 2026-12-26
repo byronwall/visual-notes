@@ -82,6 +82,7 @@ enum ArchivedCanvasNodeKind {
   image
 }
 
+// Unused since in-app prompts were removed. Rows stay until Byron decides.
 /// Single prompt per task (e.g., "chapter_summary") with default model/params
 model Prompt {
   id              String          @id @default(cuid())
@@ -97,6 +98,7 @@ model Prompt {
   updatedAt       DateTime        @updatedAt
 }
 
+// Unused since in-app prompts were removed. Rows stay until Byron decides.
 /// Immutable template version; may override model params for rare A/B
 model PromptVersion {
   id            String   @id @default(cuid())
@@ -117,6 +119,7 @@ model PromptVersion {
   @@index([promptId, createdAt])
 }
 
+// Unused since in-app prompts were removed. Rows stay until Byron decides.
 /// Run log for prompt generations
 model PromptRun {
   id              String          @id @default(cuid())
@@ -141,6 +144,7 @@ model PromptRun {
   @@index([promptVersionId, createdAt])
 }
 
+// Unused since in-app prompts were removed. Rows stay until Byron decides.
 model HumanFeedback {
   id          String    @id @default(cuid())
   promptRunId String
@@ -786,6 +790,7 @@ enum ChatMessageRole {
   assistant
 }
 
+// Unused since the in-app chat was removed. Rows stay until Byron decides.
 model ChatThread {
   id            String           @id @default(cuid())
   userId        String
@@ -803,6 +808,7 @@ model ChatThread {
   @@index([noteId, lastMessageAt])
 }
 
+// Unused since the in-app chat was removed. Rows stay until Byron decides.
 model ChatMessage {
   id          String          @id @default(cuid())
   threadId    String

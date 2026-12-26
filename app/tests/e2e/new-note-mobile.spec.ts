@@ -64,9 +64,8 @@ test.describe("note page on a phone", () => {
     });
   });
 
-  // Mounting the docked toolbar used to suspend the page (its AI menu reads
-  // a resource), which swapped the note for its skeleton and blurred the
-  // editor the moment it gained focus.
+  // Mounting the docked toolbar must not suspend the page: that swaps the note
+  // for its skeleton and blurs the editor the moment it gains focus.
   test("editing docks the toolbar and keeps focus", async ({ page }) => {
     const pageErrors = collectPageErrors(page);
     await page.goto(`/docs/${noteId}`);

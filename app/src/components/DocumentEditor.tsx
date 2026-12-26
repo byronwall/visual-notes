@@ -91,7 +91,6 @@ const DocumentEditor: VoidComponent<{
   onSaved?: (result: { id: string; updatedAt: string }) => void;
   apiRef?: (api: DocumentEditorApi) => void;
   showTopBar?: boolean;
-  showAiPromptsBar?: boolean;
   showTitleInTopBar?: boolean;
   showSaveButtonInTopBar?: boolean;
   showNewDocTitleField?: boolean;
@@ -873,7 +872,6 @@ const DocumentEditor: VoidComponent<{
   }
 
   const shouldShowTopBar = () => props.showTopBar !== false;
-  const shouldShowAiPromptsBar = () => props.showAiPromptsBar !== false;
   const shouldShowTitleInTopBar = () => props.showTitleInTopBar !== false;
   const shouldShowSaveButtonInTopBar = () =>
     props.showSaveButtonInTopBar !== false;
@@ -999,7 +997,6 @@ const DocumentEditor: VoidComponent<{
               initialContent={initialContent()}
               onEditor={(ed) => setEditor(ed)}
               noteId={props.docId || doc.latest?.id}
-              showAiPromptsMenu={shouldShowAiPromptsBar()}
               minEditorHeight={props.minEditorHeight}
               borderless={props.borderless}
               phoneToolbar={props.phoneToolbar}

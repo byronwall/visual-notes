@@ -1,8 +1,6 @@
 import { z } from "zod";
 import { applyOps, newNodeId, type GraphOps } from "~/lib/pathways/graph-ops";
 import type { PathwayContext } from "~/lib/pathways/types";
-import { runPathwayAgent, runPathwayResearch } from "~/server/pathways/agent";
-import type { PathwayAgentAction } from "~/server/pathways/agent-prompts";
 import * as store from "~/server/pathways/pathway-store";
 import {
   exportPlanTasks,
@@ -157,48 +155,6 @@ export async function undoPathwayFn(pathwayId: string) {
   "use server";
   const r = await undoWithTasks(id.parse(pathwayId));
   return r ? withLinkedStatus(r.record) : null;
-}
-
-const actions = [
-  "start",
-  "options",
-  "forward",
-  "converge",
-  "questions",
-  "improve",
-  "regenerate",
-  "plan",
-  "absorb",
-  "fromResearch",
-] as const;
-
-export async function runPathwayAgentFn(input: {
-  id: string;
-  action: PathwayAgentAction;
-  nodeId: string;
-  hint: string;
-}) {
-  "use server";
-  const p = z
-    .object({
-      id,
-      action: z.enum(actions),
-      nodeId: z.string().max(64),
-      hint: z.string().max(4000),
-    })
-    .parse(input);
-  const run = await runPathwayAgent(p.id, p.action, p.nodeId || "root", p.hint);
-  return { ...run, record: await withLinkedStatus(run.record) };
-}
-
-export async function runPathwayResearchFn(input: {
-  id: string;
-  nodeId: string;
-}) {
-  "use server";
-  return withLinkedStatus(
-    await runPathwayResearch(id.parse(input.id), id.parse(input.nodeId)),
-  );
 }
 
 /** Check off, skip, or write what happened on one Next steps entry. */

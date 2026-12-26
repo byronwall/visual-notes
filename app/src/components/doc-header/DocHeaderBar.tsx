@@ -107,7 +107,7 @@ export const DocHeaderBar: VoidComponent<{
         onExploreAsPathway={async () => {
           try {
             const p = await startPathwayFromNote(props.doc.id);
-            navigate(`/pathways/${p.id}${p.created ? "?draft=1" : ""}`);
+            navigate(`/pathways/${p.id}`);
           } catch (err) {
             console.error("[pathways] explore as pathway failed", err);
             toaster.create({

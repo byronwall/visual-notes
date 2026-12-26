@@ -1,5 +1,5 @@
 // JSON shapes stored on a Pathway row (see prisma/schema.prisma). Shared by
-// the page, the in-app agent, and the MCP tools.
+// the page and the MCP tools.
 
 export type NodeKind = "root" | "option" | "step" | "outcome";
 /** "chosen": committed, still on the map. "done": finished, hidden from the map. */

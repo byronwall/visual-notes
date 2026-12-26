@@ -20,7 +20,7 @@ const routes = [
   "/views/note-tasks",
   "/umap",
   "/embeddings",
-  "/ai",
+  "/admin/paid-calls",
   "/visual",
   "/admin",
   "/admin/migrations",

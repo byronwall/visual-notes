@@ -13,16 +13,13 @@ import {
 } from "solid-js";
 import { useLocation } from "@solidjs/router";
 import { useMagicAuth } from "~/hooks/useMagicAuth";
-import type { LLMSidebarApi } from "~/components/ai/LLMSidebarHost";
 import { toaster } from "~/components/ui/toast";
-import { onLLMSidebarEvent } from "~/components/ai/LLMSidebarBus";
 import { CommandKMenu } from "~/components/CommandKMenu";
 import { ConsoleLogsPanel } from "~/components/ConsoleLogsPanel";
 import { AppSidebarDesktop } from "./AppSidebarDesktop";
 import { AppSidebarMobile } from "./AppSidebarMobile";
 import { Box } from "styled-system/jsx";
 import {
-  BotMessageSquareIcon,
   HandshakeIcon,
   NotebookPenIcon,
   PanelLeftIcon,
@@ -42,9 +39,8 @@ import {
   writeSidebarCollapsed,
 } from "./sidebar-collapse-cookie";
 
-// Chat and New note pull in the whole editor (about 1 MB). Load them on first
-// use, so routes that do not edit notes do not pay for it.
-const LLMSidebarHost = lazy(() => import("~/components/ai/LLMSidebarHost"));
+// New note pulls in the whole editor (about 1 MB). Load it on first use, so
+// routes that do not edit notes do not pay for it.
 // People capture opens from the palette on any page; load it on first use.
 const PeopleCaptureHost = lazy(() =>
   import("~/components/people/PeopleCaptureHost").then((mod) => ({
@@ -81,16 +77,6 @@ const OnDemand = (props: { name: string; children: JSX.Element }) => (
 
 export const AppSidebarClient = (props: AppSidebarClientProps) => {
   const { authed, logout } = useMagicAuth();
-  const [llm, setLLM] = createSignal<LLMSidebarApi>();
-  const [llmRequest, setLLMRequest] = createSignal<{ threadId?: string }>();
-  const openLLM = (threadId?: string) => {
-    const api = llm();
-    if (api) api.open(threadId);
-    else setLLMRequest({ threadId });
-  };
-  const hasUnreadAny = () => llm()?.hasUnreadAny() ?? false;
-  const hasLoadingAny = () => llm()?.hasLoadingAny() ?? false;
-
   const [collapsed, setCollapsed] = createSignal(readSidebarCollapsed());
   const [cmdkOpen, setCmdkOpen] = createSignal(false);
   const [logsOpen, setLogsOpen] = createSignal(false);
@@ -128,10 +114,6 @@ export const AppSidebarClient = (props: AppSidebarClientProps) => {
     ),
   );
 
-  const handleChatOpen = () => {
-    openLLM();
-  };
-
   const handleNewNoteOpen = () => {
     setNewNoteInitialTitle(undefined);
     setNewNoteOpen(true);
@@ -162,14 +144,6 @@ export const AppSidebarClient = (props: AppSidebarClientProps) => {
   };
 
   const paletteActions: PaletteAction[] = [
-    {
-      key: "chat",
-      label: "Open chat",
-      keywords: "ai assistant llm ask",
-      shortcut: "⌘I",
-      icon: BotMessageSquareIcon,
-      run: () => handleChatOpen(),
-    },
     {
       key: "sidebar",
       label: "Toggle sidebar",
@@ -216,11 +190,6 @@ export const AppSidebarClient = (props: AppSidebarClientProps) => {
     syncThemePreference();
     onCleanup(trackVisualViewport());
 
-    const off = onLLMSidebarEvent((e) => {
-      if (e.type === "open") {
-        openLLM(e.threadId);
-      }
-    });
     const onWindowKeyDown = (ev: KeyboardEvent) => {
       if (ev.defaultPrevented || ev.repeat) return;
       if (ev.metaKey !== true) return;
@@ -240,11 +209,6 @@ export const AppSidebarClient = (props: AppSidebarClientProps) => {
         handleNewNoteOpen();
         return;
       }
-      if (!ev.altKey && !ev.ctrlKey && !ev.shiftKey && key === "i") {
-        ev.preventDefault();
-        handleChatOpen();
-        return;
-      }
       if (!ev.altKey && !ev.ctrlKey && !ev.shiftKey && ev.key === "\\") {
         ev.preventDefault();
         handleCollapseToggle();
@@ -252,7 +216,6 @@ export const AppSidebarClient = (props: AppSidebarClientProps) => {
     };
     window.addEventListener("keydown", onWindowKeyDown);
     onCleanup(() => {
-      off();
       window.removeEventListener("keydown", onWindowKeyDown);
     });
   });
@@ -266,12 +229,9 @@ export const AppSidebarClient = (props: AppSidebarClientProps) => {
           open={mobileOpen()}
           onOpenChange={setMobileOpen}
           onToggleCollapse={handleCollapseToggle}
-          onChatOpen={handleChatOpen}
           onNewNoteOpen={handleNewNoteOpen}
           onSearchOpen={handleSearchOpen}
           onLogout={handleLogout}
-          hasUnreadAny={hasUnreadAny}
-          hasLoadingAny={hasLoadingAny}
           authed={authed}
           title={mobileBarTitle()}
           actionsSlotRef={setMobileBarSlot}
@@ -280,25 +240,15 @@ export const AppSidebarClient = (props: AppSidebarClientProps) => {
           expanded={isExpanded()}
           onToggleCollapse={handleCollapseToggle}
           onClose={() => setCollapsed(true)}
-          onChatOpen={handleChatOpen}
           onNewNoteOpen={handleNewNoteOpen}
           onSearchOpen={handleSearchOpen}
           onLogout={handleLogout}
-          hasUnreadAny={hasUnreadAny}
-          hasLoadingAny={hasLoadingAny}
           authed={authed}
         >
           {props.children}
         </AppSidebarDesktop>
       </Box>
 
-      <Show when={llmRequest()}>
-        {(request) => (
-          <OnDemand name="chat">
-            <LLMSidebarHost threadId={request().threadId} onReady={setLLM} />
-          </OnDemand>
-        )}
-      </Show>
       <CommandKMenu
         open={cmdkOpen()}
         onOpenChange={setCmdkOpen}

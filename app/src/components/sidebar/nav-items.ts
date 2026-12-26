@@ -15,7 +15,6 @@ import {
   NetworkIcon,
   ShieldIcon,
   SignpostIcon,
-  SparklesIcon,
   TelescopeIcon,
   UsersIcon,
   WaypointsIcon,
@@ -181,13 +180,6 @@ const UNLISTED_DESTINATIONS: AppDestination[] = [
 
 /** Utility destinations shown as footer icons in the sidebar. */
 export const UTILITY_DESTINATIONS: AppDestination[] = [
-  {
-    label: "AI Dashboard",
-    href: "/ai",
-    icon: SparklesIcon,
-    keywords: "prompts runs llm",
-    isActive: (pathname) => isSectionActive("/ai", pathname),
-  },
   {
     label: "Activity",
     href: "/activity",

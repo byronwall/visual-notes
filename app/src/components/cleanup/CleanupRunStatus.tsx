@@ -112,7 +112,7 @@ const Summary: VoidComponent<{ status?: CleanupStatus }> = (props) => {
             </Text>
           )}
         </For>
-        <Link as={A} href="/ai" fontSize="xs" w="fit-content">
+        <Link as={A} href="/admin/paid-calls" fontSize="xs" w="fit-content">
           Paid calls
         </Link>
       </Stack>
@@ -131,7 +131,7 @@ const Body: VoidComponent<{ status?: CleanupStatus; inline?: boolean }> = (
           headline(props.status),
           ...rows(props.status).map(([label, value]) => `${label} ${value}`),
         ].join(" · ")}{" "}
-        · <A href="/ai">Details</A>
+        · <A href="/admin/paid-calls">Details</A>
       </Text>
     }
   >

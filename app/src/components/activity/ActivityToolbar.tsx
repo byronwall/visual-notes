@@ -31,7 +31,6 @@ const ACTION_ITEMS = [
   { value: "event.created", label: "Event added" },
   { value: "archive.note_added", label: "Saved page note added" },
   { value: "research.batch_added", label: "Research added" },
-  { value: "ai.prompt.run_finished", label: "Prompt run finished" },
 ];
 
 const advancedFields = [

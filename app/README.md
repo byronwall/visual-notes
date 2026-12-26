@@ -8,7 +8,6 @@ Small Solid app that ingests a Markdown document via API and displays a rendered
 - **Progress**: Server-managed reading progress with per-passage state and "mark day complete".
 - **Reader**: Modal fetches formatted HTML from Crossway ESV API (headings, poetry, verse numbers).
 - **Attribution**: ESV short copyright attribution shown in the reader.
-- **AI Summary**: One-click AI chapter summary rendered above the passage, cached per passage, with an expandable details view.
 
 ### Embeddings + UMAP (new UI)
 
@@ -63,10 +62,6 @@ pnpm dev
 ```
 
 Open <http://localhost:3000>.
-
-## Optional AI Summary
-
-Optional AI summarization features exist and are disabled by default. To enable, set `OPENAI_API_KEY` and see server code under `src/server/features/*`.
 
 ## API
 

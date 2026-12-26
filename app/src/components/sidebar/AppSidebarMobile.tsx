@@ -12,12 +12,9 @@ type AppSidebarMobileProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onToggleCollapse: () => void;
-  onChatOpen: () => void;
   onNewNoteOpen: () => void;
   onSearchOpen: () => void;
   onLogout: () => void;
-  hasUnreadAny: Accessor<boolean>;
-  hasLoadingAny: Accessor<boolean>;
   authed: Accessor<boolean>;
   /** Page-provided title (e.g. the open note); falls back to the section. */
   title?: string;
@@ -114,12 +111,9 @@ export const AppSidebarMobile = (props: AppSidebarMobileProps) => {
               mode="mobile"
               onToggleCollapse={props.onToggleCollapse}
               onClose={() => props.onOpenChange(false)}
-              onChatOpen={props.onChatOpen}
               onNewNoteOpen={props.onNewNoteOpen}
               onSearchOpen={props.onSearchOpen}
               onLogout={props.onLogout}
-              hasUnreadAny={props.hasUnreadAny}
-              hasLoadingAny={props.hasLoadingAny}
               authed={props.authed}
             />
           </Drawer.Content>

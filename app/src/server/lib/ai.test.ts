@@ -33,11 +33,9 @@ describe("Responses sampling parameters", () => {
         model,
         user: "Summarize",
         temperature: 0.2,
-        top_p: 0.9,
       });
       const body = JSON.parse(fetchMock.mock.calls[0][1]!.body as string);
       expect(body).not.toHaveProperty("temperature");
-      expect(body).not.toHaveProperty("top_p");
       expect(result.output).toBe("Draft");
     },
   );
@@ -47,10 +45,9 @@ describe("Responses sampling parameters", () => {
       async () => new Response(JSON.stringify(reply)),
     );
     vi.stubGlobal("fetch", fetchMock);
-    await callLLM({ model: "gpt-4o-mini", user: "Summarize", top_p: 0.9 });
+    await callLLM({ model: "gpt-4o-mini", user: "Summarize" });
     const body = JSON.parse(fetchMock.mock.calls[0][1]!.body as string);
     expect(body.temperature).toBe(0.2);
-    expect(body.top_p).toBe(0.9);
   });
 });
 

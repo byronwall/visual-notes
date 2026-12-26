@@ -4,7 +4,7 @@ import type { PathwayActivity } from "~/server/pathways/pathway-store";
 import { fetchPathwayActivity } from "~/services/pathways/pathways.queries";
 import { forgetQuery } from "~/features/live-sync/forget-query";
 import { onDemand } from "~/utils/kept-async";
-import { ACTION_LABEL, usePathway } from "./pathway-state";
+import { usePathway } from "./pathway-state";
 import { help, textButton } from "./styles";
 
 const list = css({
@@ -51,9 +51,19 @@ const head = css({ display: "flex", alignItems: "baseline", gap: "2" });
 const who = css({ fontWeight: "semibold", fontSize: "sm" });
 const when = css({ ml: "auto", color: "fg.muted", whiteSpace: "nowrap" });
 
+// Names for the runs of the removed in-app agent, still in old revisions.
 const AGENT_RUN: Record<string, string> = {
-  ...ACTION_LABEL,
-  "fresh map": ACTION_LABEL.regenerate,
+  start: "First map",
+  options: "More choices from here",
+  forward: "What happens next",
+  converge: "Where do paths meet?",
+  questions: "Ask me about my goals",
+  improve: "Improve from feedback",
+  regenerate: "Fresh map from feedback",
+  "fresh map": "Fresh map from feedback",
+  plan: "Plan next steps",
+  absorb: "Update map from what happened",
+  fromResearch: "Add research to map",
   research: "Research",
 };
 
@@ -106,7 +116,7 @@ export function ActivityPanel() {
           when={r().length}
           fallback={
             <p class={help} style={{ padding: "12px" }}>
-              No changes yet. Edits and agent runs show here.
+              No changes yet. Edits by you and outside agents show here.
             </p>
           }
         >

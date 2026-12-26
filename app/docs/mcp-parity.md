@@ -8,7 +8,7 @@ The rules that decide human-only:
 - **Metadata is open.** Task status and dates, collection values, event decisions, and note `meta` can change on any record.
 - **Deleting stays with the user**, everywhere. Agents cancel (tasks, shows), hide (undoably), or remove from a collection instead.
 - **Comments and layout stay with the user**: leaving research comments, column widths, manual ordering, and calendar settings. Agents resolve comments with `research_resolve_comments`.
-- **Not the agent's business**: login, OAuth consent, the in-app AI chat and prompts (they spend the user's model keys), embedding and UMAP runs, and admin migrations.
+- **Not the agent's business**: login, OAuth consent, embedding and UMAP runs, and admin migrations.
 
 Keep this file current when adding an action or a tool. A new action is either covered, or listed here as human-only with its reason.
 
@@ -214,14 +214,6 @@ Keep this file current when adding an action or a tool. A new action is either c
 | `dismissInboxItemAction`                                                            | human-only                                | The user's own inbox                                         |
 | `fetchNoteAnnotations`, `fetchTaskAnnotations`, `fetchUserInbox`, `fetchInboxCount` | `inbox_get` (requests with their context) | Agents read open requests; your inbox view is the user's     |
 | Claiming a request                                                                  | `inbox_claim`                             | Agent-only                                                   |
-
-## AI chat and prompts
-
-| Action / query                                                                                                                             | MCP        | Notes                                                  |
-| ------------------------------------------------------------------------------------------------------------------------------------------ | ---------- | ------------------------------------------------------ |
-| `createChatThread`, `sendChatMessage`, `updateChatMessage`, `deleteChatMessage`, `updateChatThread`, `fetchChatThread`, `fetchChatThreads` | human-only | The in-app chat; the connected agent is already a chat |
-| `runPrompt`, `fetchPromptRun`, `fetchPromptRuns`, `fetchAiModels`                                                                          | human-only | Spend the user's model keys                            |
-| `updatePrompt`, `revisePrompt`, `createPromptVersion`, `deletePrompt`, `fetchPrompt`, `fetchPrompts`                                       | human-only | Prompt library management                              |
 
 ## Embeddings and UMAP
 

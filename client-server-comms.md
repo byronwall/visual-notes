@@ -48,13 +48,6 @@ Queries (GET)
 - /api/docs/paths
 - /api/docs/meta/keys
 - /api/docs/meta/values
-- /api/ai/runs
-- /api/ai/runs/[id]
-- /api/ai/models
-- /api/ai/chat/threads
-- /api/ai/chat/threads/[id]
-- /api/prompts
-- /api/prompts/[id]
 
 Actions (POST/PUT/PATCH/DELETE)
 
@@ -71,17 +64,6 @@ Actions (POST/PUT/PATCH/DELETE)
 - /api/docs/bulk-delete (POST)
 - /api/docs/bulk-meta (POST)
 - /api/docs/scan-relative-images (POST)
-- /api/ai/runPrompt (POST)
-- /api/ai/promptDesigner (POST)
-- /api/ai/chat/threads (POST)
-- /api/ai/chat/threads/[id] (PATCH)
-- /api/ai/chat/threads/[id]/messages (POST)
-- /api/ai/chat/messages/[id] (PATCH/DELETE)
-- /api/prompts (POST)
-- /api/prompts/[id] (PUT/DELETE)
-- /api/prompts/[id]/activate (POST)
-- /api/prompts/[id]/versions (POST)
-- /api/prompts/[id]/revise (POST)
 - /api/docs/cleanup-titles (POST) -- route removed; now query/action only
 
 Notes

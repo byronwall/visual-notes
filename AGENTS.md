@@ -23,7 +23,7 @@ focused skills listed under [Skills](#skills).
 | Tasks (task shape, Now order, importance caps, labels, tasks in notes, closures, mail links) | [app/docs/tasks.md](app/docs/tasks.md) |
 | People (relationship memory: rules, stores, seed, tests) | [app/docs/people.md](app/docs/people.md) |
 | Agent inbox (Note to AI, typed highlights, suggested edits, `/inbox`, `inbox_*` tools, fake-agent script) | [app/docs/agent-inbox.md](app/docs/agent-inbox.md) |
-| Pathways agent (prompts, model choice, `pnpm eval:pathways` evals) | [app/docs/pathways-agent.md](app/docs/pathways-agent.md) |
+| Pathways maps (done cards, cards from research) | [app/docs/pathways.md](app/docs/pathways.md) |
 | Note cleanup (decision-model triage, `NoteAssessment`, Jev / OpenAI / heuristic providers) | [app/docs/note-cleanup.md](app/docs/note-cleanup.md) |
 | Formatting cleanup | `cd app && pnpm run fix:unstaged` |
 

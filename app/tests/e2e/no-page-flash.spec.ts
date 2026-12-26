@@ -28,28 +28,16 @@ const readMain = (page: Page) =>
     return { base: watch.base, min: watch.min };
   });
 
-test("the command palette and chat open without unmounting the page", async ({
+test("the command palette opens without unmounting the page", async ({
   page,
 }) => {
   await ensureAuthed(page);
-  for (const open of [
-    async () => {
-      await page.keyboard.press("Meta+k");
-      await page.getByRole("dialog").first().waitFor();
-    },
-    () =>
-      page
-        .locator("nav,aside")
-        .getByRole("button", { name: "Chat", exact: true })
-        .first()
-        .click(),
-  ]) {
-    await page.goto("/");
-    await waitForAppReady(page);
-    await watchMain(page);
-    await open();
-    await page.waitForLoadState("networkidle");
-    const { base, min } = await readMain(page);
-    expect(min).toBeGreaterThan(base / 2);
-  }
+  await page.goto("/");
+  await waitForAppReady(page);
+  await watchMain(page);
+  await page.keyboard.press("Meta+k");
+  await page.getByRole("dialog").first().waitFor();
+  await page.waitForLoadState("networkidle");
+  const { base, min } = await readMain(page);
+  expect(min).toBeGreaterThan(base / 2);
 });

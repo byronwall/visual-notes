@@ -497,10 +497,7 @@ export const describeActivityEvent = (
         ...base,
         verb: failed ? "Prompt run failed" : "Prompt run finished",
         detail: str(payload, "model"),
-        href:
-          event.entityType === "prompt_run" && event.entityId
-            ? `/ai/runs/${event.entityId}`
-            : null,
+        href: null,
         tone: failed ? "danger" : "default",
       };
     }

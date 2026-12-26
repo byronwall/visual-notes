@@ -1,7 +1,6 @@
 import { useNavigate, useSearchParams } from "@solidjs/router";
 import { createContext, createMemo, createSignal, useContext } from "solid-js";
 import { applyOps, newNodeId, type GraphOps } from "~/lib/pathways/graph-ops";
-import { ROOT_ID } from "~/lib/pathways/types";
 import type {
   NodeKind,
   PathwayContext,
@@ -9,74 +8,34 @@ import type {
   Research,
 } from "~/lib/pathways/types";
 import type { PathwayView as PathwayRecord } from "~/server/pathways/pathway-tasks";
-import type { PathwayAgentAction } from "~/server/pathways/agent-prompts";
 import {
   editPathway,
   exportPlanTasksFn,
   updatePlanTaskFn,
-  runPathwayAgentFn,
-  runPathwayResearchFn,
   setPathwayContext,
   splitPathwayFn,
   undoPathwayFn,
 } from "~/services/pathways/pathways.actions";
 
-/** What the last agent run (or outside edit) changed. Stays until the next change or dismiss. */
+/** What an outside edit changed. Stays until the next change or dismiss. */
 type Change = {
-  label: string;
-  summary: string;
-  ms?: number;
   added: string[];
   joined: string[];
   removed: string[];
   newEdges: string[];
-  dropped?: string[];
-  steer?: string;
-  questions?: number;
-  planned?: number;
 };
-
-export const ACTION_LABEL: Record<PathwayAgentAction, string> = {
-  start: "First map",
-  options: "More choices from here",
-  forward: "What happens next",
-  converge: "Where do paths meet?",
-  questions: "Ask me about my goals",
-  improve: "Improve from feedback",
-  regenerate: "Fresh map from feedback",
-  plan: "Plan next steps",
-  absorb: "Update map from what happened",
-  fromResearch: "Add research to map",
-};
-const MAP_WIDE: PathwayAgentAction[] = [
-  "converge",
-  "questions",
-  "improve",
-  "regenerate",
-  "plan",
-  "absorb",
-];
 
 export type PanelTab = "map" | "next" | "activity";
 
 const edgeKey = (e: { from: string; to: string }) => `${e.from}>${e.to}`;
 
 /** Compares two versions of a map for the "what changed" card. */
-function diff(
-  before: PathwayRecord,
-  after: PathwayRecord,
-  label: string,
-  summary: string,
-  ms?: number,
-): Change {
+function diff(before: PathwayRecord, after: PathwayRecord): Change {
   const old = new Map(before.graph.nodes.map((n) => [n.id, n]));
   const now = new Set(after.graph.nodes.map((n) => n.id));
   const oldEdges = new Set(before.graph.edges.map(edgeKey));
   const newEdges = after.graph.edges.filter((e) => !oldEdges.has(edgeKey(e)));
   return {
-    label,
-    summary,
-    ms,
     added: after.graph.nodes.filter((n) => !old.has(n.id)).map((n) => n.id),
     // Existing cards a new edge now reaches: this is where paths meet.
     joined: [...new Set(newEdges.map((e) => e.to).filter((id) => old.has(id)))],
@@ -97,27 +56,23 @@ export function createPathwayState(initial: PathwayRecord) {
   const [params, setParams] = useSearchParams<{
     node?: string;
     view?: string;
-    draft?: string;
   }>();
   const [record, setRecord] = createSignal(initial);
   const [linkFrom, setLinkFrom] = createSignal<string | null>(null);
-  /** Card id the agent works on, "research:<id>" (web search), "research-map:<id>" (findings to cards), or "map". */
+  /** Card id being split into a new map. */
   const [busy, setBusy] = createSignal<string | null>(null);
   const [error, setError] = createSignal("");
   const [change, setChange] = createSignal<Change | null>(null);
-  const [steer, setSteer] = createSignal("");
   const [fitTick, setFitTick] = createSignal(0);
   const [titleFocus, setTitleFocus] = createSignal(0);
 
   // Selection and view live in the URL, so a refresh keeps them.
   const selected = () => params.node ?? null;
   const setSelected = (id: string | null) => {
-    if (id !== selected()) setSteer("");
     setParams({ node: id ?? undefined }, { replace: true });
   };
   /** Selects a card and shows it in the side panel, in one URL update. */
   const openCard = (id: string) => {
-    if (id !== selected()) setSteer("");
     setParams({ node: id, view: undefined }, { replace: true });
   };
   /** The side panel's tab: the selected card (or overview), Next steps, or Activity. */
@@ -125,7 +80,6 @@ export function createPathwayState(initial: PathwayRecord) {
     params.view === "next" || params.view === "activity" ? params.view : "map";
   const setView = (v: PanelTab) => {
     if (v === view()) return;
-    setSteer("");
     setParams({ view: v === "map" ? undefined : v }, { replace: true });
   };
 
@@ -136,13 +90,6 @@ export function createPathwayState(initial: PathwayRecord) {
   const fail = (err: unknown) => {
     const msg = err instanceof Error ? err.message : String(err);
     console.warn("[pathways] action failed", msg);
-    // The agent's provider errors arrive as raw JSON; say what it means.
-    if (/OpenAI 401/.test(msg))
-      return setError("The agent can't run: OpenAI rejected the API key.");
-    if (/OpenAI (429|5\d\d)/.test(msg))
-      return setError(
-        "The agent can't run right now: OpenAI is busy or down. Try again in a minute.",
-      );
     setError(msg);
   };
 
@@ -210,72 +157,6 @@ export function createPathwayState(initial: PathwayRecord) {
   const setResearch = (id: string, research: Research | undefined) =>
     edit({ update: [{ id, research: research ?? null }] });
 
-  const runAgent = async (
-    asked: PathwayAgentAction,
-    nodeId: string,
-    hint = steer(),
-  ) => {
-    const cur = record();
-    // A map that is only its question gets a whole first map (the server
-    // makes the same call); name the run for what it does.
-    const action =
-      asked === "options" && nodeId === ROOT_ID && cur.graph.nodes.length === 1
-        ? "start"
-        : asked;
-    if (busy()) return;
-    setBusy(
-      MAP_WIDE.includes(action)
-        ? "map"
-        : action === "fromResearch"
-          ? `research-map:${nodeId}`
-          : nodeId,
-    );
-    setError("");
-    setChange(null);
-    try {
-      const res = await runPathwayAgentFn({ id: cur.id, action, nodeId, hint });
-      const target = cur.graph.nodes.find((n) => n.id === nodeId)?.title ?? "";
-      const label = MAP_WIDE.includes(action)
-        ? ACTION_LABEL[action]
-        : `${ACTION_LABEL[action]} · ${target}`;
-      if (res.record.id !== cur.id) {
-        // A fresh map is a new map: open it.
-        navigate(`/pathways/${res.record.id}`);
-        return;
-      }
-      const c = diff(cur, res.record, label, res.summary, res.ms);
-      c.dropped = res.dropped;
-      if (hint.trim()) c.steer = hint.trim();
-      if (action === "questions")
-        c.questions =
-          (res.record.context?.qa.length ?? 0) - (cur.context?.qa.length ?? 0);
-      if (action === "plan")
-        c.planned =
-          res.record.plan?.tasks.filter((t) => t.status === "todo").length ?? 0;
-      setRecord(res.record);
-      setChange(c);
-      setSteer("");
-      setFitTick((t) => t + 1);
-    } catch (err) {
-      fail(err);
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const runResearch = async (nodeId: string) => {
-    if (busy()) return;
-    setBusy(`research:${nodeId}`);
-    setError("");
-    try {
-      setRecord(await runPathwayResearchFn({ id: record().id, nodeId }));
-    } catch (err) {
-      fail(err);
-    } finally {
-      setBusy(null);
-    }
-  };
-
   /** Opens a new map with this card as its question; this map stays as it is. */
   const split = async (nodeId: string) => {
     setBusy(nodeId);
@@ -319,7 +200,7 @@ export function createPathwayState(initial: PathwayRecord) {
         setRecord((r) => ({ ...r, plan: fresh.plan, linked: fresh.linked }));
       return;
     }
-    const c = diff(cur, fresh, "Changed elsewhere", "");
+    const c = diff(cur, fresh);
     if (c.added.length || c.newEdges.length || c.removed.length) setChange(c);
     setRecord(fresh);
   };
@@ -354,20 +235,9 @@ export function createPathwayState(initial: PathwayRecord) {
     }
   };
 
-  /**
-   * A map just started from a task or note opens with ?draft=1: the agent
-   * drafts the first map once, then the flag leaves the URL.
-   */
-  const draftOnOpen = () => {
-    if (params.draft !== "1") return;
-    setParams({ draft: undefined }, { replace: true });
-    if (record().graph.nodes.length === 1) void runAgent("start", "root");
-  };
-
   return {
     record,
     receive,
-    draftOnOpen,
     selected,
     setSelected,
     openCard,
@@ -383,8 +253,6 @@ export function createPathwayState(initial: PathwayRecord) {
     setChange,
     freshNodes,
     freshEdges,
-    steer,
-    setSteer,
     fitTick,
     setFitTick,
     titleFocus,
@@ -397,8 +265,6 @@ export function createPathwayState(initial: PathwayRecord) {
     unlink,
     removeNode,
     setResearch,
-    runAgent,
-    runResearch,
     undo,
     updatePlanTask,
     exportTasks,

@@ -148,7 +148,7 @@ const ActivityRoute = () => {
                       ? "Try a different event family or a shorter path prefix."
                       : filters.domain() === "mcp"
                         ? "Every tool call a connected agent makes shows up here, including refusals."
-                        : "Views, edits, searches, and AI runs show up here as you use Visual Notes."}
+                        : "Views, edits, and searches show up here as you use Visual Notes."}
                   </Text>
                   <Show when={filters.hasAnyFilter()}>
                     <Button
