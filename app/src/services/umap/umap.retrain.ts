@@ -190,7 +190,7 @@ export async function retrainUmapRun(oldRunId: string): Promise<{
       where: { id: old.id },
       select: { regionsJson: true },
     });
-    const regions = await buildUmapRegionsSnapshot(
+    const regions = buildUmapRegionsSnapshot(
       regionPoints,
       runId,
       parseUmapRegionsSnapshot(oldRegions?.regionsJson),

@@ -15,8 +15,6 @@ type RegionMatchResult = {
   regions: UmapRegionItem[];
   /** Retired region id → the live region that took most of its notes. */
   redirects: Record<string, string>;
-  /** Ids whose title was kept, so they need no new label. */
-  keptTitleIds: Set<string>;
 };
 
 /**
@@ -64,7 +62,6 @@ export function matchRegionsToPrevious(
     ...Object.keys(oldRedirects),
     ...Object.values(oldRedirects),
   ]);
-  const keptTitleIds = new Set<string>();
   const regions = next.map((region, nextIndex) => {
     const match = nextMatch.get(nextIndex);
     if (!match) {
@@ -74,14 +71,7 @@ export function matchRegionsToPrevious(
     const old = oldRegions[match.oldIndex]!;
     if (match.jaccard < config.keepTitleJaccard)
       return { ...region, id: old.id };
-    keptTitleIds.add(old.id);
-    return {
-      ...region,
-      id: old.id,
-      title: old.title,
-      summary: old.summary,
-      confidence: old.confidence,
-    };
+    return { ...region, id: old.id, title: old.title, summary: old.summary };
   });
 
   const liveIds = new Set(regions.map((region) => region.id));
@@ -106,7 +96,7 @@ export function matchRegionsToPrevious(
     if (target) redirects[from] = target;
   }
 
-  return { regions, redirects, keptTitleIds };
+  return { regions, redirects };
 }
 
 function jaccardOf(a: Set<string>, b: Set<string>) {

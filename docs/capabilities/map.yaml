@@ -153,9 +153,9 @@ map-umap-runs:
 
 map-regions-detect:
   parent: visual-map
-  title: Find and name regions
+  title: Find regions
   promise: >
-    Regions are found in each map run and named with a short AI-written title.
+    Regions are found in each map run and titled with the most common top-level path of their notes, with no model call.
     A region keeps its id and title across rebuilds when its notes barely change, and an old region link follows a merge.
   entry:
     - app/src/routes/umap/[id]/groups/[groupId].tsx

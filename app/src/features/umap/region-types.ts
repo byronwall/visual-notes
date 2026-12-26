@@ -23,7 +23,6 @@ export type UmapRegionItem = {
   bounds: UmapRegionBounds;
   islandId: string;
   sampleDocs: UmapRegionSample[];
-  confidence?: number;
 };
 
 export type UmapIslandItem = {

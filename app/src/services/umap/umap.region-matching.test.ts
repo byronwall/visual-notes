@@ -15,7 +15,6 @@ function region(id: string, docIds: string[], title = id): UmapRegionItem {
     bounds: { minX: 0, minY: 0, maxX: 1, maxY: 1 },
     islandId: "",
     sampleDocs: [],
-    confidence: 50,
   };
 }
 
@@ -48,7 +47,6 @@ describe("matchRegionsToPrevious", () => {
       ["region-7", "Travel"],
       ["region-3", "Cooking"],
     ]);
-    expect([...result.keptTitleIds].sort()).toEqual(["region-3", "region-7"]);
     expect(result.redirects).toEqual({});
   });
 
@@ -76,14 +74,13 @@ describe("matchRegionsToPrevious", () => {
     ).toBe("region-1");
   });
 
-  it("gives a reshaped region its id but a new label", () => {
+  it("gives a reshaped region its id but a new title", () => {
     const previous = { regions: [region("region-5", docs("a", 10), "Old")] };
     const result = matchRegionsToPrevious(previous, [
-      region("t", [...docs("a", 4), ...docs("n", 8)], "Relabel me"),
+      region("t", [...docs("a", 4), ...docs("n", 8)], "Retitle me"),
     ]);
     expect(result.regions[0]!.id).toBe("region-5");
-    expect(result.regions[0]!.title).toBe("Relabel me");
-    expect(result.keptTitleIds.size).toBe(0);
+    expect(result.regions[0]!.title).toBe("Retitle me");
   });
 
   it("never reuses a retired id and carries old redirects forward", () => {
