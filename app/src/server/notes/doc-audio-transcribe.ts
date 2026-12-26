@@ -111,7 +111,8 @@ async function transcribeFile(row: DocAudio) {
       }
     }
   } finally {
-    await cleanup();
+    // Leftover temp files must not cost the result or its spend record.
+    await cleanup().catch((err) => console.warn(`${LOG} cleanup failed`, err));
     const sent = done.length - alreadyPaid;
     if (sent) {
       const count =
