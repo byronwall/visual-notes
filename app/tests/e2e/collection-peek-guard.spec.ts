@@ -2,6 +2,7 @@ import { expect, test, type Page, type Route } from "@playwright/test";
 import { uniqueSuffix } from "./helpers/fixtures";
 import { waitForAppReady } from "./helpers/readiness";
 import { isServerFn } from "./helpers/server-fn-id";
+import { dropHeldFile } from "./helpers/uploads";
 
 // Closing a row peek unmounts its editor, which cancels the autosave and every
 // retry. So a close must save first, or ask.
@@ -140,4 +141,27 @@ test("a failed read leaves an open row peek and its draft", async ({
   await expect(page.getByText("Client exception")).toBeHidden();
   await page.keyboard.type(" and more");
   await expect(editor).toContainText("kept text and more");
+});
+
+// An upload is not text: the close asks, but stores no unchanged body.
+test("closing a row peek waits for an upload", async ({ page }) => {
+  await openGuardedRow(page);
+  const panel = page.locator("[data-side-panel-scroll]");
+  await openPeek(page);
+  const saves: string[] = [];
+  page.on("request", (request) => {
+    if (isServerFn(request.headers()["x-server-id"], "saveDocContent"))
+      saves.push(request.url());
+  });
+  const answer = await dropHeldFile(page, "held.pdf", "application/pdf");
+  await page.getByRole("button", { name: "Close panel" }).click();
+  await expect(page.getByText("A file is still uploading")).toBeVisible();
+  expect(saves, "the body has not changed").toEqual([]);
+
+  // The upload lands and saves, then the panel closes by itself.
+  answer(true);
+  await expect(panel).toHaveCount(0, { timeout: 15_000 });
+  await expect(
+    (await openPeek(page)).locator("[data-file-attachment]"),
+  ).toHaveCount(1);
 });
