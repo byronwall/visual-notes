@@ -101,8 +101,8 @@ research-editing:
   title: Edit, undo and remove cards
   promise: >
     Edit a card's text, gist, kind or stream, move it, or remove it with what came from
-    it. Every change is a batch that can be undone and redone, and undo is refused when a
-    later edit built on it. Rename or archive a topic.
+    it. Every change is a batch that can be undone and redone, and either one is refused
+    when a later edit changed the same thing, so it never writes over newer work. Rename or archive a topic.
   entry:
     - app/src/components/research/detail/CardEditForm.tsx
   implementation:

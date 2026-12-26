@@ -8,6 +8,7 @@ import {
 } from "./research.payload";
 import { publishAppChange } from "~/server/note-events";
 import {
+  changedSince,
   reapplyEffects,
   replayMakesLoop,
   revertEffects,
@@ -459,13 +460,10 @@ const redoInTx = async (
     }
 
     const stored = (batch.result ?? {}) as Partial<StoredResult>;
-    if (await replayMakesLoop(tx, stored, "after")) {
-      return {
-        ok: false,
-        reason: "A later move would make a loop with this one; undo that move first.",
-        blockingBatchIds: [],
-      };
-    }
+    const refused = (await replayMakesLoop(tx, stored, "after"))
+      ? "A later move would make a loop with this one; undo that move first."
+      : await changedSince(tx, stored, "before");
+    if (refused) return { ok: false, reason: refused, blockingBatchIds: [] };
 
     await tx.researchCard.updateMany({
       where: { batchId },
@@ -499,7 +497,11 @@ const withTopicChange = async (
   batchId: string,
   work: (tx: Prisma.TransactionClient) => Promise<UndoResult>,
 ): Promise<UndoResult> => {
-  const result = await prisma.$transaction(work);
+  // A row written after the replay checked it aborts the whole replay instead
+  // of being overwritten.
+  const result = await prisma.$transaction(work, {
+    isolationLevel: "RepeatableRead",
+  });
   if (result.ok) {
     const batch = await prisma.researchBatch.findUnique({
       where: { id: batchId },

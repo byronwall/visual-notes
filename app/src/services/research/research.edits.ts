@@ -404,6 +404,53 @@ export const removeCards = async (
 };
 
 /**
+ * A replay applies only to the state the other direction left: undo needs every
+ * edited row to match `after`, redo needs `before`. Returns a reason otherwise.
+ * Check before writing: a refusal does not roll the transaction back.
+ */
+export async function changedSince(
+  tx: Tx,
+  effects: EditEffects,
+  side: "before" | "after",
+): Promise<string | null> {
+  const matches = (
+    rows: { id: string }[],
+    edits: (CardEdit | StreamEdit)[],
+  ) => {
+    const byId = new Map(
+      rows.map((row) => [row.id, row as unknown as Record<string, unknown>]),
+    );
+    return edits.every(
+      (edit) => byId.has(edit.id) && sameFields(byId.get(edit.id)!, edit[side]),
+    );
+  };
+  const edits = effects.cardEdits ?? [];
+  if (edits.length) {
+    const cards = await tx.researchCard.findMany({
+      where: { id: { in: edits.map((e) => e.id) } },
+    });
+    if (!matches(cards, edits))
+      return "A card in this batch was edited again later; undo that edit first.";
+  }
+  const streamEdits = effects.streamEdits ?? [];
+  if (streamEdits.length) {
+    const streams = await tx.researchStream.findMany({
+      where: { id: { in: streamEdits.map((e) => e.id) } },
+    });
+    if (!matches(streams, streamEdits))
+      return "A stream in this batch was changed again later; undo that change first.";
+  }
+  if (effects.topicEdit && effects.topicId) {
+    const topic = (await tx.researchTopic.findUnique({
+      where: { id: effects.topicId },
+    })) as unknown as Record<string, unknown> | null;
+    if (!topic || !sameFields(topic, effects.topicEdit[side]))
+      return "The topic answer or kinds changed again later; undo that change first.";
+  }
+  return null;
+}
+
+/**
  * Reverts a batch's edits and removals inside undo. Returns a reason when a
  * card changed after this batch, so the older undo would clobber it.
  */
@@ -413,67 +460,25 @@ export async function revertEffects(
 ): Promise<string | null> {
   if (await replayMakesLoop(tx, effects, "before"))
     return "A later move would make a loop with this one; undo that move first.";
-  const edits = effects.cardEdits ?? [];
-  if (edits.length) {
-    const cards = await tx.researchCard.findMany({
-      where: { id: { in: edits.map((e) => e.id) } },
+  const refused = await changedSince(tx, effects, "after");
+  if (refused) return refused;
+  for (const edit of effects.cardEdits ?? []) {
+    await tx.researchCard.update({
+      where: { id: edit.id },
+      data: cardData(edit.before),
     });
-    const byId = new Map(
-      cards.map((card) => [card.id, card as Record<string, unknown>]),
-    );
-    if (
-      edits.some(
-        (edit) =>
-          !byId.has(edit.id) || !sameFields(byId.get(edit.id)!, edit.after),
-      )
-    ) {
-      return "A card in this batch was edited again later; undo that edit first.";
-    }
-    for (const edit of edits)
-      await tx.researchCard.update({
-        where: { id: edit.id },
-        data: cardData(edit.before),
-      });
   }
-  const streamEdits = effects.streamEdits ?? [];
-  if (streamEdits.length) {
-    const streams = await tx.researchStream.findMany({
-      where: { id: { in: streamEdits.map((e) => e.id) } },
+  for (const edit of effects.streamEdits ?? []) {
+    await tx.researchStream.update({
+      where: { id: edit.id },
+      data: edit.before,
     });
-    const byId = new Map(
-      streams.map((stream) => [
-        stream.id,
-        stream as unknown as Record<string, unknown>,
-      ]),
-    );
-    if (
-      streamEdits.some(
-        (edit) =>
-          !byId.has(edit.id) || !sameFields(byId.get(edit.id)!, edit.after),
-      )
-    ) {
-      return "A stream in this batch was changed again later; undo that change first.";
-    }
-    for (const edit of streamEdits)
-      await tx.researchStream.update({
-        where: { id: edit.id },
-        data: edit.before,
-      });
   }
-  if (effects.topicEdit) {
-    const topicId = effects.topicId;
-    if (topicId) {
-      const topic = (await tx.researchTopic.findUnique({
-        where: { id: topicId },
-      })) as unknown as Record<string, unknown>;
-      if (!topic || !sameFields(topic, effects.topicEdit.after)) {
-        return "The topic answer or kinds changed again later; undo that change first.";
-      }
-      await tx.researchTopic.update({
-        where: { id: topicId },
-        data: topicData(effects.topicEdit.before),
-      });
-    }
+  if (effects.topicEdit && effects.topicId) {
+    await tx.researchTopic.update({
+      where: { id: effects.topicId },
+      data: topicData(effects.topicEdit.before),
+    });
   }
   if (effects.removedStreamIds?.length) {
     await tx.researchStream.updateMany({
@@ -522,8 +527,7 @@ export async function replayMakesLoop(
     select: { id: true, parentId: true },
   });
   const parentOf = new Map(cards.map((card) => [card.id, card.parentId]));
-  for (const edit of moves)
-    parentOf.set(edit.id, edit[side].parentId ?? null);
+  for (const edit of moves) parentOf.set(edit.id, edit[side].parentId ?? null);
   return moves.some(({ id }) => {
     const seen = new Set<string>();
     let cursor = parentOf.get(id);
@@ -536,7 +540,7 @@ export async function replayMakesLoop(
   });
 }
 
-/** Applies a batch's edits and removals again inside redo. */
+/** Applies a batch's edits and removals again inside redo, after `changedSince`. */
 export async function reapplyEffects(
   tx: Tx,
   effects: EditEffects,

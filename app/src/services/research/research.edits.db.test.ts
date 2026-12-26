@@ -62,6 +62,17 @@ describe.skipIf(!enabled)("research edits (database)", () => {
     expect((await card(refs.$0)).title).toBe("Two");
   });
 
+  it("refuses to redo an edit over a later move of the same card", async () => {
+    const { topic, refs } = await seeded();
+    const [root, leaf, docs] = [refs.$0, refs["$0.0"], refs.$1];
+    const first = await editCards(topic.id, { batchKey: "m1", agent: "test", edits: [{ id: leaf, parentId: docs }] });
+    expect(await undoBatch(first.batchId)).toEqual({ ok: true });
+    await editCards(topic.id, { batchKey: "m2", agent: "test", edits: [{ id: leaf, parentId: null }] });
+    expect(await redoBatch(first.batchId)).toMatchObject({ ok: false, reason: expect.stringMatching(/edited again later/) });
+    expect((await card(leaf)).parentId).toBeNull();
+    expect((await card(root)).parentId).toBeNull();
+  });
+
   it("rejects empty titles and unknown cards without writing", async () => {
     const { topic, refs } = await seeded();
     await expect(
