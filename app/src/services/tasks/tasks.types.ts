@@ -1,6 +1,8 @@
 import type { TaskImportance } from "./rank-now";
 import type { TaskCreatedVia } from "./task-labels";
 
+export const taskPath = (id: string) => `/tasks/${encodeURIComponent(id)}`;
+
 export const TASK_STATUSES = [
   "waiting",
   "started",
@@ -37,6 +39,8 @@ export type TaskItem = {
   tags: string[];
   meta: Record<string, string> | null;
   parentTaskId: string | null;
+  /** A linked task can have a parent outside the current list. */
+  parentTask?: { id: string; title: string } | null;
   sortOrder: number;
   /** Why it was closed, and when (ISO), for complete or cancelled tasks. */
   closingNote?: string | null;

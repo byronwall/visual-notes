@@ -89,6 +89,7 @@ describe.skipIf(!enabled)("pathway tools (database)", () => {
     pathwayIds.push(id);
     expect(created.json!.title).toBe("Decide where Pathways should live");
     expect(created.json!.sourceTaskId).toBe(task.id);
+    expect(created.json!.sourceTaskAppUrl).toBe(`https://notes.test/tasks/${task.id}`);
 
     // An agent holding only the id finds the map, even from the wrong tool.
     const found = await call(client, "search", {

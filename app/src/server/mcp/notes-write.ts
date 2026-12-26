@@ -212,7 +212,7 @@ export async function createNote(
     version: 1,
     pathIsNew,
     deduplicated: false,
-    ...(await reportNoteTasks(null, written)),
+    ...(await reportNoteTasks(ctx, null, written)),
   };
 }
 
@@ -340,7 +340,7 @@ async function applyNoteEdit(
     appUrl: noteAppUrl(ctx, doc.id),
     version: await countVersions(doc.id),
     ...(taskDocs
-      ? await reportNoteTasks(taskDocs.previous, taskDocs.next)
+      ? await reportNoteTasks(ctx, taskDocs.previous, taskDocs.next)
       : {}),
   };
 }

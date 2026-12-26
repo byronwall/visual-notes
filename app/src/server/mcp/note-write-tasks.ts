@@ -1,4 +1,5 @@
 import { prisma } from "~/server/db";
+import { taskAppUrl, type ConnectorContext } from "./shared";
 import type { NoteDoc, NoteNode } from "~/lib/note-content/types";
 
 // What a note write did to the Inbox. A task block (`{{task:id}} text`) is a
@@ -12,6 +13,7 @@ const MAX_LISTED = 50;
 
 export type NoteTaskLine = {
   id: string;
+  appUrl: string;
   title: string;
   status: string;
   /** The day it is due; tasks store no time of day. */
@@ -43,7 +45,7 @@ function checkboxIdsIn(doc: NoteDoc | null): string[] {
 }
 
 /** The tasks behind these ids, in this order, without missing ones. */
-export async function noteTasks(ids: string[]) {
+export async function noteTasks(ctx: ConnectorContext, ids: string[]) {
   const rows = await prisma.taskItem.findMany({
     where: { id: { in: ids.slice(0, MAX_LISTED) } },
     select: { id: true, title: true, status: true, dueDate: true },
@@ -55,6 +57,7 @@ export async function noteTasks(ids: string[]) {
     return [
       {
         id,
+        appUrl: taskAppUrl(ctx, id),
         title: row.title,
         status: row.status,
         dueDate: row.dueDate ? row.dueDate.toISOString().slice(0, 10) : null,
@@ -68,6 +71,7 @@ const checkboxNotice = (count: number) =>
 
 /** The note's task blocks after a write, in note order, plus any notices. */
 export async function reportNoteTasks(
+  ctx: ConnectorContext,
   previous: NoteDoc | null,
   next: NoteDoc,
 ): Promise<NoteTaskReport> {
@@ -78,7 +82,7 @@ export async function reportNoteTasks(
   const ids = taskIdsIn(next);
   const before = new Set(taskIdsIn(previous));
   const tasks = ids.length
-    ? (await noteTasks(ids)).map((task) => ({
+    ? (await noteTasks(ctx, ids)).map((task) => ({
         ...task,
         created: !before.has(task.id),
       }))

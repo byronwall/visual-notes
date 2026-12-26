@@ -78,6 +78,19 @@ const mapTaskItem = (row: {
   updatedAt: row.updatedAt.toISOString(),
 });
 
+/** A link can target any task, even one closed before the list's cutoff. */
+export const fetchTask = query(async (id: string): Promise<TaskItem | null> => {
+  "use server";
+  const row = await prisma.taskItem.findUnique({
+    where: { id },
+    include: {
+      sourceDoc: { select: { title: true } },
+      parentTask: { select: { id: true, title: true } },
+    },
+  });
+  return row ? { ...mapTaskItem(row), parentTask: row.parentTask } : null;
+}, "task-detail");
+
 /** The label list, in the user's order. */
 export const fetchTaskLabels = query(
   async (_input?: { refresh?: number }): Promise<TaskLabel[]> => {

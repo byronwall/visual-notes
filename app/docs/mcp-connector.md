@@ -129,6 +129,8 @@ Writes log `research.*` events. Leaving comments stays with the user; the board'
 | `tasks_update`      | write | Up to 50 tasks: status, title, notes, importance, due date, duration, labels, meta; `closingNote` says why when it closes a task                    |
 | `tasks_move`        | write | To a new parent and position, with its subtasks                                                                                                     |
 
+Each task has an absolute `appUrl` for `/tasks/<id>`. The source note keeps its own `note.appUrl`.
+
 A task has a short `title` and optional `notes`. A title over 100 characters is refused, and the refusal shows a title-plus-notes example. `importance` is `normal`, `high` or `urgent`. A write that would leave more than 3 open urgent or 10 open high tasks in the whole app is refused and names the open ones (the caps are provisional, and they count tasks the user raised too). `sort: "now"` uses `sortNow` in `services/tasks/rank-now.ts`, the same function as the Tasks page: urgent; overdue; due today; high; due in the next 7 days; then the rest by due date and age. Today is the day in `America/Indiana/Indianapolis`.
 
 Labels come only from the user's list (`TaskLabel`, edited on the Tasks page). A label name is kebab-case; a write folds case and spaces (`"Quick Win"` is `quick-win`). A name not on the list is refused, and the refusal lists every label with its meaning and asks the agent to call `feedback_submit` for a new one, so the request shows up in the user's feedback notes. Each task in a result carries `labels` and `source`: `note` when it was written in a note, else `agent` or `you` from `createdVia` (`unknown` for old tasks no `task.created` event marks as an agent's).

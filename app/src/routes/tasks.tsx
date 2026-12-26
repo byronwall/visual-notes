@@ -1,8 +1,8 @@
 import { Meta, Title } from "@solidjs/meta";
 import { Container } from "styled-system/jsx";
-import { TaskListsWorkspace } from "~/components/tasks/TaskListsWorkspace";
+import type { JSX } from "solid-js";
 
-const TasksPage = () => {
+const TasksPage = (props: { children: JSX.Element }) => {
   return (
     <Container
       py={{ base: "1", lg: "3" }}
@@ -21,7 +21,7 @@ const TasksPage = () => {
         name="description"
         content="Manage named task lists with hierarchy, status, and due dates."
       />
-      <TaskListsWorkspace />
+      {props.children}
     </Container>
   );
 };

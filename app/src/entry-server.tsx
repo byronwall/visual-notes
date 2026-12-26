@@ -15,7 +15,7 @@ startCleanupSweep();
 startArchivePurge();
 void resumeTranscriptions();
 
-export default createHandler(() => (
+const renderPage = () => (
   <StartServer
     document={({ assets, children, scripts }) => (
       <html lang="en">
@@ -59,4 +59,9 @@ export default createHandler(() => (
       </html>
     )}
   />
-));
+);
+
+// Wait for the task lookup before sending headers so a missing ID can return 404.
+export default createHandler(renderPage, ({ request }) => ({
+  mode: /^\/tasks\/[^/]+\/?$/.test(new URL(request.url).pathname) ? "async" : "stream",
+}));

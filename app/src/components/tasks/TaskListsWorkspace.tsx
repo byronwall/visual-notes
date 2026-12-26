@@ -1,5 +1,6 @@
 import { createMemo, createSignal, onCleanup, onMount, Show } from "solid-js";
 import { css } from "styled-system/css";
+import { forgetQuery } from "~/features/live-sync/forget-query";
 import type { TaskItem } from "~/services/tasks/tasks.service";
 import { createTaskActions } from "./createTaskActions";
 import { createTaskData } from "./createTaskData";
@@ -27,7 +28,10 @@ const isInsideOverlay = (target: EventTarget | null) =>
   target instanceof Element &&
   !!target.closest('[role="menu"], [role="dialog"], [role="listbox"]');
 
-export const TaskListsWorkspace = () => {
+export const TaskListsWorkspace = (props: {
+  linkedTask?: TaskItem;
+  onCloseTask?: () => void;
+}) => {
   const data = createTaskData();
   const [editingLabels, setEditingLabels] = createSignal(false);
 
@@ -38,6 +42,12 @@ export const TaskListsWorkspace = () => {
     focusQuickAdd: () => quickAddRef?.focus(),
     openDetails: (task) => setEditingTask(task),
   });
+
+  const parentChoices = () => {
+    const parent = editingTask()?.parentTask;
+    const tasks = data.taskItems();
+    return parent && !data.tasksById().has(parent.id) ? [parent, ...tasks] : tasks;
+  };
 
   const summary = createMemo(() =>
     summarizeTasks(data.taskItems(), actions.context.todayKey()),
@@ -62,6 +72,9 @@ export const TaskListsWorkspace = () => {
   };
 
   onMount(() => {
+    // Let the dialog mount before opening it. List refreshes must not reset the draft.
+    const task = props.linkedTask;
+    if (task) queueMicrotask(() => setEditingTask(task));
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented || isTextEntryTarget(event.target)) return;
       if (isInsideOverlay(event.target) || editingTask()) return;
@@ -238,8 +251,7 @@ export const TaskListsWorkspace = () => {
         mode="edit"
         task={editingTask()}
         parentTaskId={editingTask()?.parentTaskId ?? null}
-        parentOptions={data
-          .taskItems()
+        parentOptions={parentChoices()
           .filter((task) => {
             const editing = editingTask();
             // A task cannot move under itself or its subtasks.
@@ -256,7 +268,8 @@ export const TaskListsWorkspace = () => {
         onClose={() => {
           const task = editingTask();
           setEditingTask(null);
-          if (task) actions.select(task.id);
+          if (props.onCloseTask) props.onCloseTask();
+          else if (task) actions.select(task.id);
         }}
         onSubmit={async (value) => {
           const task = editingTask();
@@ -277,12 +290,21 @@ export const TaskListsWorkspace = () => {
               targetIndex: siblings.length,
             });
           }
-          data.refreshTasks();
-          data.refreshLabels();
+          // The link closes into a new list. Discard its pre-edit SSR snapshot.
+          if (props.linkedTask) await forgetQuery(["task-"]);
+          else {
+            data.refreshTasks();
+            data.refreshLabels();
+          }
         }}
         onDelete={async () => {
           const task = editingTask();
-          if (task) actions.context.deleteTask(task);
+          if (!task) return;
+          // Closing a link leaves this workspace. Wait for the delete first.
+          if (props.linkedTask) {
+            await actions.runDeleteTask({ id: task.id });
+            await forgetQuery(["task-"]);
+          } else actions.context.deleteTask(task);
         }}
       />
 

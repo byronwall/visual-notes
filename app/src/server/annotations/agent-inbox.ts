@@ -9,7 +9,7 @@ const LIMIT = 50;
 
 export type InboxLinks = {
   note: (id: string) => string;
-  tasks: () => string;
+  tasks: (id: string) => string;
   research: (slug: string) => string;
 };
 
@@ -84,7 +84,7 @@ export async function readAgentInbox(input: { since?: Date; links: InboxLinks })
         ? {
             taskId: r.task.id,
             task: r.task.title,
-            appUrl: input.links.tasks(),
+            appUrl: input.links.tasks(r.task.id),
           }
         : {}),
       thread: r.messages.map((m) => ({ from: m.author, text: m.body, at: m.createdAt.toISOString() })),
