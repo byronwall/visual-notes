@@ -123,7 +123,7 @@ describe("queueTranscription", () => {
     } as never);
     vi.mocked(prisma.docAudio.findMany).mockResolvedValue([]);
     vi.mocked(prisma.doc.findUnique).mockResolvedValue({ title: "" } as never);
-    vi.mocked(prisma.doc.update).mockResolvedValue({} as never);
+    vi.mocked(prisma.doc.update).mockRejectedValue(new Error("db is down"));
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
 
     queueTranscription("late");
