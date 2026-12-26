@@ -15,7 +15,6 @@ const mocks = vi.hoisted(() => ({
 vi.mock("~/server/db", () => ({
   prisma: {
     umapRun: { findUnique: async () => mocks.run },
-    docEmbedding: { findMany: mocks.embeddingFindMany },
     umapPoint: {
       findMany: async () => [],
       deleteMany: async () => ({}),
@@ -23,6 +22,9 @@ vi.mock("~/server/db", () => ({
     },
     $transaction: async (writes: Promise<unknown>[]) => Promise.all(writes),
   },
+}));
+vi.mock("~/server/lib/embedding/doc-vectors", () => ({
+  loadUmapVectors: mocks.embeddingFindMany,
 }));
 vi.mock("~/server/lib/umap/python-umap", () => ({
   transformWithUmapModel: mocks.transform,

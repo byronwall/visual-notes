@@ -1,4 +1,5 @@
 import { prisma } from "~/server/db";
+import { loadUmapVectors } from "~/server/lib/embedding/doc-vectors";
 import {
   isUmapModelLoadError,
   transformWithUmapModel,
@@ -246,25 +247,18 @@ export async function projectDocEmbeddingsIntoUmapRun(params: {
   const sourceEmbeddingRunId = params.embeddingRunId ?? run.embeddingRunId;
   const ids = params.docIds?.map((id) => String(id).trim()).filter(Boolean);
 
-  const embeddings = await prisma.docEmbedding.findMany({
-    where: {
-      runId: sourceEmbeddingRunId,
-      ...(ids && ids.length ? { docId: { in: ids } } : {}),
-      // Load only unplaced notes' vectors, not the whole run.
-      ...(params.mode !== "all"
-        ? { doc: { umapPoints: { none: { runId: run.id } } } }
-        : {}),
-    },
-    select: { docId: true, vector: true },
-    orderBy: { createdAt: "asc" },
+  const rows = await loadUmapVectors({
+    runId: sourceEmbeddingRunId,
+    ...(ids && ids.length ? { docId: { in: ids } } : {}),
+    // Load only unplaced notes' vectors, not the whole run.
+    ...(params.mode !== "all"
+      ? { doc: { umapPoints: { none: { runId: run.id } } } }
+      : {}),
   });
 
   const projected = await projectVectorsIntoUmapRun({
     umapRunId: run.id,
-    rows: embeddings.map((row) => ({
-      docId: row.docId,
-      vector: row.vector as number[],
-    })),
+    rows,
     mode: params.mode,
   });
 

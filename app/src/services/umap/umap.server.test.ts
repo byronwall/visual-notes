@@ -2,7 +2,6 @@ import { expect, it, vi } from "vitest";
 
 vi.mock("~/server/db", () => ({
   prisma: {
-    docEmbedding: { findMany: async () => [{ docId: "note", vector: [1, 2] }] },
     umapRun: {
       create: async () => ({ id: "map" }),
       update: async () => ({}),
@@ -10,6 +9,9 @@ vi.mock("~/server/db", () => ({
     umapPoint: { createMany: async () => ({ count: 1 }) },
     $transaction: async (writes: Promise<unknown>[]) => Promise.all(writes),
   },
+}));
+vi.mock("~/server/lib/embedding/doc-vectors", () => ({
+  loadUmapVectors: async () => [{ docId: "note", vector: [1, 2] }],
 }));
 vi.mock("~/server/jobs-db", () => ({
   jobsDb: () => ({
