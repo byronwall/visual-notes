@@ -497,7 +497,11 @@ const withTopicChange = async (
   batchId: string,
   work: (tx: Prisma.TransactionClient) => Promise<UndoResult>,
 ): Promise<UndoResult> => {
-  const result = await prisma.$transaction(work);
+  // A row written after the replay checked it aborts the whole replay instead
+  // of being overwritten.
+  const result = await prisma.$transaction(work, {
+    isolationLevel: "RepeatableRead",
+  });
   if (result.ok) {
     const batch = await prisma.researchBatch.findUnique({
       where: { id: batchId },
