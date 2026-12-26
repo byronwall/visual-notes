@@ -3,6 +3,7 @@ import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "~/server/db";
 import { callLLM } from "~/server/lib/ai";
+import { AI_ERROR_HTML } from "~/server/lib/chat-threads";
 import {
   looksLikeMarkdown,
   normalizeMarkdownToHtml,
@@ -285,10 +286,7 @@ async function answerInThread(
     if (answered) return;
     const error = (e as Error)?.message || "background error";
     try {
-      await postAnswer(
-        threadId,
-        "<p>There was an error generating a response. Please try again.</p>",
-      );
+      await postAnswer(threadId, AI_ERROR_HTML);
       const failed = await prisma.promptRun.create({
         data: {
           ...run,
