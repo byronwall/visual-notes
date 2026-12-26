@@ -272,4 +272,18 @@ describe.skipIf(!enabled)("research topic setup (database)", () => {
     ]);
     expect(graph.comments[0].resolvedAt).not.toBeNull();
   });
+
+  it("leaves every stream as it is when it refuses to undo a setup", async () => {
+    const topic = await freshTopic();
+    await setupTopic(topic.id, { batchKey: "s0", agent: "test", streams: [{ key: "a", title: "A" }] });
+    const first = await setupTopic(topic.id, {
+      batchKey: "s1",
+      agent: "test",
+      streams: [{ key: "a", answer: "stream one" }],
+      answer: "topic one",
+    });
+    await setupTopic(topic.id, { batchKey: "s2", agent: "test", answer: "topic two" });
+    expect(await undoBatch(first.batchId)).toMatchObject({ ok: false });
+    expect((await loadTopicGraph(topic.id))?.streams[0].answer).toBe("stream one");
+  });
 });
