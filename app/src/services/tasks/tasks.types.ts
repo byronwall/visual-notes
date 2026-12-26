@@ -1,6 +1,8 @@
 import type { TaskImportance } from "./rank-now";
 import type { TaskCreatedVia } from "./task-labels";
 
+export const taskPath = (id: string) => `/tasks/${encodeURIComponent(id)}`;
+
 export const TASK_STATUSES = [
   "waiting",
   "started",

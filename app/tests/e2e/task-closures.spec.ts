@@ -17,14 +17,30 @@ test("closed tasks show with their note, and Activity reopens one", async ({
   const title = `Closure ${Math.random().toString(36).slice(2, 8)}`;
   const note = "Paid by the landlord, nothing left to do";
   await ensureAuthed(page);
-  const made = await callMcpTool<{ id: string }>(request, "tasks_create", {
+  const made = await callMcpTool<{ id: string; appUrl: string }>(request, "tasks_create", {
     title,
   });
-  await callMcpTool(request, "tasks_update", {
+  const link = new URL(`/tasks/${made.id}`, page.url());
+  expect(made.appUrl).toBe(link.href);
+  const updated = await callMcpTool(request, "tasks_update", {
     updates: [{ id: made.id, status: "complete", closingNote: note }],
   });
+  expect(updated.tasks[0].appUrl).toBe(made.appUrl);
 
-  await page.goto("/tasks");
+  // The editor must find this closed task even outside the current view.
+  await page.goto(`${made.appUrl}?group=source&due=today`);
+  const editorTitle = page.getByLabel("Task title", { exact: true });
+  await expect(editorTitle).toHaveValue(title);
+  await page.reload();
+  await expect(editorTitle).toHaveValue(title);
+  await page.keyboard.press("Escape");
+  await expect(page).toHaveURL(/\/tasks\?group=source&due=today$/);
+  await expect(editorTitle).toBeHidden();
+
+  const missing = await page.goto("/tasks/missing-task");
+  expect(missing?.status()).toBe(404);
+  await page.getByRole("link", { name: "Back to tasks" }).click();
+  await expect(page).toHaveURL(/\/tasks$/);
   await waitForAppReady(page);
   const row = page
     .locator("[data-testid^='task-row-']")

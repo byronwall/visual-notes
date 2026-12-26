@@ -16,6 +16,7 @@ import {
   dayArg,
   limitArg,
   noteAppUrl,
+  taskAppUrl,
   nothingWritten,
   type ConnectorContext,
 } from "./shared";
@@ -28,7 +29,7 @@ import { appendToNote } from "./notes-write";
 // mark work cancelled instead. Labels come only from the user's list.
 
 export const TASK_INSTRUCTIONS =
-  "Tasks: a task can also sit in a note as a task block ({{task:id}} line). tasks_query finds work (open tasks by default; inNotes for tasks in notes; sort \"now\" gives the order the user sees), tasks_create adds it (with noteId, also to the end of that note; a - [ ] line in a note is only a checkbox, not a task), tasks_update changes status, title, notes, importance, dates, and labels (cancel instead of deleting), and tasks_move re-parents a task. A task has a short title (at most 100 characters, aim for 60, read on a phone in two lines) and optional notes for context, steps, and links. Labels come only from the user's list: read it with tasks_list_labels and pick by each label's meaning. A label not on the list is refused; when none fits, leave labels off and call feedback_submit to ask for the label. importance is normal unless the user would act on it today: high for this week's must-dos, urgent only for today; at most 3 open urgent and 10 open high tasks. dueDate is a day with no time and no reminder: tell the user 'due October 23', never a time of day. When you close a task, say why in closingNote. For a task filed from an email, store the email's RFC 822 Message-ID header (without the angle brackets) in meta as message_id when you can read it, and the Gmail link as gmail_url; the task row then opens the message in Mail on a phone or Mac.";
+  "Tasks: link to a task with its appUrl. A task can also sit in a note as a task block ({{task:id}} line). tasks_query finds work (open tasks by default; inNotes for tasks in notes; sort \"now\" gives the order the user sees), tasks_create adds it (with noteId, also to the end of that note; a - [ ] line in a note is only a checkbox, not a task), tasks_update changes status, title, notes, importance, dates, and labels (cancel instead of deleting), and tasks_move re-parents a task. A task has a short title (at most 100 characters, aim for 60, read on a phone in two lines) and optional notes for context, steps, and links. Labels come only from the user's list: read it with tasks_list_labels and pick by each label's meaning. A label not on the list is refused; when none fits, leave labels off and call feedback_submit to ask for the label. importance is normal unless the user would act on it today: high for this week's must-dos, urgent only for today; at most 3 open urgent and 10 open high tasks. dueDate is a day with no time and no reminder: tell the user 'due October 23', never a time of day. When you close a task, say why in closingNote. For a task filed from an email, store the email's RFC 822 Message-ID header (without the angle brackets) in meta as message_id when you can read it, and the Gmail link as gmail_url; the task row then opens the message in Mail on a phone or Mac.";
 
 /** Longest title an agent may write; the rest belongs in notes. */
 export const TITLE_MAX = 100;
@@ -179,6 +180,7 @@ async function labelProblem(names: string[]): Promise<string | null> {
 
 const taskView = (ctx: ConnectorContext, task: store.TaskRow) => ({
   id: task.id,
+  appUrl: taskAppUrl(ctx, task.id),
   title: task.title,
   notes: task.notes,
   importance: task.importance,

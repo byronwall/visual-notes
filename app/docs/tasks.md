@@ -17,6 +17,10 @@ Source is derived by `taskSource` in `services/tasks/task-labels.ts`: note if `s
 
 Lists (`TaskList`) stay in the database but the page does not show them. New tasks go to Inbox.
 
+## Task links
+
+`/tasks/<id>` opens Edit task, even for a task outside the list filters or closed more than 14 days ago. Closing the dialog returns to `/tasks` with the same filters. Missing tasks show a link back to Tasks.
+
 ## The Now order
 
 `rankNow` and `sortNow` in `services/tasks/rank-now.ts` are the only place that defines the order. The Tasks page and `tasks_query` with `sort: "now"` both call them.

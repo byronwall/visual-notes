@@ -117,7 +117,9 @@ describe.skipIf(!enabled)("task tools (database)", () => {
       // Case and spaces fold to the kebab-case name.
       labels: [label.toUpperCase().replace(/-/g, " ")],
     });
+    const appUrl = `https://notes.test/tasks/${parent.json.id}`;
     expect(parent.json).toMatchObject({
+      appUrl,
       dueDate: "2026-10-30",
       labels: [label],
       source: "agent",
@@ -130,6 +132,8 @@ describe.skipIf(!enabled)("task tools (database)", () => {
 
     const tagged = await call(client, "tasks_query", { label: `#${label}` });
     expect(tagged.json.tasks.map((t: Json) => t.id)).toEqual([parent.json.id]);
+
+    expect(tagged.json.tasks[0].appUrl).toBe(appUrl);
 
     // A parent in another (internal) list takes the subtree with it.
     const list = await prisma().taskList.create({
@@ -145,7 +149,7 @@ describe.skipIf(!enabled)("task tools (database)", () => {
       id: parent.json.id,
       parentTaskId: host.id,
     });
-    expect(moved.json).toMatchObject({ parentTaskId: host.id });
+    expect(moved.json).toMatchObject({ parentTaskId: host.id, appUrl });
     const rows = await prisma().taskItem.findMany({
       where: { id: { in: [parent.json.id, child.json.id] } },
       select: { listId: true },
@@ -295,7 +299,8 @@ describe.skipIf(!enabled)("task tools (database)", () => {
     expect(made.json).toMatchObject({
       title: "Call Will about the roof",
       source: "note",
-      note: { id: note.id },
+      appUrl: `https://notes.test/tasks/${made.json.id}`,
+      note: { id: note.id, appUrl: `https://notes.test/docs/${note.id}` },
     });
     const doc = await prisma().doc.findUniqueOrThrow({
       where: { id: note.id },

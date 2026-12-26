@@ -2,6 +2,32 @@ tasks:
   title: Tasks
   promise: Keep nested tasks with labels you control, add tasks fast, and let an AI agent work on the same tasks.
 
+task-links:
+  parent: tasks
+  title: Open one task by URL
+  promise: >
+    Each MCP task links to its own editor, even when filters hide the task or it closed more than 14 days ago.
+    The source note keeps its own link. An unknown task shows a way back to Tasks.
+  entry:
+    - app/src/routes/tasks/[id].tsx
+    - app/src/server/mcp/tasks-tools.ts
+  implementation:
+    - app/src/services/tasks/tasks.queries.ts
+    - app/src/services/tasks/tasks.types.ts
+    - app/src/components/tasks/TaskListsWorkspace.tsx
+    - app/src/server/mcp/shared.ts
+    - app/src/server/mcp/search-groups.ts
+    - app/src/server/mcp/pathways-tools.ts
+    - app/src/server/mcp/note-write-tasks.ts
+    - app/src/server/mcp/annotations-tools.ts
+    - app/src/components/activity/activity-format.ts
+    - app/src/components/inbox/inbox-format.ts
+  tests:
+    - app/tests/e2e/task-closures.spec.ts
+    - app/src/server/mcp/tasks-tools.db.test.ts
+    - app/src/server/mcp/notes-write.db.test.ts
+    - app/src/server/mcp/pathways-tools.db.test.ts
+
 task-labels:
   parent: tasks
   title: Labels you control
@@ -9,7 +35,7 @@ task-labels:
     Tasks carry labels from one list you keep. The sidebar (a switcher on the phone) shows All tasks and each label with its open count, and one click on a label, or on a label chip on a row, filters to it. Quick add under a filter files the task with that label.
     The label editor adds, renames, merges (rename to another label's name) and removes labels, rewriting the tasks that carry them, and holds a one-line meaning for agents. A label typed on a task joins the list.
     The task_labels migration made a label from every list but Inbox and every tag in use, in kebab-case, and gave each list's tasks its label. You see how many tasks are open, overdue and due today.
-  entry: [app/src/routes/tasks.tsx]
+  entry: [app/src/routes/tasks.tsx, app/src/routes/tasks/index.tsx]
   implementation:
     - app/src/services/tasks/inline-tasks.actions.ts
     - app/src/services/tasks/tasks.actions.ts

@@ -193,9 +193,6 @@ export const TaskEditorDialog = (props: Props) => {
   return (
     <SimpleDialog
       open={props.open}
-      onOpenChange={(open) => {
-        if (!open) props.onClose();
-      }}
       onClose={props.onClose}
       initialFocusEl={() => titleRef ?? null}
       title={dialogTitle()}

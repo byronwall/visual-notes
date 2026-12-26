@@ -54,13 +54,14 @@ describe.skipIf(!enabled)("connector note writes (database)", () => {
     const note = await create("Plan\n\n{{task}} Ship **it**");
     const [task] = await prisma().taskItem.findMany({ where: { sourceDocId: note.id } });
     expect(task).toMatchObject({ title: "Ship it", status: "waiting" });
-    expect(note.tasks?.map((t) => [t.id, t.created])).toEqual([[task.id, true]]);
+    const appUrl = `https://notes.test/tasks/${task.id}`;
+    expect(note.tasks).toMatchObject([{ id: task.id, created: true, appUrl }]);
     await prisma().taskItem.update({ where: { id: task.id }, data: { status: "complete" } });
 
     const got = await read(note.id);
     expect(got.markdown).toMatch(new RegExp(`^\\{\\{task:${task.id}\\}\\} Ship \\*\\*it\\*\\* \\^\\w+$`, "m"));
     expect(got.tasks).toEqual([
-      expect.objectContaining({ id: task.id, title: "Ship it", status: "complete" }),
+      expect.objectContaining({ id: task.id, title: "Ship it", status: "complete", appUrl }),
     ]);
     await updateNote(ctx, { id: note.id, markdown: got.markdown });
     const after = await prisma().doc.findUniqueOrThrow({ where: { id: note.id } });

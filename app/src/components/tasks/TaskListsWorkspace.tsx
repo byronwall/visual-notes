@@ -27,7 +27,10 @@ const isInsideOverlay = (target: EventTarget | null) =>
   target instanceof Element &&
   !!target.closest('[role="menu"], [role="dialog"], [role="listbox"]');
 
-export const TaskListsWorkspace = () => {
+export const TaskListsWorkspace = (props: {
+  linkedTask?: TaskItem;
+  onCloseTask?: () => void;
+}) => {
   const data = createTaskData();
   const [editingLabels, setEditingLabels] = createSignal(false);
 
@@ -62,6 +65,9 @@ export const TaskListsWorkspace = () => {
   };
 
   onMount(() => {
+    // Let the dialog mount before opening it. List refreshes must not reset the draft.
+    const task = props.linkedTask;
+    if (task) queueMicrotask(() => setEditingTask(task));
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented || isTextEntryTarget(event.target)) return;
       if (isInsideOverlay(event.target) || editingTask()) return;
@@ -256,7 +262,8 @@ export const TaskListsWorkspace = () => {
         onClose={() => {
           const task = editingTask();
           setEditingTask(null);
-          if (task) actions.select(task.id);
+          if (props.onCloseTask) props.onCloseTask();
+          else if (task) actions.select(task.id);
         }}
         onSubmit={async (value) => {
           const task = editingTask();
@@ -282,7 +289,10 @@ export const TaskListsWorkspace = () => {
         }}
         onDelete={async () => {
           const task = editingTask();
-          if (task) actions.context.deleteTask(task);
+          if (!task) return;
+          // Closing a link leaves this workspace. Wait for the delete first.
+          if (props.linkedTask) await actions.runDeleteTask({ id: task.id });
+          else actions.context.deleteTask(task);
         }}
       />
 
