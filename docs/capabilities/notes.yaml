@@ -420,8 +420,7 @@ note-files:
   title: File attachments
   promise: >
     Drop a file into a note and it becomes an attachment card that survives a reload and downloads by
-    name. Leaving the note before the upload lands asks first, and an upload that lands finishes the
-    move.
+    name. Leaving the note before the upload lands asks first.
   docs: [app/docs/note-files.md]
   entry: [app/src/components/editor/extensions/FileAttachmentNode.tsx]
   implementation:

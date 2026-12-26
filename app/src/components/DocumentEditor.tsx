@@ -654,6 +654,8 @@ const DocumentEditor: VoidComponent<{
     const ed = editor();
     const d = doc.latest;
     if (!ed) return;
+    // Only an upload is pending, so there is no text to store yet.
+    if (!isNew() && !dirty() && uploads() !== "none") return;
     if (isNew() && uploads() === "uploading") {
       toaster.create({
         title: "A file is still uploading",
@@ -832,7 +834,7 @@ const DocumentEditor: VoidComponent<{
     if (uploads() === "failed") {
       return {
         title: "An upload failed",
-        description: `If you stay, you can retry it. If you leave now, the file won't be added to this note.${alsoText}`,
+        description: `The file is not in this note. If you leave now, you will have to add it again.${alsoText}`,
       };
     }
     return {
