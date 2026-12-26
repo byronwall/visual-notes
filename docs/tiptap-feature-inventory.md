@@ -16,10 +16,6 @@ It focuses on what is actually wired today and highlights custom augmentations l
 - `/Users/byronwall/Projects/visual-notes/app/src/components/DocumentEditor.tsx`
 - Uses `TiptapEditor` for note editing, save flows, dirty tracking, and selection restore after save.
 
-2. AI chat sidebar message editor
-- `/Users/byronwall/Projects/visual-notes/app/src/components/ai/LLMSidebar.tsx`
-- Renders each message in `TiptapEditor` (toolbar hidden), tracks per-message dirty state, supports save/delete.
-
 ## Extension stack (enabled)
 
 Configured in `/Users/byronwall/Projects/visual-notes/app/src/components/editor/extensions/index.ts`.
@@ -237,20 +233,6 @@ These are the main “we built our own behavior on top of TipTap” areas.
 - Selection snapshot restored after async save.
 - Cmd/Ctrl+S captured while editor-focused.
 
-## AI integrations that depend on TipTap data
-
-1. Prompt context extraction
-- Builds payload from selected range or full doc:
-  - `selection_text`, `selection_html`, `doc_text`, `doc_html`
-- File:
-  - `/Users/byronwall/Projects/visual-notes/app/src/components/editor/core/selection.ts`
-
-2. Sanitization for payload text
-- Data URLs stripped from plain text before prompt submission.
-
-3. AI output editing
-- AI output modal uses TipTap instance for user edits and export (HTML/text).
-
 ## Direct ProseMirror internals currently used (`as any` touchpoints)
 
 These are sensitive areas during refactor:
@@ -303,9 +285,6 @@ These are sensitive areas during refactor:
 - Inline code and code blocks render with spellcheck off.
 - Code block language remains editable in-editor.
 
-5. AI contract
-- Selection-aware context extraction continues to work for prompt execution.
-
 ## Quick verification checklist after refactor
 
 1. Paste markdown from clipboard with and without `text/html` present.
@@ -314,5 +293,4 @@ These are sensitive areas during refactor:
 4. Insert image, select image, double-click image preview.
 5. Enter code block, change language, confirm attribute persists.
 6. Trigger emoji suggestion and verify keyboard + pointer selection.
-7. Run AI prompt with and without text selection and verify payload behavior.
-8. Save document and ensure selection is restored after save.
+7. Save document and ensure selection is restored after save.
