@@ -6,7 +6,7 @@ import { Text } from "~/components/ui/text";
 import { fetchPaidCalls } from "~/services/admin/paid-calls.queries";
 
 const triggerLabel = (trigger: string | null) => {
-  if (!trigger) return "Prompt or chat";
+  if (!trigger) return "Other";
   const [scope, ...rest] = trigger.split(":");
   if (scope === "sweep") return `Sweep (${rest.join(", ")})`;
   if (scope === "cleanup") return `Cleanup: ${rest.join(" ")}`;
