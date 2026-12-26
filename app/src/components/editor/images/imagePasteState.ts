@@ -79,6 +79,23 @@ export function findReplacing(state: EditorState, id: string): number | null {
   return found ? found.from : null;
 }
 
+/**
+ * The status of each picture whose bytes are not in the note yet. A copy from
+ * another site is left out: until it ends, the note keeps that site's link.
+ */
+export function imageUploadStatuses(state: EditorState): PlaceholderStatus[] {
+  const plugin = imagePasteKey.getState(state);
+  if (!plugin) return [];
+  const local = [...plugin.importing].filter((src) => !/^https?:/i.test(src));
+  return [
+    ...plugin.placeholders
+      .find()
+      .map((found) => (found.spec.upload as UploadSpec).status),
+    ...plugin.replacing.find().map(() => "uploading" as const),
+    ...local.map(() => "uploading" as const),
+  ];
+}
+
 /** Image srcs that need importing inside the ranges this transaction changed. */
 function importableSrcsInChange(tr: Transaction, origin?: string) {
   const srcs = new Set<string>();

@@ -389,7 +389,8 @@ note-images:
   title: Images in notes
   promise: >
     Paste or drop an image into a note and it uploads, shows a placeholder meanwhile, and opens large
-    on click. Markdown with relative image paths can be scanned and its images imported.
+    on click. Leaving the note before the upload lands asks first. Markdown with relative image paths
+    can be scanned and its images imported.
   docs: [app/docs/note-images.md]
   entry: [app/src/components/editor/extensions/CustomImage.tsx]
   implementation:
@@ -419,7 +420,7 @@ note-files:
   title: File attachments
   promise: >
     Drop a file into a note and it becomes an attachment card that survives a reload and downloads by
-    name.
+    name. Leaving the note before the upload lands asks first.
   docs: [app/docs/note-files.md]
   entry: [app/src/components/editor/extensions/FileAttachmentNode.tsx]
   implementation:
@@ -441,6 +442,7 @@ note-files:
     - app/src/server/mcp/note-files-tools.test.ts
     - app/src/server/mcp/note-files.test.ts
     - app/tests/e2e/note-files.spec.ts
+    - app/tests/e2e/note-text-safety.spec.ts
 
 notes-index:
   parent: notes

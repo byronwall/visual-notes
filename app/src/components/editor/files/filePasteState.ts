@@ -190,6 +190,12 @@ export function findFilePlaceholder(state: EditorState, id: string) {
     : null;
 }
 
+/** The status of each attachment that is not in the note yet. */
+export const fileUploadStatuses = (state: EditorState) =>
+  (filePasteKey.getState(state)?.find() ?? []).map(
+    (found) => (found.spec.upload as FileUploadSpec).status,
+  );
+
 export function createFilePasteState(handlers: FilePlaceholderHandlers) {
   return {
     init: () => DecorationSet.empty,

@@ -24,7 +24,7 @@ const panel = (page: Page) =>
   page.getByRole("dialog", { name: "Document details" });
 const editor = (page: Page) => panel(page).locator(".ProseMirror");
 const discardDialog = (page: Page) =>
-  page.getByRole("dialog", { name: "Discard unsaved changes?" });
+  page.getByRole("dialog", { name: "Leave without saving?" });
 const savingDialog = (page: Page) =>
   page.getByRole("dialog", { name: "Note is saving" });
 
@@ -125,9 +125,7 @@ test.describe("canvas note panel", () => {
 
     await panel(page).getByRole("button", { name: "Close panel" }).click();
     await expect(discardDialog(page)).toBeVisible();
-    await discardDialog(page)
-      .getByRole("button", { name: "Keep editing" })
-      .click();
+    await discardDialog(page).getByRole("button", { name: "Stay" }).click();
     await expect(discardDialog(page)).toBeHidden();
     await expect(editor(page)).toContainText("unsaved canvas edit");
 
@@ -143,9 +141,7 @@ test.describe("canvas note panel", () => {
 
     await openFromSearch(page, otherTitle);
     await expect(discardDialog(page)).toBeVisible();
-    await discardDialog(page)
-      .getByRole("button", { name: "Discard changes" })
-      .click();
+    await discardDialog(page).getByRole("button", { name: "Leave" }).click();
     await expect(editor(page)).toContainText(`Body of ${otherTitle}`);
 
     await openFromSearch(page, title);

@@ -3,6 +3,7 @@ import { createNoteFixture, uniqueSuffix } from "./helpers/fixtures";
 import { waitForAppReady } from "./helpers/readiness";
 import { isServerFn } from "./helpers/server-fn-id";
 import { holdNextServerAction, settled } from "./helpers/server-actions";
+import { dropHeldFile } from "./helpers/uploads";
 
 // Silent text loss is the worst failure in this app. The first test covers a
 // save that fails until the network returns. The second covers Esc in New note.
@@ -254,5 +255,50 @@ test.describe("switching notes", () => {
     await waitForAppReady(page);
     await expect(editor).toContainText("First body. first visit");
     await expect(editor).toContainText("second visit");
+  });
+
+  for (const { name, type, stored } of [
+    {
+      name: "held.pdf",
+      type: "application/pdf",
+      stored: "[data-file-attachment]",
+    },
+    {
+      name: "held.png",
+      type: "image/png",
+      stored: "img[src*='/api/doc-images/']",
+    },
+  ]) {
+    test(`leaving waits for the upload of ${name}`, async ({ page }) => {
+      const { noteId, nextId } = await openPair(page);
+      const editor = page.locator(".ProseMirror");
+      const answer = await dropHeldFile(page, name, type);
+      await follow(page, nextId);
+      await expect(page.getByText("A file is still uploading")).toBeVisible();
+
+      // The upload lands and saves, then the page goes where the user asked.
+      answer(true);
+      await expect(editor).toContainText("Next body.", { timeout: 15_000 });
+      await follow(page, noteId);
+      await expect(editor).toContainText("First body.");
+      await expect(editor.locator(stored)).toHaveCount(1);
+    });
+  }
+
+  test("an upload that fails while the page asks keeps the file", async ({
+    page,
+  }) => {
+    const { nextId } = await openPair(page);
+    const editor = page.locator(".ProseMirror");
+    const answer = await dropHeldFile(page, "bad.pdf", "application/pdf");
+    await follow(page, nextId);
+    await expect(page.getByText("A file is still uploading")).toBeVisible();
+    answer(false);
+    await expect(page.getByText("An upload failed")).toBeVisible();
+    await page.getByRole("button", { name: "Stay" }).click();
+    await expect(editor).toContainText("First body.");
+    await editor.getByRole("button", { name: "Remove" }).click();
+    await follow(page, nextId);
+    await expect(editor).toContainText("Next body.");
   });
 });
