@@ -1,5 +1,6 @@
 import { createMemo, createSignal, onCleanup, onMount, Show } from "solid-js";
 import { css } from "styled-system/css";
+import { forgetQuery } from "~/features/live-sync/forget-query";
 import type { TaskItem } from "~/services/tasks/tasks.service";
 import { createTaskActions } from "./createTaskActions";
 import { createTaskData } from "./createTaskData";
@@ -41,6 +42,12 @@ export const TaskListsWorkspace = (props: {
     focusQuickAdd: () => quickAddRef?.focus(),
     openDetails: (task) => setEditingTask(task),
   });
+
+  const parentChoices = () => {
+    const parent = editingTask()?.parentTask;
+    const tasks = data.taskItems();
+    return parent && !data.tasksById().has(parent.id) ? [parent, ...tasks] : tasks;
+  };
 
   const summary = createMemo(() =>
     summarizeTasks(data.taskItems(), actions.context.todayKey()),
@@ -244,8 +251,7 @@ export const TaskListsWorkspace = (props: {
         mode="edit"
         task={editingTask()}
         parentTaskId={editingTask()?.parentTaskId ?? null}
-        parentOptions={data
-          .taskItems()
+        parentOptions={parentChoices()
           .filter((task) => {
             const editing = editingTask();
             // A task cannot move under itself or its subtasks.
@@ -284,15 +290,21 @@ export const TaskListsWorkspace = (props: {
               targetIndex: siblings.length,
             });
           }
-          data.refreshTasks();
-          data.refreshLabels();
+          // The link closes into a new list. Discard its pre-edit SSR snapshot.
+          if (props.linkedTask) await forgetQuery(["task-"]);
+          else {
+            data.refreshTasks();
+            data.refreshLabels();
+          }
         }}
         onDelete={async () => {
           const task = editingTask();
           if (!task) return;
           // Closing a link leaves this workspace. Wait for the delete first.
-          if (props.linkedTask) await actions.runDeleteTask({ id: task.id });
-          else actions.context.deleteTask(task);
+          if (props.linkedTask) {
+            await actions.runDeleteTask({ id: task.id });
+            await forgetQuery(["task-"]);
+          } else actions.context.deleteTask(task);
         }}
       />
 

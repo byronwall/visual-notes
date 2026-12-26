@@ -82,3 +82,54 @@ test("closed tasks show with their note, and Activity reopens one", async ({
   );
   expect(after.tasks[0]).toMatchObject({ status: "waiting", closingNote: null });
 });
+
+test("linked edits return to a fresh list even without live updates", async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(120_000);
+  await page.routeWebSocket("**/ws/notes*", () => {});
+  await ensureAuthed(page);
+  const key = Math.random().toString(36).slice(2, 8);
+  const parent = await callMcpTool(request, "tasks_create", {
+    title: `Garden ${key}`,
+  });
+  const child = await callMcpTool(request, "tasks_create", {
+    title: `Plant seeds ${key}`,
+    parentTaskId: parent.id,
+  });
+  const row = page.getByTestId(`task-row-${child.id}`);
+  const save = page.getByTestId("task-save-button");
+  const title = `Plant carrots ${key}`;
+  await page.goto(child.appUrl);
+  await expect(page.locator("#task-parent")).toHaveText(parent.title);
+  await page.locator("#task-title").fill(title);
+  await save.click();
+  await expect(page).toHaveURL(/\/tasks$/);
+  await expect(row).toContainText(title);
+
+  await callMcpTool(request, "tasks_update", {
+    updates: [{ id: parent.id, status: "complete" }],
+  });
+  await page.goto(child.appUrl);
+  await expect(page.locator("#task-parent")).toHaveText(parent.title);
+  await page.getByRole("dialog").getByRole("combobox").first().click();
+  await page.getByRole("option", { name: "Done", exact: true }).click();
+  await save.click();
+  await expect(page).toHaveURL(/\/tasks$/);
+  await expect(page.getByTestId("tasks-page")).toBeVisible();
+  await expect(row).toHaveCount(0);
+  const closed = await callMcpTool(request, "tasks_query", {
+    status: ["complete"],
+    text: title,
+  });
+  expect(closed.tasks).toMatchObject([{ id: child.id, title, parentTaskId: parent.id }]);
+
+  await page.goto(`${child.appUrl}?closed=1`);
+  await expect(page.locator("#task-parent")).toHaveText(parent.title);
+  await page.getByTestId("task-delete-button").click();
+  await expect(page).toHaveURL(/\/tasks\?closed=1$/);
+  await expect(page.getByTestId(`task-row-${parent.id}`)).toBeVisible();
+  await expect(row).toHaveCount(0);
+  expect((await page.goto(child.appUrl))?.status()).toBe(404);
+});

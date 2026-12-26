@@ -83,9 +83,12 @@ export const fetchTask = query(async (id: string): Promise<TaskItem | null> => {
   "use server";
   const row = await prisma.taskItem.findUnique({
     where: { id },
-    include: { sourceDoc: { select: { title: true } } },
+    include: {
+      sourceDoc: { select: { title: true } },
+      parentTask: { select: { id: true, title: true } },
+    },
   });
-  return row ? mapTaskItem(row) : null;
+  return row ? { ...mapTaskItem(row), parentTask: row.parentTask } : null;
 }, "task-detail");
 
 /** The label list, in the user's order. */
