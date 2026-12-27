@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { prisma } from "~/server/db";
 import { jobsDb } from "~/server/jobs-db";
+import { loadUmapVectors } from "~/server/lib/embedding/doc-vectors";
 import {
   removeUmapArtifact,
   trainUmapModel,
@@ -43,11 +44,7 @@ export async function createUmapRun(payload: z.infer<typeof createSchema>) {
 
   try {
     await jobsDb().updateJobStage(job.id, "extract");
-    const rows = await prisma.docEmbedding.findMany({
-      where: { runId: input.embeddingRunId },
-      select: { docId: true, vector: true },
-      orderBy: { createdAt: "asc" },
-    });
+    const rows = await loadUmapVectors({ runId: input.embeddingRunId });
     if (!rows.length) throw new Error("No embeddings for run");
     console.info(
       `[umap] create run extracted embeddingRun=${input.embeddingRunId} rows=${rows.length} job=${job.id}`,
@@ -65,12 +62,7 @@ export async function createUmapRun(payload: z.infer<typeof createSchema>) {
     createdRunId = run.id;
 
     await jobsDb().updateJobStage(job.id, "analyze");
-    const preparedRows = prepareUmapVectorRows(
-      rows.map((row) => ({
-        docId: row.docId,
-        vector: row.vector as number[],
-      })),
-    );
+    const preparedRows = prepareUmapVectorRows(rows);
     if (!preparedRows.rows.length) {
       throw new Error("No usable embedding vectors found for this run");
     }

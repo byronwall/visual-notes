@@ -7,13 +7,24 @@ const mocks = vi.hoisted(() => ({
   findFirst: vi.fn(),
   aggregate: vi.fn(),
   findMany: vi.fn(),
+  read: vi.fn(),
   embed: vi.fn(),
 }));
+const row = (id: string, docId: string, vector: number[]) => ({
+  id,
+  docId,
+  vector: Float64Array.from(vector),
+});
 vi.mock("~/env/server", () => env);
 vi.mock("~/server/db", () => ({
   prisma: {
     embeddingRun: { findFirst: mocks.findFirst },
     docEmbedding: { aggregate: mocks.aggregate, findMany: mocks.findMany },
+  },
+}));
+vi.mock("~/server/lib/embedding/doc-vectors", () => ({
+  readDocVectors: async function* (ids: string[]) {
+    yield await mocks.read(ids);
   },
 }));
 vi.mock("~/services/embeddings/embeddings.utils", () => ({
@@ -34,10 +45,11 @@ beforeEach(() => {
     _count: { _all: 3 },
     _max: { createdAt: new Date(1) },
   });
-  mocks.findMany.mockResolvedValue([
-    { docId: "near", vector: [1, 0.1] },
-    { docId: "far", vector: [-1, 0] },
-    { docId: "mid", vector: [0.7, 0.7] },
+  mocks.findMany.mockResolvedValue([{ id: "a" }, { id: "b" }, { id: "c" }]);
+  mocks.read.mockResolvedValue([
+    row("a", "near", [1, 0.1]),
+    row("b", "far", [-1, 0]),
+    row("c", "mid", [0.7, 0.7]),
   ]);
 });
 
@@ -86,45 +98,27 @@ describe("semanticSearch", () => {
     const ready = new Promise<void>((resolve) => {
       release = resolve;
     });
-    mocks.findMany.mockImplementationOnce(async () => {
+    mocks.read.mockImplementationOnce(async () => {
       await ready;
-      return [{ id: "a", docId: "near", vector: [1, 0] }];
+      return [row("a", "near", [1, 0])];
     });
     const searches = [semanticSearch("one", 5), semanticSearch("two", 5)];
-    await vi.waitFor(() => expect(mocks.findMany).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => expect(mocks.read).toHaveBeenCalledTimes(1));
     release();
     const results = await Promise.all(searches);
     expect(results[0]).toEqual(results[1]);
     expect(results[0].hits[0].id).toBe("near");
-    expect(mocks.findMany).toHaveBeenCalledTimes(1);
+    expect(mocks.read).toHaveBeenCalledTimes(1);
     await semanticSearch("cached", 5);
-    expect(mocks.findMany).toHaveBeenCalledTimes(1);
+    expect(mocks.read).toHaveBeenCalledTimes(1);
   });
 
-  it("reads vectors in bounded pages without losing matches", async () => {
+  it("reads only new rows after a refresh re-embeds a note", async () => {
     mocks.embed.mockResolvedValue([[1, 0]]);
-    const rows = Array.from({ length: 503 }, (_, i) => ({
-      id: String(i).padStart(4, "0"),
-      docId: `doc${i}`,
-      vector: [1, 0],
-    }));
-    mocks.findMany.mockImplementation(async ({ where, take }) => {
-      expect(take).toBeLessThanOrEqual(250);
-      const start = where.id
-        ? rows.findIndex((r) => r.id === where.id.gt) + 1
-        : 0;
-      return rows.slice(start, start + take);
-    });
-    const { hits } = await semanticSearch("all", 600);
-    expect(hits.map((hit) => hit.id)).toEqual(rows.map((row) => row.docId));
-    expect(mocks.findMany).toHaveBeenCalledTimes(3);
-  });
-
-  it("decodes only new rows after a refresh re-embeds a note", async () => {
-    mocks.embed.mockResolvedValue([[1, 0]]);
-    mocks.findMany.mockResolvedValueOnce([
-      { id: "r1", docId: "near", vector: [1, 0.1] },
-      { id: "r2", docId: "mid", vector: [0.7, 0.7] },
+    mocks.findMany.mockResolvedValueOnce([{ id: "r1" }, { id: "r2" }]);
+    mocks.read.mockResolvedValueOnce([
+      row("r1", "near", [1, 0.1]),
+      row("r2", "mid", [0.7, 0.7]),
     ]);
     await semanticSearch("first", 5);
     // The refresh deleted r2 and wrote r3 for the same note.
@@ -132,13 +126,10 @@ describe("semanticSearch", () => {
       _count: { _all: 2 },
       _max: { createdAt: new Date(2) },
     });
-    mocks.findMany
-      .mockResolvedValueOnce([{ id: "r1" }, { id: "r3" }])
-      .mockResolvedValueOnce([{ id: "r3", docId: "mid", vector: [1, 0] }]);
+    mocks.findMany.mockResolvedValueOnce([{ id: "r1" }, { id: "r3" }]);
+    mocks.read.mockResolvedValueOnce([row("r3", "mid", [1, 0])]);
     const { hits } = await semanticSearch("after", 5);
-    expect(mocks.findMany).toHaveBeenLastCalledWith(
-      expect.objectContaining({ where: { id: { in: ["r3"] } } }),
-    );
+    expect(mocks.read).toHaveBeenLastCalledWith(["r3"]);
     expect(hits.map((hit) => hit.id).sort()).toEqual(["mid", "near"]);
     expect(hits.find((hit) => hit.id === "mid")?.score).toBeCloseTo(1);
   });
@@ -146,10 +137,10 @@ describe("semanticSearch", () => {
   it("answers within the budget while a cold load keeps going", async () => {
     mocks.embed.mockResolvedValue([[1, 0]]);
     let release!: () => void;
-    mocks.findMany.mockImplementationOnce(
+    mocks.read.mockImplementationOnce(
       () =>
         new Promise((resolve) => {
-          release = () => resolve([{ id: "a", docId: "near", vector: [1, 0] }]);
+          release = () => resolve([row("a", "near", [1, 0])]);
         }),
     );
     vi.spyOn(console, "info").mockImplementation(() => {});
@@ -158,17 +149,17 @@ describe("semanticSearch", () => {
     await vi.waitFor(async () =>
       expect((await semanticSearch("later", 5, 20)).status).toBe("used"),
     );
-    expect(mocks.findMany).toHaveBeenCalledTimes(1);
+    expect(mocks.read).toHaveBeenCalledTimes(1);
   });
 
   it("retries after a failed index load", async () => {
     mocks.embed.mockResolvedValue([[1, 0]]);
-    mocks.findMany.mockRejectedValueOnce(new Error("database unavailable"));
+    mocks.read.mockRejectedValueOnce(new Error("database unavailable"));
     expect((await semanticSearch("first", 5)).status).toBe("failed");
     expect((await semanticSearch("retry", 5)).hits.map((hit) => hit.id)).toEqual([
       "near",
       "mid",
     ]);
-    expect(mocks.findMany).toHaveBeenCalledTimes(2);
+    expect(mocks.read).toHaveBeenCalledTimes(2);
   });
 });
